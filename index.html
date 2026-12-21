@@ -2087,7 +2087,7 @@ function laudoDados(x){
   (r.aspectoOk?itensOk:itensFalha).push('Aspecto visual: '+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas'));
   if(r.densOk!==null) (r.densOk?itensOk:itensFalha).push('Massa específica: '+fmtNum(r.dens,4)+' g/cm³ (faixa '+fmtNum(r.min,4)+'–'+fmtNum(r.max,4)+')');
   if(tab==='etanol' && r.teor!==null) (r.teorOk!==false?itensOk:itensFalha).push('Teor alcoólico: '+fmtNum(r.teor,2)+'% m/m');
-  if(phOk!==null) (phOk?itensOk:itensFalha).push('pH: '+fmtNum(ph,1));
+  if(phOk!==null) (phOk?itensOk:itensFalha).push('pH: '+fmtNum(ph,2));
   return {r,e,tab,ok,v,tipo,ph,phOk,itensOk,itensFalha};
 }
 function laudoTextoWhats(x){
@@ -2110,7 +2110,7 @@ function laudoTextoWhats(x){
   t+=LZ(1255)+fmtNum(r.dens,4)+LZ(7591);
   t+=LZ(1214)+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas')+'\n';
   t+=LZ(1472)+(e.cor||'–')+'\n';
-  if(tab==='etanol') t+=LZ(4797)+(r.teor!==null?fmtNum(r.teor,2)+'% m/m':'–')+' / '+(ph!==null?fmtNum(ph,1):'–')+'\n';
+  if(tab==='etanol') t+=LZ(4797)+(r.teor!==null?fmtNum(r.teor,2)+'% m/m':'–')+' / '+(ph!==null?fmtNum(ph,2):'–')+'\n';
   if(tab==='gasolina' && e.perc_etanol!==null && !isNaN(e.perc_etanol)) t+='Teor de etanol: '+fmtNum(e.perc_etanol,0)+'%\n';
   t+=LZ(7584)+LZ(7599);
   if(r.min!==null){ t+=LZ(7769)+fmtNum(r.min,4)+'\n'+LZ(7768)+fmtNum(r.max,4)+'\n'; }
@@ -2131,7 +2131,7 @@ function laudoHtml(x){
   let extra='';
   if(tab==='etanol'){
     extra += r.teor===null?LZ(7709):LZ(7708)+fmtNum(r.teor,2)+LZ(7667)+fmtNum(TEOR_ETANOL.min,1)+LZ(7682)+fmtNum(TEOR_ETANOL.max,1)+LZ(7665)+span(r.teorOk!==false)+LZ(1147);
-    if(ph!==null) extra += LZ(2641)+fmtNum(ph,1)+LZ(7630)+span(phOk)+LZ(1147);
+    if(ph!==null) extra += LZ(2641)+fmtNum(ph,2)+LZ(7630)+span(phOk)+LZ(1147);
   }
   if(tab==='gasolina' && e.perc_etanol!==null && e.perc_etanol!==undefined && !isNaN(e.perc_etanol)) extra += LZ(2638)+fmtNum(e.perc_etanol,0)+'% v/v'+LZ(1147);
   let alerta='';
