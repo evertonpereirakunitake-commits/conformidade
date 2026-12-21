@@ -1396,7 +1396,7 @@ function renderAnalise(){
       <label>Litragem (L)</label><input type="text" id="an-litros" inputmode="decimal" placeholder="Ex: 5000">
       <label>Transportador</label><input type="text" id="an-transp" list="dl-transp" placeholder="Digite ou escolha" onchange="anCnpj('transp')"><datalist id="dl-transp">${Object.keys(TRANSPORTADORES).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
       <label>CNPJ do transportador</label><input type="text" id="an-transp-cnpj" inputmode="numeric">
-      <label>Motorista</label><input type="text" id="an-mot" list="dl-mot"><datalist id="dl-mot"></datalist>
+      <label>Motorista</label><div style="display:flex;gap:8px"><input type="text" id="an-mot" list="dl-mot" style="flex:1" placeholder="Escolha na lista ou digite"><button type="button" class="btn btn-secondary" style="width:auto;margin:0;padding:0 14px" onclick="anListaMotoristas()">Lista</button></div><datalist id="dl-mot"></datalist>
       <label>Placa do caminhão</label><input type="text" id="an-placa" style="text-transform:uppercase" placeholder="ABC1D23">
       <label>Nº do lacre do compartimento</label><input type="text" id="an-lacre" placeholder="Número do lacre ANP">
       <label>Tanque</label><input type="text" id="an-tanque" placeholder="Ex: 1, 2, 10">
@@ -1507,7 +1507,7 @@ async function anCarregarNotas(){
   const box=document.getElementById('an-notas'); if(!box) return;
   const {data,error}=await sb.from('recebimentos').select('id,data,combustivel,nota_numero,fornecedor,volume_l,resultado,extras,criado_em').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(80);
   if(error){ box.innerHTML='<div class="empty">Sem conexão para mostrar as notas.</div>'; return; }
-  const mot=[...new Set((data||[]).map(x=>x.extras&&x.extras.motorista).filter(Boolean))]; const dl=document.getElementById('dl-mot'); if(dl) dl.innerHTML=mot.map(m=>`<option value="${esc(m)}">`).join('');
+  MOT_USADOS=[...new Set((data||[]).map(x=>x.extras&&x.extras.motorista).filter(Boolean))]; anPreencherMotoristas();
   const porComb={}; (data||[]).forEach(x=>{ (porComb[x.combustivel]=porComb[x.combustivel]||[]); if(porComb[x.combustivel].length<3) porComb[x.combustivel].push(x); });
   const ids=Object.values(porComb).flat().map(x=>x.id);
   let fotos=[]; if(ids.length){ const f=await sb.from('fotos').select('ref_id,caminho,tipo').in('ref_id',ids).in('tipo',['nota','boletim']); fotos=f.data||[]; }
@@ -2037,6 +2037,41 @@ async function compartilharPdf(){
   if(navigator.canShare && navigator.canShare({files:[arq]})){ try{ await navigator.share({files:[arq], title:r.assunto, text:r.texto}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
   const a=document.createElement('a'); a.href=URL.createObjectURL(arq); a.download=r.nome; document.body.appendChild(a); a.click(); a.remove();
   toast('PDF baixado. Anexe no e-mail ou no WhatsApp.');
+}
+
+/* ===================== MOTORISTAS: lista do app original (fica no banco, tabela motoristas) ===================== */
+let MOT_BANCO=null, MOT_USADOS=[];
+async function anCarregarMotoristas(){
+  if(MOT_BANCO) return MOT_BANCO;
+  try{ const {data}=await sb.from('motoristas').select('nome').eq('ativo',true).order('nome'); MOT_BANCO=(data||[]).map(x=>x.nome); }catch(e){ MOT_BANCO=[]; }
+  return MOT_BANCO;
+}
+function anTodosMotoristas(){
+  const vistos=new Set(), out=[];
+  [...(MOT_BANCO||[]), ...MOT_USADOS].forEach(n=>{ const k=String(n).trim().toUpperCase(); if(k && !vistos.has(k)){ vistos.add(k); out.push(String(n).trim()); } });
+  return out.sort((a,b)=>a.localeCompare(b,'pt-BR'));
+}
+async function anPreencherMotoristas(){
+  await anCarregarMotoristas();
+  const dl=document.getElementById('dl-mot'); if(dl) dl.innerHTML=anTodosMotoristas().map(m=>`<option value="${esc(m)}">`).join('');
+}
+async function anListaMotoristas(){
+  await anCarregarMotoristas();
+  const nomes=anTodosMotoristas();
+  const bg=document.createElement('div'); bg.className='sheet-bg';
+  bg.innerHTML=`<div class="sheet" style="max-height:82vh;display:flex;flex-direction:column"><div class="grab"></div><h3>Motorista</h3>
+    <input type="text" id="mot-busca" placeholder="Buscar nome" style="margin:0 0 10px">
+    <div id="mot-lista" style="overflow:auto;flex:1"></div>
+    <button class="btn btn-secondary" style="margin-top:10px" onclick="this.closest('.sheet-bg').remove()">Fechar</button></div>`;
+  bg.onclick=e=>{ if(e.target===bg) bg.remove(); };
+  document.body.appendChild(bg);
+  const lista=bg.querySelector('#mot-lista'), busca=bg.querySelector('#mot-busca');
+  const desenhar=()=>{ const q=busca.value.trim().toUpperCase();
+    const f=nomes.filter(n=>!q||n.toUpperCase().includes(q));
+    lista.innerHTML=f.length?f.map(n=>`<button type="button" class="hj-task" style="width:100%;text-align:left;padding:12px 14px" data-n="${esc(n)}"><b style="font-weight:600">${esc(n)}</b></button>`).join(''):'<div class="empty">Nenhum nome. Feche e digite no campo.</div>';
+    lista.querySelectorAll('button[data-n]').forEach(b=>b.onclick=()=>{ document.getElementById('an-mot').value=b.dataset.n; bg.remove(); });
+  };
+  busca.oninput=desenhar; desenhar();
 }
 
 /* ===================== LAUDO E TEXTO IGUAIS AO APP ORIGINAL ("Registro de Analise da Qualidade") =====================
