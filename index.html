@@ -2023,7 +2023,7 @@ async function compartilharPdf(){
   if(laudo){ r.nome=laudo.nome; r.assunto=laudo.assunto; }
   aviso('Gerando o PDF...');
   let b64;
-  try{ b64= laudo ? await laudoPdfBase64(laudo.html) : await gerarPdfBase64(); }catch(e){ fecharAviso(); toast('Não gerou o PDF: '+(e.message||e)); return; }
+  try{ b64= laudo ? await laudoPdfBase64(laudoHtml(laudo.x, await laudoPosto())) : await gerarPdfBase64(); }catch(e){ fecharAviso(); toast('Não gerou o PDF: '+(e.message||e)); return; }
   fecharAviso();
   if(temApk){ Android.compartilharArquivo(b64, r.nome, r.assunto, r.texto); return; }
   const bin=atob(b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
@@ -2074,7 +2074,17 @@ const LAUDO_S = {"7705": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta 
 
 const LZ = k => LAUDO_S[String(k)];
 // responsavel: hoje o app grava so o cargo (Gerente/Supervisor); registros antigos tem nome + cargo
-function respTxt(e){ e=e||{}; const r=(e.responsavel||'').trim(), c=(e.cargo_responsavel||'').trim(); if(!r) return c; if(!c||r.toLowerCase()===c.toLowerCase()) return r; return r+' ('+c+')'; }
+const CARGO_LAUDO={gerente:'GERENTE DE POSTO', supervisor:'SUPERVISOR DE OPERAÇÕES'};
+function respTxt(e){ e=e||{}; const r=(e.responsavel||'').trim(), c=(e.cargo_responsavel||'').trim(); const cg=CARGO_LAUDO[c.toLowerCase()]||c;
+  if(!r) return cg; if(!c||r.toLowerCase()===c.toLowerCase()) return CARGO_LAUDO[r.toLowerCase()]||r; return r+' ('+c+')'; }
+// dados do posto para o laudo (razao social, CNPJ, endereco, CEP): ficam so no banco (tabela postos)
+let POSTO_LAUDO=null;
+async function laudoPosto(){
+  if(POSTO_LAUDO && POSTO_LAUDO.id===config.posto_id) return POSTO_LAUDO;
+  try{ const {data}=await sb.from('postos').select('id,nome,razao_social,cnpj,endereco,cep').eq('id',config.posto_id).maybeSingle(); POSTO_LAUDO=data||{id:config.posto_id}; }catch(e){ POSTO_LAUDO={id:config.posto_id}; }
+  return POSTO_LAUDO;
+}
+const ASPECTO_OK='I - Límpido e isento de impurezas', ASPECTO_RUIM='IV - Turvo e com impurezas';
 let LAUDO_ATUAL = null;
 function laudoAgora(){ return new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
 function laudoDados(x){
@@ -2084,10 +2094,10 @@ function laudoDados(x){
   const ph = (x.ph!==null&&x.ph!==undefined&&!isNaN(x.ph))?Number(x.ph):null;
   const phOk = ph===null?null:(ph>=6&&ph<=8);
   const itensOk=[], itensFalha=[];
-  (r.aspectoOk?itensOk:itensFalha).push('Aspecto visual: '+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas'));
-  if(r.densOk!==null) (r.densOk?itensOk:itensFalha).push('Massa específica: '+fmtNum(r.dens,4)+' g/cm³ (faixa '+fmtNum(r.min,4)+'–'+fmtNum(r.max,4)+')');
-  if(tab==='etanol' && r.teor!==null) (r.teorOk!==false?itensOk:itensFalha).push('Teor alcoólico: '+fmtNum(r.teor,2)+'% m/m');
-  if(phOk!==null) (phOk?itensOk:itensFalha).push('pH: '+fmtNum(ph,2));
+  if(r.densOk!==null) (r.densOk?itensOk:itensFalha).push('Massa específica: '+fmtNum(r.dens,4)+' g/cm³ a '+fmtNum(r.temp,1)+' °C — Faixa ANP: '+fmtNum(r.min,4)+'–'+fmtNum(r.max,4));
+  if(tab==='etanol' && r.teor!==null) (r.teorOk!==false?itensOk:itensFalha).push('Teor alcoólico: '+fmtNum(r.teor,2)+'% m/m — Faixa ANP EHC: '+fmtNum(TEOR_ETANOL.min,1)+'%–'+fmtNum(TEOR_ETANOL.max,1)+'%');
+  if(phOk!==null) (phOk?itensOk:itensFalha).push('pH: '+fmtNum(ph,2)+' (Faixa ANP: 6,0–8,0)');
+  (r.aspectoOk?itensOk:itensFalha).push('Aspecto visual: '+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo e com impurezas'));
   return {r,e,tab,ok,v,tipo,ph,phOk,itensOk,itensFalha};
 }
 function laudoTextoWhats(x){
@@ -2108,7 +2118,7 @@ function laudoTextoWhats(x){
   t+=LZ(4915)+r.comb+'\n';
   t+=LZ(4790)+fmtNum(r.temp,1)+LZ(7604);
   t+=LZ(1255)+fmtNum(r.dens,4)+LZ(7591);
-  t+=LZ(1214)+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas')+'\n';
+  t+=LZ(1214)+(r.aspectoOk?ASPECTO_OK:ASPECTO_RUIM)+'\n';
   t+=LZ(1472)+(e.cor||'–')+'\n';
   if(tab==='etanol') t+=LZ(4797)+(r.teor!==null?fmtNum(r.teor,2)+'% m/m':'–')+' / '+(ph!==null?fmtNum(ph,2):'–')+'\n';
   if(tab==='gasolina' && e.perc_etanol!==null && !isNaN(e.perc_etanol)) t+='Teor de etanol: '+fmtNum(e.perc_etanol,0)+'%\n';
@@ -2123,7 +2133,8 @@ function laudoTextoWhats(x){
 function laudoFoto(src, legenda, ref){
   return `\n        <div class="photo-item">\n          <div class="photo-caption">${legenda}</div>\n          <img src="${src}" class="photo-img" />\n          <div class="photo-ref">${ref}</div>\n        </div>`;
 }
-function laudoHtml(x){
+function laudoHtml(x, P){
+  P=P||POSTO_LAUDO||{};
   const {r,e,tab,ok,v,tipo,ph,phOk,itensOk,itensFalha}=laudoDados(x);
   const emit=laudoAgora();
   const cor= ok?{stripe:'#10b981',borda:'#10b981',fundo:'#ecfdf5',ic:'#065f46'}:{stripe:'#ef4444',borda:'#ef4444',fundo:'#fef2f2',ic:'#7f1d1d'};
@@ -2144,13 +2155,13 @@ function laudoHtml(x){
   fotos += f.amostra? laudoFoto(f.amostra,'🧪 Aspecto Visual do Produto','Foto do produto — verificar cor, limpidez e ausência de impurezas') : LZ(7597);
   if(f.nota) fotos += laudoFoto(f.nota,'📄 Nota Fiscal','NF '+esc(x.nota_numero||''));
   if(f.boletim) fotos += laudoFoto(f.boletim,'📋 Boletim de Conformidade','Boletim do distribuidor');
-  const pag2 = LZ(7607)+v(x.nota_numero)+LZ(7616)+esc(r.comb)+LZ(1370)+emit+LZ(7707)+v(x.nota_numero)+LZ(995)+fotos+LZ(1152)+LZ(7587)+emit+LZ(7602);
+  const pag2 = LZ(7607)+v(x.nota_numero)+LZ(7616)+tipo+(P.razao_social?' — '+esc(P.razao_social):'')+LZ(1370)+emit+LZ(7707)+v(x.nota_numero)+LZ(995)+fotos+LZ(1152)+LZ(7587)+emit+LZ(7602);
   let h = LZ(7705)+cor.stripe+LZ(7703)+cor.borda+LZ(1364)+cor.fundo+LZ(902)+cor.ic+LZ(1061)+cor.ic+LZ(1366)+cor.ic+LZ(7704)
     +emit+LZ(7687)+v(x.nota_numero)+LZ(2610)+fmtData(x.data)+LZ(7710)+v(e.amostra)+LZ(2620)+(x.volume_l?fmtNum(x.volume_l,0):'–')+LZ(7643)
     +v(x.fornecedor)+LZ(2606)+v(e.cnpj_distribuidor)+LZ(7640)
-    +v(e.transportador)+LZ(2614)+v(e.motorista)+LZ(7714)+v(x.placa)+LZ(7712)+v(e.lacre)+LZ(7716)
-    +esc(config.postoNome||'')+LZ(1148)+LZ(7576)
-    +tipo+LZ(1149)+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas')+LZ(2607)+v(e.cor)+LZ(2615)+fmtNum(r.temp,1)+LZ(7623)
+    +v(e.transportador)+'</td></tr>\n            <tr><td class="lbl">CNPJ</td><td class="val">'+v(e.cnpj_transportador&&e.cnpj_transportador!==e.cnpj_distribuidor?e.cnpj_transportador:'')+LZ(2614)+v(e.motorista)+LZ(7714)+v(x.placa)+LZ(7712)+v(e.lacre)+LZ(7716)
+    +esc(P.razao_social||config.postoNome||'')+LZ(1148)+'<tr><td class="lbl">CNPJ</td><td class="val">'+v(P.cnpj)+LZ(1147)+'\n            '+LZ(7720)+v(P.endereco)+LZ(2622)+v(P.cep)+LZ(1147)+LZ(7576)
+    +tipo+LZ(1149)+(r.aspectoOk?ASPECTO_OK:ASPECTO_RUIM)+LZ(2607)+v(e.cor)+LZ(2615)+fmtNum(r.temp,1)+LZ(7623)
     +fmtNum(r.dens,4)+LZ(7622)+fmtNum(r.temp,1)+LZ(7646)+'–'+LZ(7633)+(r.min!==null?fmtNum(r.min,4):'–')+LZ(991)+(r.max!==null?fmtNum(r.max,4):'–')+LZ(7639)
     +extra+LZ(1153)+alerta+LZ(7581)
     +v(respTxt(e))+LZ(2612)+v(e.lacre)+LZ(7653)+emit+LZ(7711)
@@ -2165,30 +2176,37 @@ renderRelatorioAnalise = function(x){
   _renderRelAnaliseOrig(x);
   try{
     ultimoRelatorioTexto = laudoTextoWhats(x);
-    LAUDO_ATUAL = {html: laudoHtml(x), nome: 'RAQ_'+(x.nota_numero||'sem_nf')+'_'+(x.data||'sem_data')+'_'+String(x.r.comb).replace(/\s+/g,'_')+'.pdf', assunto:'Registro de Análise da Qualidade — NF '+(x.nota_numero||'')+' — '+(config.postoNome||'')};
+    LAUDO_ATUAL = {x, nome: 'RAQ_'+(x.nota_numero||'sem_nf')+'_'+(x.data||'sem_data')+'_'+String(x.r.comb).replace(/\s+/g,'_')+'.pdf', assunto:'Registro de Análise da Qualidade — NF '+(x.nota_numero||'')+' — '+(config.postoNome||'')};
     const m=document.createElement('i'); m.id='laudo-marca'; m.style.display='none'; app.appendChild(m);
   }catch(err){ LAUDO_ATUAL=null; }
 };
+function carregarHtml2canvas(){
+  if(window.html2canvas) return Promise.resolve();
+  return new Promise((ok,erro)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'; sc.onload=ok; sc.onerror=()=>erro(new Error('sem internet para gerar o PDF')); document.head.appendChild(sc); });
+}
 async function laudoPdfBase64(html){
-  await carregarHtml2pdf();
+  await carregarHtml2pdf(); await carregarHtml2canvas();
   const fr=document.createElement('iframe');
   fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;';
   document.body.appendChild(fr);
   try{
     const d=fr.contentDocument; d.open(); d.write(html.replace('</style>','  html, body { height:auto !important; }\n  .page-photos { height:297mm; overflow:hidden; }\n</style>')); d.close();
-    await new Promise(ok=>setTimeout(ok,60));
+    await new Promise(ok=>setTimeout(ok,120));
     await Promise.all([...d.images].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok;})));
+    if(d.fonts&&d.fonts.ready) await d.fonts.ready;
     const paginas=[d.querySelector('.page'), d.querySelector('.page-photos')].filter(Boolean);
-    // pega um PDF A4 vazio do proprio gerador (ele nao expõe o jsPDF solto) e escreve as paginas nele
+    // pega um PDF A4 vazio do proprio gerador (ele nao expoe o jsPDF solto) e escreve as paginas nele
     const vazio=document.createElement('div'); vazio.innerHTML='&nbsp;';
     const pdf=await window.html2pdf().set({margin:0,jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(vazio).toPdf().get('pdf');
     while(pdf.internal.getNumberOfPages()>1) pdf.deletePage(pdf.internal.getNumberOfPages());
     for(let i=0;i<paginas.length;i++){
-      const cv=await window.html2pdf().set({html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:794}}).from(paginas[i]).toCanvas().get('canvas');
+      // o html2canvas copia o documento do iframe, entao o estilo do laudo vale (antes ia sem estilo)
+      const cv=await window.html2canvas(paginas[i],{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:794,windowHeight:1123});
       if(i>0) pdf.addPage(); else { pdf.setPage(1); pdf.setFillColor(255,255,255); pdf.rect(0,0,210,297,'F'); }
       const alt=Math.min(297, 210*cv.height/cv.width);
       pdf.addImage(cv.toDataURL('image/jpeg',0.85),'JPEG',0,0,210,alt);
     }
+    window._laudoCanvasTeste=null;
     const uri=pdf.output('datauristring');
     return uri.slice(uri.indexOf(',')+1);
   } finally { fr.remove(); }
