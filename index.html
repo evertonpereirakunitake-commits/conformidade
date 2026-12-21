@@ -1388,7 +1388,7 @@ function renderAnalise(){
       </div>
       <label>Chave de acesso da NF-e (44 números)</label><input type="text" id="an-chave" inputmode="numeric" placeholder="Lida pelo código de barras ou digitada" onchange="anUsarChave(this.value)">
       <div id="an-chave-info"></div>
-      <label>Data</label><input type="date" id="an-data" value="${hojeISO()}">
+      <label>Data do recebimento (dia em que a carga chegou)</label><input type="date" id="an-data" value="${hojeISO()}">
       <label>Nota fiscal</label><input type="text" id="an-nf" inputmode="numeric" placeholder="Nº da nota fiscal">
       <label>Amostra</label><input type="text" id="an-amostra" placeholder="Identificação da amostra">
       <label>Distribuidor</label><input type="text" id="an-dist" list="dl-dist" placeholder="Digite ou escolha" onchange="anCnpj('dist')"><datalist id="dl-dist">${Object.keys(FORNECEDORES).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
@@ -1499,7 +1499,7 @@ function renderRelatorioAnalise(x){
 }
 async function anCarregarNotas(){
   const box=document.getElementById('an-notas'); if(!box) return;
-  const {data,error}=await sb.from('recebimentos').select('id,data,combustivel,nota_numero,fornecedor,volume_l,resultado,extras,criado_em').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(80);
+  const {data,error}=await sb.from('recebimentos').select('id,data,combustivel,nota_numero,fornecedor,volume_l,resultado,extras,criado_em,lancada_em').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(80);
   if(error){ box.innerHTML='<div class="empty">Sem conexão para mostrar as notas.</div>'; return; }
   MOT_USADOS=[...new Set((data||[]).map(x=>x.extras&&x.extras.motorista).filter(Boolean))]; anPreencherMotoristas();
   const porComb={}; (data||[]).forEach(x=>{ (porComb[x.combustivel]=porComb[x.combustivel]||[]); if(porComb[x.combustivel].length<3) porComb[x.combustivel].push(x); });
@@ -1508,8 +1508,37 @@ async function anCarregarNotas(){
   const grupos=Object.keys(porComb);
   if(!grupos.length){ box.innerHTML='<div class="empty">Nenhuma análise gravada ainda.</div>'; return; }
   box.innerHTML=grupos.map(c=>`<div class="card"><h3>${esc(c)}</h3>${porComb[c].map(x=>{ const fn=fotos.find(f=>f.ref_id===x.id&&f.tipo==='nota'), fb=fotos.find(f=>f.ref_id===x.id&&f.tipo==='boletim'); const pill=x.resultado==='conforme'?'<span class="pill ok">OK</span>':(x.resultado==='pendente'?'<span class="pill warn">VER</span>':'<span class="pill bad">FORA</span>');
-    return `<div class="list-item"><div class="meta"><strong>NF ${esc(x.nota_numero||'—')}</strong><div class="muted">${fmtData(x.data)} · ${esc(x.fornecedor||'')}${x.volume_l?' · '+fmtNum(x.volume_l,0)+' L':''}</div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${fn?`<button class="mini-btn" onclick="verFoto('${fn.caminho}')">Ver nota</button>`:''}${fb?`<button class="mini-btn" onclick="verFoto('${fb.caminho}')">Ver boletim</button>`:''}</div></div>${pill}</div>`; }).join('')}</div>`).join('')
+    return `<div class="list-item"><div class="meta"><strong>NF ${esc(x.nota_numero||'—')}</strong><div class="muted">${fmtData(x.data)} · ${esc(x.fornecedor||'')}${x.volume_l?' · '+fmtNum(x.volume_l,0)+' L':''}</div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${fn?`<button class="mini-btn" onclick="verFoto('${fn.caminho}')">Ver nota</button>`:''}${fb?`<button class="mini-btn" onclick="verFoto('${fb.caminho}')">Ver boletim</button>`:''}<button class="mini-btn" onclick="anAbrirLaudo('${x.id}')">Laudo / PDF</button><button class="mini-btn" onclick="anMarcarLancada('${x.id}',${x.lancada_em?'false':'true'})">${x.lancada_em?'✔ Lançada (desfazer)':'Marcar como lançada'}</button></div></div>${pill}</div>`; }).join('')}</div>`).join('')
     + '<p class="muted center" style="font-size:12px">Todas as notas continuam guardadas no sistema; aqui aparecem as 3 últimas de cada combustível.</p>';
+}
+
+/* ---------- reabrir o laudo de uma nota guardada e marcar como lançada ---------- */
+async function anFotoDataUrl(caminho){
+  const {data}=await sb.storage.from('fotos').createSignedUrl(caminho,300);
+  if(!data||!data.signedUrl) return '';
+  const b=await (await fetch(data.signedUrl)).blob();
+  return await new Promise(ok=>{ const fr=new FileReader(); fr.onload=()=>ok(fr.result); fr.readAsDataURL(b); });
+}
+async function anAbrirLaudo(id){
+  aviso('Abrindo o laudo...');
+  try{
+    const {data:row,error}=await sb.from('recebimentos').select('*').eq('id',id).single(); if(error) throw error;
+    const {data:fs}=await sb.from('fotos').select('caminho,tipo,legenda').eq('ref_id',id);
+    const fotos={};
+    for(const f of (fs||[])){ const k=f.tipo==='nota'?'nota':(f.tipo==='boletim'?'boletim':(/^Lacre/i.test(f.legenda||'')?'lacre':(/^Amostra/i.test(f.legenda||'')?'amostra':null))); if(k&&!fotos[k]) fotos[k]=await anFotoDataUrl(f.caminho); }
+    const e=row.extras||{}, tab=tabelaDoComb(row.combustivel);
+    const min=e.faixa_min!==undefined?e.faixa_min:null, max=e.faixa_max!==undefined?e.faixa_max:null;
+    const r={comb:row.combustivel, temp:row.temperatura, tempRef:e.temperatura_considerada!==undefined?e.temperatura_considerada:row.temperatura, dens:row.densidade, min, max, teor:row.teor,
+      teorOk:(tab==='etanol'&&row.teor!==null)?(row.teor>=TEOR_ETANOL.min&&row.teor<=TEOR_ETANOL.max):null, densOk:(min!==null&&max!==null)?(row.densidade>=min&&row.densidade<=max):null, aspectoOk:row.aspecto!=='com impureza', resultado:row.resultado};
+    fecharAviso();
+    renderRelatorioAnalise(Object.assign({}, row, {r, extras:e, fotos}));
+  }catch(err){ fecharAviso(); alert('Não abriu o laudo ('+(err.message||err)+'). Confira a internet.'); }
+}
+async function anMarcarLancada(id,marcar){
+  if(!await confirmar(marcar?'Marcar esta nota como lançada no sistema? O laudo passa a sair com o carimbo "Manifestado e lançado".':'Tirar a marca de lançada desta nota?')) return;
+  const {error}=await sb.rpc('marcar_lancada',{p_id:id,p_lancada:marcar});
+  if(error){ alert('Não marcou ('+error.message+').'); return; }
+  toast(marcar?'Nota marcada como lançada':'Marca tirada'); anCarregarNotas();
 }
 
 /* ---------- LER A NF PELO CÓDIGO DE BARRAS DA DANFE (como o app antigo "Benedetti Combustíveis") ----------
@@ -2130,8 +2159,8 @@ function laudoTextoWhats(x){
   t+=LZ(7610);
   return t;
 }
-function laudoFoto(src, legenda, ref){
-  return `\n        <div class="photo-item">\n          <div class="photo-caption">${legenda}</div>\n          <img src="${src}" class="photo-img" />\n          <div class="photo-ref">${ref}</div>\n        </div>`;
+function laudoFoto(src, legenda, ref, carimbo){
+  return `\n        <div class="photo-item">\n          <div class="photo-caption">${legenda}</div>\n          <img src="${src}" class="photo-img" />${carimbo||''}\n          <div class="photo-ref">${ref}</div>\n        </div>`;
 }
 function laudoHtml(x, P){
   P=P||POSTO_LAUDO||{};
@@ -2153,7 +2182,9 @@ function laudoHtml(x, P){
   let fotos='';
   if(f.lacre) fotos += laudoFoto(f.lacre,'🔒 Lacre do Tanque / Compartimento','Foto do lacre — verificar integridade antes do recebimento');  // foto do lacre saiu do app (21/12); so mostra se houver de registro antigo
   fotos += f.amostra? laudoFoto(f.amostra,'🧪 Aspecto Visual do Produto','Foto do produto — verificar cor, limpidez e ausência de impurezas') : LZ(7597);
-  if(f.nota) fotos += laudoFoto(f.nota,'📄 Nota Fiscal','NF '+esc(x.nota_numero||''));
+  // carimbo da nota: so sai depois que a nota foi lancada no sistema; a data e a do RECEBIMENTO (e por ela que se lanca no estoque)
+  const carimbo = x.lancada_em ? '<div style="margin:8px auto 0;width:70%;border:2px solid #1d3f8a;border-radius:4px;padding:6px 4px;text-align:center;color:#1d3f8a;font-weight:700;letter-spacing:.5px;line-height:1.3"><div style="font-size:11pt">MANIFESTADO E LANÇADO</div><div style="font-size:10pt">'+fmtData(x.data)+'</div><div style="font-size:10pt">GERENTE</div></div>' : '';
+  if(f.nota) fotos += laudoFoto(f.nota,'📄 Nota Fiscal','NF '+esc(x.nota_numero||''),carimbo);
   if(f.boletim) fotos += laudoFoto(f.boletim,'📋 Boletim de Conformidade','Boletim do distribuidor');
   const pag2 = LZ(7607)+v(x.nota_numero)+LZ(7616)+tipo+(P.razao_social?' — '+esc(P.razao_social):'')+LZ(1370)+emit+LZ(7707)+v(x.nota_numero)+LZ(995)+fotos+LZ(1152)+LZ(7587)+emit+LZ(7602);
   let h = LZ(7705)+cor.stripe+LZ(7703)+cor.borda+LZ(1364)+cor.fundo+LZ(902)+cor.ic+LZ(1061)+cor.ic+LZ(1366)+cor.ic+LZ(7704)
