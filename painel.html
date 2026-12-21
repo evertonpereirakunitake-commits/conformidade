@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conformidade — Rede Benedetti</title>
+<meta name="theme-color" content="#0e0e0e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#0e0e0e;--card:#1a1a1a;--card2:#232323;--line:#333;--tx:#f2f2f2;--mut:#9a9a9a;--ac:#F5B800;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:78px}
+header.top{position:sticky;top:0;z-index:5;background:#000;border-bottom:2px solid var(--ac);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:15px;margin:0;flex:1;color:var(--ac);letter-spacing:.3px}
+header.top select{max-width:46%}
+.wrap{max-width:860px;margin:0 auto;padding:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 6px;font-size:15px}
+.muted{color:var(--mut);font-size:12.5px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+input,select,textarea,button{font:inherit;color:var(--tx)}
+input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0 10px}
+textarea{min-height:64px;resize:vertical}
+label{font-size:12.5px;color:var(--mut)}
+button{border:0;border-radius:10px;padding:10px 14px;background:var(--card2);cursor:pointer}
+button.pri{background:var(--ac);color:#000;font-weight:700}
+button.sm{padding:6px 10px;font-size:13px}
+button:disabled{opacity:.5}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.p-ok{background:#12351f;color:var(--ok)}.p-warn{background:#3b2c0a;color:var(--warn)}.p-bad{background:#401414;color:var(--bad)}.p-gray{background:#2a2a2a;color:var(--mut)}
+nav.bot{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav.bot{overflow-x:auto}nav.bot button{flex:1 0 auto;min-width:74px;background:none;border-radius:0;padding:12px 2px;font-size:11.5px;color:var(--mut)}
+nav.bot button.on{color:var(--ac);font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.big{font-size:26px;font-weight:800}
+.sem{width:14px;height:14px;border-radius:50%;display:inline-block}
+.seg{display:flex;gap:6px}.seg button{flex:1}
+.seg button.on-sim{background:var(--ok);color:#000;font-weight:700}.seg button.on-nao{background:var(--bad);color:#fff;font-weight:700}.seg button.on-na{background:#666;color:#fff;font-weight:700}
+.area{margin:18px 0 6px;color:var(--ac);font-weight:800;letter-spacing:.5px;font-size:13px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.thumbs img{width:100%;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
+.lb{position:fixed;inset:0;background:#000d;z-index:20;display:flex;align-items:center;justify-content:center}.lb img{max-width:96%;max-height:92%}
+.msg{padding:10px;border-radius:10px;margin:8px 0;font-size:13.5px}.msg.err{background:#401414;color:#ffb4b4}.msg.ok{background:#12351f;color:#9be7b4}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SB_URL='https://bzdtqihumnqiwyecgout.supabase.co';
+const SB_KEY='sb_publishable_u1FEUVgocT7I6i8etY9ukw_7FXbY1J8'; // chave publica: quem protege os dados sao as regras de acesso do banco
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=d=>d?new Date(d).toLocaleDateString('pt-BR'):'—';
+const fmtH=d=>d?new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+const dias=d=>{if(!d)return null;const h=new Date();h.setHours(0,0,0,0);return Math.round((new Date(d+'T00:00:00')-h)/864e5)};
+const PAPEIS={dono:'Dono',supervisor:'Supervisor',gerente:'Gerente',operador:'Operador'};
+const FREQ={'Diário':1,'Semanal':7,'Mensal':31,'Anual':365,'Periódica':31};
+const DOC_TIPOS=['Autorização ANP','Alvará da prefeitura','Licença de Operação (CETESB)','AVCB / CLCB (Bombeiros)','Teste de estanqueidade','Verificação do IPEM (bombas)','Certificado da medida de 20 L','Contrato PMQC (laboratório)','Inscrição estadual','Outro'];
+
+const S={user:null,perfil:null,postos:[],postoId:null,aba:'painel',itens:[],ult:{},docs:[],alertas:[],fotos:[],pend:{},msg:null,todos:null,rec:[],dren:[],fnotas:{}};
+
+/* ---------- acesso ---------- */
+async function iniciar(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){return telaLogin();}
+  S.user=session.user; await carregarBase();
+}
+function telaLogin(modo){
+  app.innerHTML=`<div class="wrap" style="max-width:420px;padding-top:12vh"><div class="card">
+  <div style="color:var(--ac);font-weight:800;font-size:18px">Conformidade</div><div class="muted" style="margin-bottom:14px">Rede Benedetti — ANP · IPEM · CETESB · Bombeiros</div>
+  <label>E-mail</label><input id="em" type="email" autocomplete="username">
+  <label>Senha</label><input id="pw" type="password" autocomplete="${modo==='novo'?'new-password':'current-password'}">
+  ${modo==='novo'?`<label>Seu nome</label><input id="nm">`:''}
+  <div id="lm"></div>
+  <button class="pri" style="width:100%" onclick="${modo==='novo'?'criarConta()':'entrar()'}">${modo==='novo'?'Criar conta':'Entrar'}</button>
+  <div style="text-align:center;margin-top:12px"><a href="#" onclick="telaLogin('${modo==='novo'?'':'novo'}');return false" style="color:var(--ac);font-size:13px">${modo==='novo'?'Já tenho conta':'Primeiro acesso'}</a></div></div></div>`;
+}
+async function entrar(){
+  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
+  if(error){$('#lm').innerHTML=`<div class="msg err">E-mail ou senha não conferem.</div>`;return;}
+  iniciar();
+}
+async function criarConta(){
+  const {error}=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value,options:{data:{nome:$('#nm').value.trim()}}});
+  $('#lm').innerHTML=error?`<div class="msg err">${esc(error.message)}</div>`:`<div class="msg ok">Conta criada. Avise o dono ou o supervisor para liberar o seu acesso e depois entre.</div>`;
+}
+async function sair(){await sb.auth.signOut();S.perfil=null;telaLogin();}
+
+async function carregarBase(){
+  app.innerHTML=`<div class="wrap"><div class="card">Carregando…</div></div>`;
+  const {data:perf}=await sb.from('perfis').select('*').eq('user_id',S.user.id).maybeSingle();
+  if(!perf){app.innerHTML=`<div class="wrap" style="max-width:480px;padding-top:12vh"><div class="card"><h3>Acesso ainda não liberado</h3><div class="muted">Sua conta existe, mas o dono ou o supervisor precisa liberar o seu acesso. Depois é só entrar de novo.</div><br><button onclick="sair()">Sair</button></div></div>`;return;}
+  S.perfil=perf;
+  const [p,i]=await Promise.all([sb.from('postos').select('*').eq('ativo',true).order('nome'),sb.from('itens_norma').select('*').eq('ativo',true).order('id')]);
+  S.postos=p.data||[];S.itens=i.data||[];
+  S.postoId=S.postoId&&S.postos.find(x=>x.id===S.postoId)?S.postoId:(S.postos[0]&&S.postos[0].id);
+  S.aba=perf.papel==='operador'?'checklist':'painel';
+  await carregarDados(); desenhar();
+}
+async function carregarDados(){
+  const ids=S.postos.map(p=>p.id);
+  const [u,d,a,f,rc,dr,fn]=await Promise.all([
+    sb.from('ultima_conferencia').select('*').in('posto_id',ids),
+    sb.from('documentos').select('*').in('posto_id',ids).order('vencimento'),
+    sb.from('alertas').select('*').in('posto_id',ids).order('criado_em',{ascending:false}).limit(300),
+    sb.from('fotos').select('*').in('posto_id',ids).order('criado_em',{ascending:false}).limit(60),
+    sb.from('recebimentos').select('*').in('posto_id',ids).order('data',{ascending:false}).order('criado_em',{ascending:false}).limit(300),
+    sb.from('drenagens').select('*').in('posto_id',ids).order('data',{ascending:false}).order('criado_em',{ascending:false}).limit(200),
+    sb.from('fotos').select('*').in('posto_id',ids).in('tipo',['nota','boletim','drenagem']).limit(600)]);
+  S.ult={};(u.data||[]).forEach(r=>S.ult[r.posto_id+'|'+r.item_id]=r);
+  S.docs=d.data||[];S.alertas=a.data||[];S.fotos=(f.data||[]).filter(x=>x.tipo==='geral');S.rec=rc.data||[];S.dren=dr.data||[];
+  S.fnotas={};(fn.data||[]).forEach(x=>{(S.fnotas[x.ref_id]=S.fnotas[x.ref_id]||[]).push(x)});
+}
+
+/* ---------- situação de cada posto ---------- */
+function situacao(pid){
+  let nao=0,atras=0,pend=0,ok=0;
+  for(const it of S.itens){
+    const u=S.ult[pid+'|'+it.id], lim=FREQ[it.frequencia];
+    if(!u){pend++;continue;}
+    if(u.resultado==='nao'){nao++;continue;}
+    if(lim&&(Date.now()-new Date(u.criado_em))/864e5>lim){atras++;continue;}
+    ok++;
+  }
+  const docs=S.docs.filter(d=>d.posto_id===pid);
+  const venc=docs.filter(d=>dias(d.vencimento)!==null&&dias(d.vencimento)<0).length;
+  const perto=docs.filter(d=>{const x=dias(d.vencimento);return x!==null&&x>=0&&x<=60}).length;
+  const al=S.alertas.filter(a=>a.posto_id===pid&&a.status!=='resolvido');
+  const crit=al.filter(a=>a.gravidade==='critico').length;
+  let nivel='ok';
+  if(atras||perto||al.length||pend>S.itens.length*0.5)nivel='warn';
+  if(nao||venc||crit)nivel='bad';
+  return {nivel,nao,atras,pend,ok,venc,perto,al:al.length,crit,total:S.itens.length};
+}
+const NIV={ok:['p-ok','Em dia','var(--ok)'],warn:['p-warn','Atenção','var(--warn)'],bad:['p-bad','Irregular','var(--bad)']};
+
+/* ---------- telas ---------- */
+function desenhar(){
+  const gestor=['dono','supervisor'].includes(S.perfil.papel);
+  const abas=[...(S.perfil.papel!=='operador'?[['painel','Painel']]:[]),['checklist','Checklist'],['receb','Recebimento'],['dren','Drenagem'],['docs','Documentos'],['alertas','Alertas'],['fotos','Fotos']];
+  const nA=S.alertas.filter(a=>a.status!=='resolvido').length;
+  app.innerHTML=`<header class="top"><h1>CONFORMIDADE · BENEDETTI</h1>
+   ${S.aba!=='painel'?`<select id="sp" onchange="S.postoId=this.value;desenhar()" style="margin:0">${S.postos.map(p=>`<option value="${p.id}" ${p.id===S.postoId?'selected':''}>${esc(p.nome)}</option>`).join('')}</select>`:''}
+   <button class="sm" onclick="sair()" title="${esc(S.perfil.nome)} · ${PAPEIS[S.perfil.papel]}">Sair</button></header>
+   <div class="wrap" id="tela"></div>
+   <nav class="bot">${abas.map(([k,t])=>`<button class="${S.aba===k?'on':''}" onclick="S.aba='${k}';desenhar()">${t}${k==='alertas'&&nA?` (${nA})`:''}</button>`).join('')}</nav>`;
+  ({painel:vPainel,checklist:vChecklist,receb:vReceb,dren:vDren,docs:vDocs,alertas:vAlertas,fotos:vFotos})[S.aba]();
+}
+function vPainel(){
+  const t=$('#tela');
+  const tot=S.postos.map(p=>[p,situacao(p.id)]);
+  const alAbertos=S.alertas.filter(a=>a.status!=='resolvido').slice(0,8);
+  t.innerHTML=`<div class="muted" style="margin-bottom:8px">Olá, ${esc(S.perfil.nome)} · ${PAPEIS[S.perfil.papel]} · ${new Date().toLocaleDateString('pt-BR')}</div>
+  <div class="grid">${tot.map(([p,s])=>`<div class="card" style="border-left:5px solid ${NIV[s.nivel][2]}">
+    <div class="row"><h3 class="grow">${esc(p.nome)}</h3><span class="pill ${NIV[s.nivel][0]}">${NIV[s.nivel][1]}</span></div>
+    <div class="muted">${esc(p.cidade||'')}</div>
+    <div class="muted" style="margin-top:6px">${infoOper(p.id)}</div>
+    <div class="row" style="margin:12px 0;text-align:center">
+      <div class="grow"><div class="big" style="color:var(--ok)">${s.ok}</div><div class="muted">conformes</div></div>
+      <div class="grow"><div class="big" style="color:var(--bad)">${s.nao}</div><div class="muted">com problema</div></div>
+      <div class="grow"><div class="big" style="color:var(--warn)">${s.atras}</div><div class="muted">atrasados</div></div>
+      <div class="grow"><div class="big" style="color:var(--mut)">${s.pend}</div><div class="muted">sem registro</div></div></div>
+    <div class="muted">Documentos vencidos: <b style="color:${s.venc?'var(--bad)':'inherit'}">${s.venc}</b> · a vencer em 60 dias: <b>${s.perto}</b> · alertas abertos: <b style="color:${s.al?'var(--warn)':'inherit'}">${s.al}</b></div>
+    <div class="row" style="margin-top:10px"><button class="sm" onclick="S.postoId='${p.id}';S.aba='checklist';desenhar()">Ver checklist</button><button class="sm" onclick="S.postoId='${p.id}';S.aba='alertas';desenhar()">Alertas</button><button class="sm" onclick="S.postoId='${p.id}';S.aba='fotos';desenhar()">Fotos</button></div></div>`).join('')}</div>
+  ${S.postos.length===1?listaItens(S.postos[0].id):''}
+  <h3 style="margin:16px 2px 8px">Alertas abertos</h3>
+  ${alAbertos.length?alAbertos.map(cardAlerta).join(''):`<div class="card muted">Nenhum alerta aberto.</div>`}
+  <div class="muted" style="margin-top:10px">Situação calculada pelos registros do checklist, pelos vencimentos dos documentos e pelos alertas. “Sem registro” significa que ninguém conferiu o item ainda; não quer dizer que está errado.</div>`;
+}
+function listaItens(pid){
+  let area='',h='<h3 style="margin:16px 2px 8px">Todos os itens do posto</h3><div class="card" style="padding:6px 14px">';
+  for(const it of S.itens){
+    if(it.area!==area){area=it.area;h+=`<div class="area" style="margin:12px 0 4px">${esc(area)}</div>`}
+    const u=S.ult[pid+'|'+it.id], lim=FREQ[it.frequencia];
+    let st=['p-gray','Sem registro'];
+    if(u){st=u.resultado==='sim'?['p-ok','Conforme']:u.resultado==='nao'?['p-bad','Problema']:['p-gray','N/A'];
+      if(u.resultado!=='nao'&&lim&&(Date.now()-new Date(u.criado_em))/864e5>lim)st=['p-warn','Atrasado'];}
+    h+=`<div class="row" style="padding:7px 0;border-top:1px solid var(--line)"><span class="grow" style="font-size:13.5px">${esc(it.item)}<div class="muted">${esc(it.frequencia)} · ${u?'última: '+fmtH(u.criado_em):'nunca conferido'}</div></span><span class="pill ${st[0]}">${st[1]}</span></div>`;
+  }
+  return h+'</div>';
+}
+function infoOper(pid){
+  const d=S.dren.find(x=>x.posto_id===pid), r=S.rec.find(x=>x.posto_id===pid);
+  return `Última drenagem: <b>${d?fmt(d.data)+' ('+esc(d.tanque)+')'+(d.agua?' — ÁGUA':''):'nenhuma registrada'}</b> · último recebimento: <b>${r?fmt(r.data)+' '+esc(r.combustivel):'nenhum'}</b>`;
+}
+function vChecklist(){
+  const pid=S.postoId, t=$('#tela'); let area='';
+  const s=situacao(pid);
+  let h=`<div class="card"><div class="row"><span class="sem" style="background:${NIV[s.nivel][2]}"></span><b>${NIV[s.nivel][1]}</b><span class="muted grow">${s.ok}/${s.total} conformes · ${s.nao} com problema · ${s.atras} atrasados · ${s.pend} sem registro</span></div></div>`;
+  for(const it of S.itens){
+    if(it.area!==area){area=it.area;h+=`<div class="area">${esc(area)}</div>`}
+    const u=S.ult[pid+'|'+it.id], lim=FREQ[it.frequencia];
+    let st=['p-gray','Sem registro'];
+    if(u){st=u.resultado==='sim'?['p-ok','Conforme']:u.resultado==='nao'?['p-bad','Problema']:['p-gray','N/A'];
+      if(u.resultado!=='nao'&&lim&&(Date.now()-new Date(u.criado_em))/864e5>lim)st=['p-warn','Atrasado'];}
+    const pd=S.pend[it.id];
+    h+=`<div class="card"><div class="row"><b class="grow" style="font-size:14px">${esc(it.item)}</b><span class="pill ${st[0]}">${st[1]}</span></div>
+    <div class="muted" style="margin:4px 0 8px">${esc(it.frequencia)} · ${esc(it.norma)}${it.a_confirmar?` · <span style="color:var(--warn)">a confirmar: ${esc(it.a_confirmar)}</span>`:''}${u?`<br>Última conferência: ${fmtH(u.criado_em)}${u.observacao?` — “${esc(u.observacao)}”`:''}`:''}</div>
+    <div class="seg"><button class="${pd&&pd.r==='sim'?'on-sim':''}" onclick="escolher(${it.id},'sim')">Sim</button><button class="${pd&&pd.r==='nao'?'on-nao':''}" onclick="escolher(${it.id},'nao')">Não</button><button class="${pd&&pd.r==='na'?'on-na':''}" onclick="escolher(${it.id},'na')">N/A</button></div>
+    ${pd?`<div style="margin-top:10px"><textarea id="ob${it.id}" placeholder="${pd.r==='nao'?'Descreva o problema (obrigatório)':'Observação (opcional)'}">${esc(pd.o||'')}</textarea>
+      <div class="row"><input type="file" accept="image/*" capture="environment" id="ft${it.id}" style="flex:1;margin:0"><button class="pri" id="sv${it.id}" onclick="salvarItem(${it.id})">Salvar</button><button onclick="delete S.pend[${it.id}];vChecklist()">Cancelar</button></div></div>`:''}</div>`;
+  }
+  t.innerHTML=h;
+}
+function escolher(id,r){const o=document.getElementById('ob'+id);S.pend[id]={r,o:o?o.value:''};vChecklist();}
+async function salvarItem(id){
+  const pd=S.pend[id], obs=($('#ob'+id).value||'').trim(), file=$('#ft'+id).files[0];
+  if(pd.r==='nao'&&!obs){alert('Descreva o problema antes de salvar.');return;}
+  const b=$('#sv'+id);b.disabled=true;b.textContent='Salvando…';
+  const {data:c,error}=await sb.from('conferencias').insert({posto_id:S.postoId,tipo:'norma',item_id:id,resultado:pd.r,observacao:obs||null,turno:turno()}).select().single();
+  if(error){alert('Não salvou: '+error.message);b.disabled=false;b.textContent='Salvar';return;}
+  if(file){await enviarFoto(file,c.id,S.itens.find(x=>x.id===id).item);}
+  if(pd.r==='nao'){await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'atencao',titulo:'Item com problema: '+S.itens.find(x=>x.id===id).item.slice(0,90),detalhe:obs,norma:S.itens.find(x=>x.id===id).norma});}
+  delete S.pend[id];await carregarDados();vChecklist();
+}
+const turno=()=>{const h=new Date().getHours();return h<12?'manhã':h<18?'tarde':'noite'};
+function comprimir(file){return new Promise(res=>{const im=new Image();im.onload=()=>{const m=1280,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.72)};im.src=URL.createObjectURL(file)})}
+async function enviarFoto(file,confId,legenda,tipo,refId){
+  const blob=await comprimir(file), nome=`${S.postoId}/${crypto.randomUUID()}.jpg`;
+  const up=await sb.storage.from('fotos').upload(nome,blob,{contentType:'image/jpeg'});
+  if(up.error){alert('A foto não subiu: '+up.error.message);return;}
+  const ins=await sb.from('fotos').insert({posto_id:S.postoId,conferencia_id:confId||null,caminho:nome,legenda:legenda||null,tipo:tipo||'geral',ref_id:refId||null});
+  if(ins.error)alert('Foto enviada, mas não registrada: '+ins.error.message);
+}
+const COMB=['Gasolina comum','Gasolina aditivada','Etanol hidratado','Diesel S10','Diesel S500','Outro'];
+const opt=(arr,sel)=>arr.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
+const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+function vReceb(){
+  const L=S.rec.filter(r=>r.posto_id===S.postoId);
+  const combs=[...new Set(L.map(r=>r.combustivel))];
+  const guard=combs.map(c=>[c,L.filter(r=>r.combustivel===c).slice(0,3)]);
+  const rp={conforme:['p-ok','Conforme'],nao_conforme:['p-bad','Não conforme'],pendente:['p-gray','Pendente']};
+  $('#tela').innerHTML=`<div class="card"><h3>Registrar recebimento de combustível</h3>
+  <div class="muted" style="margin-bottom:8px">Preencha na hora da descarga. A foto da nota fiscal é obrigatória; o boletim de conformidade do distribuidor também deve ser guardado.</div>
+  <div class="row"><div class="grow"><label>Data</label><input id="rd" type="date" value="${hoje()}"></div><div class="grow"><label>Combustível</label><select id="rc">${opt(COMB)}</select></div></div>
+  <div class="row"><div class="grow"><label>Tanque</label><input id="rt" placeholder="ex.: 4"></div><div class="grow"><label>Volume recebido (L)</label><input id="rv" type="number" inputmode="decimal"></div></div>
+  <div class="row"><div class="grow"><label>Nº da nota fiscal</label><input id="rn"></div><div class="grow"><label>Distribuidor / fornecedor</label><input id="rf"></div></div>
+  <label>Placa do caminhão</label><input id="rp" style="text-transform:uppercase">
+  <div class="row"><div class="grow"><label>Temperatura (°C)</label><input id="rtp" type="number" inputmode="decimal"></div><div class="grow"><label>Massa específica (como medida)</label><input id="rde" type="number" inputmode="decimal"></div></div>
+  <div class="row"><div class="grow"><label>Teor (só etanol)</label><input id="rte" type="number" inputmode="decimal"></div><div class="grow"><label>pH (só etanol)</label><input id="rph" type="number" inputmode="decimal"></div></div>
+  <div class="row"><div class="grow"><label>Aspecto</label><select id="ra">${opt(['Límpido e isento de impurezas','Turvo','Com impurezas / água visível'])}</select></div><div class="grow"><label>Cor</label><input id="rco" placeholder="ex.: incolor, amarelada"></div></div>
+  <div class="row"><div class="grow"><label>Boletim de conformidade recebido?</label><select id="rb"><option>Sim</option><option>Não</option></select></div><div class="grow"><label>Resultado da análise</label><select id="rr"><option value="pendente">Pendente</option><option value="conforme">Conforme</option><option value="nao_conforme">Não conforme</option></select></div></div>
+  <label>Observação</label><textarea id="ro"></textarea>
+  <label>Foto da nota fiscal (obrigatória)</label><input id="rfn" type="file" accept="image/*" capture="environment">
+  <label>Foto do boletim (opcional)</label><input id="rfb" type="file" accept="image/*" capture="environment">
+  <button class="pri" id="rs" style="width:100%" onclick="salvarReceb()">Salvar recebimento</button>
+  <div class="muted" style="margin-top:8px">Os limites de cada combustível (massa específica, teor, pH) ainda serão conferidos na resolução vigente da ANP; por isso o resultado é marcado por você, e o app não aprova nem reprova sozinho.</div></div>
+  <h3 style="margin:16px 2px 8px">Notas guardadas no posto (3 últimas de cada combustível)</h3>
+  ${guard.length?guard.map(([c,l])=>`<div class="card"><b>${esc(c)}</b>${l.map(r=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span class="grow">NF ${esc(r.nota_numero||'—')} · ${fmt(r.data)}<div class="muted">${esc(r.fornecedor||'')} · ${r.volume_l?r.volume_l+' L':''} ${r.placa?'· '+esc(r.placa):''}</div></span><span class="pill ${rp[r.resultado][0]}">${rp[r.resultado][1]}</span><button class="sm" onclick="verFotos('${r.id}')">Ver nota</button></div>`).join('')}</div>`).join(''):'<div class="card muted">Nenhum recebimento registrado.</div>'}
+  <div class="muted">A ANP pede guardar no posto as 3 últimas notas de compra de cada combustível (Res. ANP 948/2023, art. 24 XIV). O app guarda todas e destaca as 3 últimas; nada é apagado.</div>
+  <h3 style="margin:16px 2px 8px">Histórico de recebimentos</h3>
+  ${L.slice(0,40).map(r=>`<div class="card"><div class="row"><b class="grow">${esc(r.combustivel)} · ${fmt(r.data)}</b><span class="pill ${rp[r.resultado][0]}">${rp[r.resultado][1]}</span></div><div class="muted">NF ${esc(r.nota_numero||'—')} · ${esc(r.fornecedor||'')} · tanque ${esc(r.tanque||'—')} · ${r.volume_l||'—'} L · boletim ${r.boletim_ok?'sim':'NÃO'}${r.observacao?'<br>'+esc(r.observacao):''}</div></div>`).join('')}`;
+}
+async function salvarReceb(){
+  const v=id=>($('#'+id).value||'').trim(), n=id=>v(id)===''?null:Number(v(id).replace(',','.'));
+  const fn=$('#rfn').files[0];
+  if(!v('rn')){alert('Informe o número da nota fiscal.');return;}
+  if(!fn){alert('Tire a foto da nota fiscal.');return;}
+  const b=$('#rs');b.disabled=true;b.textContent='Salvando…';
+  const row={posto_id:S.postoId,data:v('rd')||hoje(),combustivel:v('rc'),tanque:v('rt')||null,volume_l:n('rv'),nota_numero:v('rn'),fornecedor:v('rf')||null,placa:v('rp').toUpperCase()||null,temperatura:n('rtp'),densidade:n('rde'),teor:n('rte'),ph:n('rph'),aspecto:v('ra'),cor:v('rco')||null,boletim_ok:v('rb')==='Sim',resultado:v('rr'),observacao:v('ro')||null};
+  const {data:r,error}=await sb.from('recebimentos').insert(row).select().single();
+  if(error){alert('Não salvou: '+error.message);b.disabled=false;b.textContent='Salvar recebimento';return;}
+  await enviarFoto(fn,null,'NF '+row.nota_numero+' · '+row.combustivel,'nota',r.id);
+  const fb=$('#rfb').files[0]; if(fb)await enviarFoto(fb,null,'Boletim NF '+row.nota_numero,'boletim',r.id);
+  if(row.resultado==='nao_conforme')await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'critico',titulo:'Recebimento não conforme: '+row.combustivel+' (NF '+row.nota_numero+')',detalhe:row.observacao||'Marcado como não conforme na análise do recebimento.',norma:'ANP 948/2023 art. 23 XI e 24 IV'});
+  else if(!row.boletim_ok)await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'atencao',titulo:'Recebimento sem boletim de conformidade: '+row.combustivel+' (NF '+row.nota_numero+')',detalhe:'O boletim do distribuidor deve ser pedido e guardado no posto.',norma:'ANP 948/2023 art. 24 IV'});
+  await carregarDados();vReceb();window.scrollTo(0,0);
+}
+async function verFotos(refId){
+  const fs=S.fnotas[refId]||[];if(!fs.length){alert('Sem foto guardada para este registro.');return;}
+  const r=await sb.storage.from('fotos').createSignedUrls(fs.map(f=>f.caminho),600);
+  const d=document.createElement('div');d.className='lb';d.style.overflow='auto';d.style.flexDirection='column';d.onclick=()=>d.remove();
+  d.innerHTML=(r.data||[]).map((x,i)=>`<div style="color:#fff;text-align:center;margin:6px">${esc(fs[i].legenda||'')}</div><img src="${x.signedUrl}" style="margin-bottom:10px">`).join('');document.body.appendChild(d);
+}
+function vDren(){
+  const L=S.dren.filter(r=>r.posto_id===S.postoId);
+  $('#tela').innerHTML=`<div class="card"><h3>Registrar drenagem de tanque</h3>
+  <div class="muted" style="margin-bottom:8px">Anote a drenagem feita e o que saiu. Se aparecer água, o app abre um alerta crítico para o gerente na hora.</div>
+  <div class="row"><div class="grow"><label>Data</label><input id="dd1" type="date" value="${hoje()}"></div><div class="grow"><label>Tanque</label><input id="dt1" placeholder="ex.: 4"></div></div>
+  <div class="row"><div class="grow"><label>Combustível</label><select id="dc1">${opt(COMB)}</select></div><div class="grow"><label>Volume drenado (L)</label><input id="dv1" type="number" inputmode="decimal"></div></div>
+  <div class="row"><div class="grow"><label>Saiu água?</label><select id="da1"><option>Não</option><option>Sim</option></select></div><div class="grow"><label>Saiu sedimento / sujeira?</label><select id="ds1"><option>Não</option><option>Sim</option></select></div></div>
+  <label>Observação</label><textarea id="do1"></textarea>
+  <label>Foto da drenagem (recomendada)</label><input id="df1" type="file" accept="image/*" capture="environment">
+  <button class="pri" id="bd1" style="width:100%" onclick="salvarDren()">Salvar drenagem</button>
+  <div class="muted" style="margin-top:8px">A frequência exigida para a drenagem ainda será confirmada na norma vigente (a confirmar); por enquanto o app só registra e mostra a última data.</div></div>
+  <h3 style="margin:16px 2px 8px">Histórico de drenagens</h3>
+  ${L.length?L.slice(0,40).map(r=>`<div class="card"><div class="row"><b class="grow">Tanque ${esc(r.tanque)} · ${fmt(r.data)}</b>${r.agua?'<span class="pill p-bad">ÁGUA</span>':r.sedimento?'<span class="pill p-warn">Sedimento</span>':'<span class="pill p-ok">Sem alteração</span>'}</div><div class="muted">${esc(r.combustivel||'')} · ${r.volume_drenado_l||'—'} L drenados${r.observacao?'<br>'+esc(r.observacao):''}</div>${(S.fnotas[r.id]||[]).length?`<button class="sm" style="margin-top:6px" onclick="verFotos('${r.id}')">Ver foto</button>`:''}</div>`).join(''):'<div class="card muted">Nenhuma drenagem registrada.</div>'}`;
+}
+async function salvarDren(){
+  const v=id=>($('#'+id).value||'').trim();
+  if(!v('dt1')){alert('Informe o tanque.');return;}
+  const b=$('#bd1');b.disabled=true;b.textContent='Salvando…';
+  const row={posto_id:S.postoId,data:v('dd1')||hoje(),tanque:v('dt1'),combustivel:v('dc1'),agua:v('da1')==='Sim',sedimento:v('ds1')==='Sim',volume_drenado_l:v('dv1')===''?null:Number(v('dv1').replace(',','.')),observacao:v('do1')||null};
+  const {data:r,error}=await sb.from('drenagens').insert(row).select().single();
+  if(error){alert('Não salvou: '+error.message);b.disabled=false;b.textContent='Salvar drenagem';return;}
+  const f=$('#df1').files[0]; if(f)await enviarFoto(f,null,'Drenagem tanque '+row.tanque,'drenagem',r.id);
+  if(row.agua)await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'critico',titulo:'Água encontrada na drenagem do tanque '+row.tanque,detalhe:(row.observacao||'')+' Avisar o gerente agora. A decisão sobre o tanque é do gerente.',norma:'CONAMA 273/2000 art. 8; ANP 884/2022 art. 5'});
+  else if(row.sedimento)await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'atencao',titulo:'Sedimento na drenagem do tanque '+row.tanque,detalhe:row.observacao||null,norma:'A confirmar'});
+  await carregarDados();vDren();window.scrollTo(0,0);
+}
+function vDocs(){
+  const t=$('#tela'), L=S.docs.filter(d=>d.posto_id===S.postoId);
+  t.innerHTML=`<div class="card"><h3>Cadastrar documento</h3><label>Tipo</label><select id="dt">${DOC_TIPOS.map(x=>`<option>${x}</option>`).join('')}</select>
+  <label>Descrição (nº do processo, órgão)</label><input id="dd"><label>Vencimento</label><input id="dv" type="date"><button class="pri" onclick="addDoc()">Cadastrar</button></div>
+  <h3 style="margin:14px 2px 8px">Documentos (${L.length})</h3>
+  ${L.length?L.map(d=>{const x=dias(d.vencimento);const p=x===null?['p-gray','Sem data']:x<0?['p-bad','VENCIDO']:x<=60?['p-warn','Vence em '+x+' d']:['p-ok','Em dia'];
+   return `<div class="card"><div class="row"><b class="grow">${esc(d.tipo)}</b><span class="pill ${p[0]}">${p[1]}</span></div><div class="muted">${esc(d.descricao||'')} · vence ${fmt(d.vencimento)}</div><div style="margin-top:8px"><button class="sm" onclick="delDoc('${d.id}')">Remover</button></div></div>`}).join(''):`<div class="card muted">Nenhum documento cadastrado. Cadastre a Licença de Operação (CETESB), o AVCB, o alvará e o teste de estanqueidade com as datas de vencimento.</div>`}`;
+}
+async function addDoc(){
+  const r=await sb.from('documentos').insert({posto_id:S.postoId,tipo:$('#dt').value,descricao:$('#dd').value.trim()||null,vencimento:$('#dv').value||null});
+  if(r.error){alert('Não salvou: '+r.error.message);return;}
+  await carregarDados();vDocs();
+}
+async function delDoc(id){if(!confirm('Remover este documento?'))return;await sb.from('documentos').delete().eq('id',id);await carregarDados();vDocs();}
+function cardAlerta(a){
+  const g={critico:['p-bad','Crítico'],atencao:['p-warn','Atenção'],info:['p-gray','Info']}[a.gravidade];
+  const pn=(S.postos.find(p=>p.id===a.posto_id)||{}).nome||'';
+  return `<div class="card"><div class="row"><b class="grow">${esc(a.titulo)}</b><span class="pill ${g[0]}">${g[1]}</span></div>
+  <div class="muted">${esc(pn)} · ${fmtH(a.criado_em)} · ${a.origem==='james'?'apontado pelo James':a.origem==='manual'?'registrado no checklist':'regra'}${a.norma?' · '+esc(a.norma):''}</div>
+  ${a.detalhe?`<div style="margin:6px 0">${esc(a.detalhe)}</div>`:''}
+  ${a.status==='resolvido'?`<div class="muted">Resolvido em ${fmtH(a.resolvido_em)}${a.nota_resolucao?' — '+esc(a.nota_resolucao):''}</div>`:(S.perfil.papel!=='operador'?`<button class="sm pri" onclick="resolver('${a.id}')">Marcar como resolvido</button>`:'')}</div>`;
+}
+function vAlertas(){
+  const L=S.alertas.filter(a=>a.posto_id===S.postoId);
+  const ab=L.filter(a=>a.status!=='resolvido'), rs=L.filter(a=>a.status==='resolvido').slice(0,20);
+  $('#tela').innerHTML=`<h3 style="margin:0 2px 8px">Abertos (${ab.length})</h3>${ab.length?ab.map(cardAlerta).join(''):'<div class="card muted">Nenhum alerta aberto neste posto.</div>'}
+  <h3 style="margin:16px 2px 8px">Resolvidos (últimos 20)</h3>${rs.map(cardAlerta).join('')||'<div class="card muted">—</div>'}`;
+}
+async function resolver(id){
+  const n=prompt('O que foi feito para resolver? (obrigatório)');if(!n||!n.trim())return;
+  const r=await sb.from('alertas').update({status:'resolvido',resolvido_em:new Date().toISOString(),resolvido_por:S.user.id,nota_resolucao:n.trim()}).eq('id',id);
+  if(r.error){alert(r.error.message);return;}
+  await carregarDados();desenhar();
+}
+async function vFotos(){
+  const L=S.fotos.filter(f=>f.posto_id===S.postoId);
+  $('#tela').innerHTML=`<div class="card"><h3>Enviar foto</h3><div class="muted" style="margin-bottom:8px">O James olha cada foto nova e cria um alerta se algo estiver fora da norma.</div>
+  <input type="file" accept="image/*" capture="environment" id="nf"><input id="nl" placeholder="O que é a foto? (ex.: lacre do bico 5)"><button class="pri" id="bf" onclick="subirFoto()">Enviar</button></div>
+  <div class="thumbs" id="th">${L.length?'':'<div class="muted">Nenhuma foto.</div>'}</div>`;
+  if(!L.length)return;
+  const r=await sb.storage.from('fotos').createSignedUrls(L.map(f=>f.caminho),3600);
+  const m={};(r.data||[]).forEach(x=>m[x.path]=x.signedUrl);
+  $('#th').innerHTML=L.map(f=>`<div><img src="${m[f.caminho]||''}" onclick="lb(this.src)" alt=""><div class="muted">${fmtH(f.criado_em)}${f.analisada?' · ✔ James':''}<br>${esc(f.legenda||'')}</div></div>`).join('');
+}
+async function subirFoto(){const f=$('#nf').files[0];if(!f){alert('Escolha uma foto.');return;}$('#bf').disabled=true;await enviarFoto(f,null,$('#nl').value.trim());await carregarDados();vFotos();}
+function lb(src){const d=document.createElement('div');d.className='lb';d.onclick=()=>d.remove();d.innerHTML=`<img src="${src}">`;document.body.appendChild(d);}
+sb.auth.onAuthStateChange((e)=>{if(e==='SIGNED_OUT')telaLogin();});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+iniciar();
+</script>
+</body>
+</html>

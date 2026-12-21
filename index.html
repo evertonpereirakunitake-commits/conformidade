@@ -1,357 +1,1491 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Conformidade — Rede Benedetti</title>
-<meta name="theme-color" content="#0e0e0e">
+<meta name="theme-color" content="#f5a51c">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#0e0e0e;--card:#1a1a1a;--card2:#232323;--line:#333;--tx:#f2f2f2;--mut:#9a9a9a;--ac:#F5B800;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--r:14px}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding-bottom:78px}
-header.top{position:sticky;top:0;z-index:5;background:#000;border-bottom:2px solid var(--ac);padding:10px 14px;display:flex;align-items:center;gap:10px}
-header.top h1{font-size:15px;margin:0;flex:1;color:var(--ac);letter-spacing:.3px}
-header.top select{max-width:46%}
-.wrap{max-width:860px;margin:0 auto;padding:14px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
-.card h3{margin:0 0 6px;font-size:15px}
-.muted{color:var(--mut);font-size:12.5px}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.grow{flex:1}
-input,select,textarea,button{font:inherit;color:var(--tx)}
-input,select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:4px 0 10px}
-textarea{min-height:64px;resize:vertical}
-label{font-size:12.5px;color:var(--mut)}
-button{border:0;border-radius:10px;padding:10px 14px;background:var(--card2);cursor:pointer}
-button.pri{background:var(--ac);color:#000;font-weight:700}
-button.sm{padding:6px 10px;font-size:13px}
-button:disabled{opacity:.5}
-.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
-.p-ok{background:#12351f;color:var(--ok)}.p-warn{background:#3b2c0a;color:var(--warn)}.p-bad{background:#401414;color:var(--bad)}.p-gray{background:#2a2a2a;color:var(--mut)}
-nav.bot{position:fixed;left:0;right:0;bottom:0;background:#000;border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
-nav.bot{overflow-x:auto}nav.bot button{flex:1 0 auto;min-width:74px;background:none;border-radius:0;padding:12px 2px;font-size:11.5px;color:var(--mut)}
-nav.bot button.on{color:var(--ac);font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
-.big{font-size:26px;font-weight:800}
-.sem{width:14px;height:14px;border-radius:50%;display:inline-block}
-.seg{display:flex;gap:6px}.seg button{flex:1}
-.seg button.on-sim{background:var(--ok);color:#000;font-weight:700}.seg button.on-nao{background:var(--bad);color:#fff;font-weight:700}.seg button.on-na{background:#666;color:#fff;font-weight:700}
-.area{margin:18px 0 6px;color:var(--ac);font-weight:800;letter-spacing:.5px;font-size:13px}
-.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
-.thumbs img{width:100%;height:110px;object-fit:cover;border-radius:10px;border:1px solid var(--line);cursor:pointer}
-.lb{position:fixed;inset:0;background:#000d;z-index:20;display:flex;align-items:center;justify-content:center}.lb img{max-width:96%;max-height:92%}
-.msg{padding:10px;border-radius:10px;margin:8px 0;font-size:13.5px}.msg.err{background:#401414;color:#ffb4b4}.msg.ok{background:#12351f;color:#9be7b4}
-.hide{display:none}
+  :root{
+    --bg: #f4f4f6;
+    --card: #ffffff;
+    --ink: #1a1a1a;
+    --ink-2: #4a4a4a;
+    --muted: #9a9a9a;
+    --line: #ececec;
+    --line-2: #f2f2f3;
+    --yellow: #f5a51c;
+    --yellow-dark: #d98c00;
+    --yellow-soft: #fff2d9;
+    --black: #171717;
+    --black-2: #262626;
+    --accent: #1f9d63;
+    --accent-bg: #e6f5ee;
+    --danger: #d84343;
+    --danger-bg: #fbeceb;
+    --warn: #b9770a;
+    --warn-bg: #fcf3e3;
+    --radius: 20px;
+    --radius-sm: 14px;
+    --shadow: 0 1px 3px rgba(16,24,40,.05), 0 1px 2px rgba(16,24,40,.04);
+    --shadow-lg: 0 8px 24px rgba(16,24,40,.10);
+    --navh: 74px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg);color:var(--ink);font-family:'Inter',sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45;}
+  .wrap{max-width:600px;margin:0 auto;padding:0 16px 64px;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  header.topbar{background:#fff;color:var(--ink);position:sticky;top:0;z-index:20;box-shadow:0 1px 0 rgba(0,0,0,.05);border-bottom:1px solid var(--line);}
+  header.topbar .row{max-width:600px;margin:0 auto;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  header.topbar .back-btn{width:36px;height:36px;border-radius:10px;background:var(--line-2);border:none;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;color:var(--ink);flex-shrink:0;}
+  header.topbar .back-btn:active{background:var(--line);}
+  header.topbar h1{font-weight:700;font-size:16px;margin:0;letter-spacing:-.1px;line-height:1.2;color:var(--ink);}
+  header.topbar .sub{font-size:11.5px;color:var(--muted);margin-top:1px;font-weight:500;}
+  .icon-btn{width:38px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;font-size:16px;border-radius:10px;background:var(--line-2);border:none;cursor:pointer;flex-shrink:0;}
+  .icon-btn:active{background:var(--line);}
+
+  /* Hero (só na Home) */
+  .hero{background:var(--yellow);padding:22px 20px 58px;position:relative;}
+  .hero-inner{max-width:600px;margin:0 auto;position:relative;z-index:1;}
+  .hero-top{display:flex;align-items:center;justify-content:space-between;}
+  .hero-drop{width:48px;height:48px;border-radius:14px;background:var(--black);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.18);}
+  .hero-drop svg{width:24px;height:24px;color:var(--yellow);}
+  .hero-gear{width:40px;height:40px;border-radius:12px;background:rgba(0,0,0,.16);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:rgba(0,0,0,.7);}
+  .hero-gear svg{width:19px;height:19px;}
+  .hero-title{color:var(--black);font-weight:800;font-size:22px;margin:22px 0 4px;letter-spacing:-.4px;line-height:1.15;}
+  .hero-sub{color:rgba(0,0,0,.6);font-size:12px;font-weight:700;letter-spacing:.2px;text-transform:uppercase;}
+
+  .home-grid{max-width:600px;margin:-38px auto 0;padding:0 16px;position:relative;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid-tile{background:var(--card);border-radius:18px;box-shadow:0 6px 18px rgba(20,24,32,.08);padding:22px 16px 20px;text-align:center;cursor:pointer;border:none;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:12px;transition:transform .12s,box-shadow .12s;}
+  .grid-tile:hover{box-shadow:0 10px 26px rgba(20,24,32,.12);}
+  .grid-tile:active{transform:translateY(1px) scale(.99);}
+  .grid-tile .gic{width:56px;height:56px;border-radius:16px;background:var(--black);color:#fff;display:flex;align-items:center;justify-content:center;}
+  .grid-tile .gic svg{width:26px;height:26px;}
+  .grid-tile.wide{grid-column:1 / -1;flex-direction:row;text-align:left;justify-content:flex-start;gap:16px;padding:18px 20px;}
+  .grid-tile.wide .gic{width:48px;height:48px;border-radius:14px;}
+  .grid-tile.wide .gic svg{width:22px;height:22px;}
+  .grid-tile strong{font-size:14.5px;font-weight:700;letter-spacing:-.15px;line-height:1.2;color:var(--ink);}
+  .grid-tile span{color:var(--muted);font-size:12px;display:block;margin-top:3px;font-weight:500;}
+
+  /* Bottom nav */
+  .bottomnav{position:fixed;left:0;right:0;bottom:0;background:var(--black);z-index:30;padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -2px 12px rgba(0,0,0,.18);}
+  .bottomnav .row{max-width:600px;margin:0 auto;display:flex;align-items:stretch;justify-content:space-around;height:var(--navh);}
+  .bottomnav button{all:unset;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;color:#8a8a8a;font-size:10.5px;font-weight:600;}
+  .bottomnav button .navic{line-height:1;}
+  .bottomnav button .navic svg{width:21px;height:21px;}
+  .bottomnav button.active{color:var(--yellow);}
+  .wrap.wrap-nav{padding-bottom:calc(var(--navh) + 22px);}
+
+  h2.section-title{font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);margin:28px 0 12px;}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin-bottom:14px;border:1px solid var(--line);}
+  .card h3{font-size:16px;margin:0 0 3px;font-weight:700;letter-spacing:-.15px;}
+  .muted{color:var(--muted);font-size:13px;}
+
+  .tile{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 18px;margin-bottom:11px;cursor:pointer;text-align:left;width:100%;font-family:inherit;transition:box-shadow .15s,transform .1s;}
+  .tile:hover{box-shadow:var(--shadow-lg);}
+  .tile:active{transform:scale(.995);}
+  .tile .ic{width:42px;height:42px;border-radius:11px;background:var(--black);display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:18px;}
+  .tile .ic.soft{background:var(--accent-bg);}
+  .tile .tx{flex:1;min-width:0;}
+  .tile .tx strong{display:block;font-size:15px;font-weight:650;letter-spacing:-.1px;}
+  .tile .tx span{color:var(--muted);font-size:12.5px;}
+  .tile .arw{color:var(--muted);font-size:15px;flex-shrink:0;}
+
+  label{display:block;font-size:12px;font-weight:650;color:var(--ink-2);margin:14px 0 6px;letter-spacing:.1px;}
+  input[type=text],input[type=number],input[type=date],select,textarea{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:15px;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s;}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--yellow-dark);box-shadow:0 0 0 3px rgba(246,166,0,.18);}
+  textarea{min-height:62px;resize:vertical;}
+
+  .btn{width:100%;border:none;border-radius:var(--radius-sm);padding:14px;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer;margin-top:16px;letter-spacing:.1px;transition:filter .12s;}
+  .btn:active{filter:brightness(.93);}
+  .btn-primary{background:var(--black);color:#fff;}
+  .btn-accent{background:var(--accent);color:#fff;}
+  .btn-secondary{width:100%;background:#fff;color:var(--ink-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px;font-family:inherit;font-weight:600;font-size:14px;cursor:pointer;margin-top:8px;}
+
+  .toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid var(--line-2);}
+  .toggle-row:last-of-type{border-bottom:none;}
+  .toggle-row .lt{font-size:14px;font-weight:550;line-height:1.3;}
+  .toggle-row .lt small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px;}
+  .seg{display:inline-flex;background:var(--line-2);border-radius:9px;padding:3px;flex-shrink:0;}
+  .seg button{border:none;background:transparent;padding:7px 15px;font-family:inherit;font-weight:650;font-size:13px;cursor:pointer;color:var(--muted);border-radius:6px;transition:all .12s;}
+  .seg button.ok.active{background:var(--accent);color:#fff;box-shadow:var(--shadow);}
+  .seg button.bad.active{background:var(--danger);color:#fff;box-shadow:var(--shadow);}
+  .seg.full{display:flex;width:100%;}
+  .seg.full button{flex:1;}
+
+  .stamp{width:82px;height:82px;border-radius:50%;border:2.5px solid currentColor;display:flex;align-items:center;justify-content:center;flex-direction:column;font-weight:800;font-size:10px;text-align:center;margin:4px auto 14px;letter-spacing:.5px;}
+  .stamp.ok{color:var(--accent);}
+  .stamp.bad{color:var(--danger);}
+  .stamp span{font-size:22px;line-height:1;margin-bottom:3px;}
+
+  .pill{display:inline-flex;align-items:center;font-family:'IBM Plex Mono';font-size:11px;font-weight:600;padding:3px 9px;border-radius:6px;letter-spacing:.2px;}
+  .pill.ok{background:var(--accent-bg);color:var(--accent);}
+  .pill.bad{background:var(--danger-bg);color:var(--danger);}
+  .pill.warn{background:var(--warn-bg);color:var(--warn);}
+  .pill.neutral{background:var(--line-2);color:var(--ink-2);}
+
+  .list-item{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:12px 0;border-bottom:1px solid var(--line-2);}
+  .list-item:last-child{border-bottom:none;}
+  .list-item .meta strong{display:block;font-size:14.5px;font-weight:600;}
+  .del-btn{background:#fff;color:var(--danger);border:1px solid var(--danger-bg);border-radius:7px;padding:6px 11px;font-size:12px;font-family:inherit;font-weight:600;cursor:pointer;flex-shrink:0;}
+  .empty{text-align:center;padding:38px 20px;color:var(--muted);}
+  .empty .stamp{opacity:.28;}
+  .center{text-align:center;}
+  .g16{margin-top:16px;}
+  .g22{margin-top:22px;}
+
+  .foto-row{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:13px;border-top:1px dashed var(--line);}
+  .foto-btn{display:inline-flex;align-items:center;gap:7px;background:var(--warn-bg);color:var(--warn);border:1px solid #f0dcb4;border-radius:9px;padding:10px 14px;font-family:inherit;font-weight:650;font-size:13px;cursor:pointer;flex-shrink:0;}
+  .foto-btn.has{background:var(--accent-bg);color:var(--accent);border-color:#c4e6d7;}
+  .foto-preview{display:flex;gap:8px;flex-wrap:wrap;}
+  .foto-preview img{width:50px;height:50px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;}
+  .lightbox{position:fixed;inset:0;background:rgba(12,16,20,.92);z-index:100;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .lightbox img{max-width:100%;max-height:100%;border-radius:12px;}
+
+  /* Bomba header (checklist accordion) — sober, no toy colors */
+  .bomba-hd{all:unset;display:flex;align-items:center;gap:14px;width:100%;cursor:pointer;padding:2px 0;}
+  .bomba-hd .bnum{width:44px;height:44px;border-radius:11px;background:var(--black);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0;}
+  .bomba-hd .bmeta{flex:1;min-width:0;}
+  .bomba-hd .bmeta strong{display:block;font-size:15.5px;font-weight:650;letter-spacing:-.1px;}
+  .bomba-hd .bmeta span{color:var(--muted);font-size:12.5px;}
+  .prog{display:inline-flex;gap:4px;margin-top:5px;}
+  .prog i{width:14px;height:5px;border-radius:3px;background:var(--line);display:block;}
+  .prog i.ok{background:var(--accent);}
+  .prog i.bad{background:var(--danger);}
+  .bomba-hd .caret{color:var(--muted);font-size:13px;flex-shrink:0;}
+
+  .bico-block{border-top:1px solid var(--line-2);margin-top:16px;padding-top:15px;}
+  .bico-tag{display:flex;align-items:center;gap:9px;margin-bottom:4px;}
+  .bico-tag .n{min-width:28px;height:28px;padding:0 8px;border-radius:7px;background:var(--ink);color:#fff;font-family:'IBM Plex Mono';font-weight:600;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .bico-tag strong{font-size:14.5px;font-weight:650;}
+
+  .bico-form{border:1px solid var(--line);border-radius:var(--radius-sm);padding:14px;margin-bottom:11px;background:#fcfdfe;}
+  .bico-form .bico-tag{margin-bottom:6px;}
+
+  .bloco-block{margin-top:18px;padding-top:16px;border-top:2px solid var(--line);}
+  .bloco-block .bico-tag .n.bloco-n{background:var(--black);}
+  .prog i.sep-mark{width:6px;height:5px;border-radius:3px;margin-left:3px;background:var(--line);position:relative;}
+  .prog i.sep-mark::before{content:"";position:absolute;left:-3px;top:-1px;bottom:-1px;width:1px;background:var(--line);}
+  .prog i.sep-mark.ok{background:var(--black);}
+  .prog i.sep-mark.bad{background:var(--danger);}
+
+  /* área de problema (aparece só quando há Não) */
+  .prob-area{margin-top:12px;padding:12px;background:var(--danger-bg);border-radius:10px;border:1px solid #f3d4d1;}
+  .prob-area label{margin-top:0;}
+  .fotos-sempre{margin:6px 0 4px;}
+
+  /* ---------- RELATÓRIO (laudo técnico) ---------- */
+  .rel-card{padding:0;overflow:hidden;background:#fff;}
+  .report-header{padding:0;background:#fff;color:var(--ink);text-align:left;border:none;margin:0;}
+  .rel-hbar{height:6px;background:var(--yellow);}
+  .rel-htop{display:flex;align-items:center;gap:13px;padding:20px 22px 16px;border-bottom:1px solid var(--line);}
+  .rel-logo{width:46px;height:46px;border-radius:12px;background:var(--black);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .rel-logo svg{width:25px;height:25px;color:var(--yellow);}
+  .rel-brand-name{font-weight:800;font-size:17px;letter-spacing:.3px;line-height:1.1;}
+  .rel-brand-sub{font-size:12px;color:var(--muted);margin-top:3px;font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
+  .rel-doc-tag{margin-left:auto;text-align:right;flex-shrink:0;}
+  .rel-doc-tag .lb{font-size:9.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px;}
+  .rel-doc-tag .vl{font-family:'IBM Plex Mono';font-size:12px;font-weight:600;color:var(--ink);}
+
+  .rel-metabar{display:flex;flex-wrap:wrap;gap:0;border-bottom:1px solid var(--line);}
+  .rel-metabar .cell{flex:1 1 33%;min-width:33%;padding:11px 22px;border-right:1px solid var(--line-2);border-bottom:1px solid var(--line-2);}
+  .rel-metabar .cell .lb{font-size:9.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .rel-metabar .cell .vl{font-size:13.5px;font-weight:600;color:var(--ink);margin-top:2px;line-height:1.25;}
+
+  .rel-verdict{display:flex;align-items:center;gap:14px;padding:16px 22px;}
+  .rel-verdict.ok{background:var(--accent-bg);}
+  .rel-verdict.bad{background:var(--danger-bg);}
+  .rel-verdict-badge{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;flex-shrink:0;}
+  .rel-verdict.ok .rel-verdict-badge{background:var(--accent);}
+  .rel-verdict.bad .rel-verdict-badge{background:var(--danger);}
+  .rel-verdict-txt strong{display:block;font-size:16px;font-weight:800;letter-spacing:-.1px;}
+  .rel-verdict.ok .rel-verdict-txt strong{color:var(--accent);}
+  .rel-verdict.bad .rel-verdict-txt strong{color:var(--danger);}
+  .rel-verdict-txt span{font-size:12.5px;color:var(--ink-2);}
+
+  .rel-sec{padding:0 22px;}
+  .rel-sec-hd{display:flex;align-items:center;gap:9px;padding:18px 0 10px;border-bottom:2px solid var(--black);margin-bottom:0;}
+  .rel-sec-num{font-family:'IBM Plex Mono';font-weight:700;font-size:13px;background:var(--black);color:#fff;padding:2px 8px;border-radius:5px;}
+  .rel-sec-hd h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.2px;}
+
+  .rel-unit{border:1px solid var(--line);border-top:none;}
+  .rel-unit:first-of-type{border-top:none;}
+  .rel-unit-hd{display:flex;align-items:center;gap:11px;padding:12px 14px;background:#fafbfc;border-bottom:1px solid var(--line);}
+  .rel-unit-n{min-width:30px;height:30px;padding:0 7px;border-radius:7px;background:var(--yellow);color:var(--black);font-family:'IBM Plex Mono';font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .rel-unit-n.insp{background:var(--black);color:#fff;}
+  .rel-unit-hd .ti{flex:1;min-width:0;}
+  .rel-unit-hd .ti strong{font-size:14px;font-weight:700;display:block;}
+  .rel-unit-hd .ti .mono{font-size:11px;color:var(--muted);margin-top:1px;}
+  .rel-unit-status{font-size:10.5px;font-weight:800;padding:4px 10px;border-radius:6px;letter-spacing:.4px;flex-shrink:0;}
+  .rel-unit-status.ok{background:var(--accent-bg);color:var(--accent);}
+  .rel-unit-status.bad{background:var(--danger-bg);color:var(--danger);}
+
+  .rel-check-table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  .rel-check-table td{padding:8px 14px;border-bottom:1px solid var(--line-2);}
+  .rel-check-table tr:last-child td{border-bottom:none;}
+  .rel-check-table .ck-item{color:var(--ink-2);}
+  .rel-check-table .ck-st{text-align:right;width:70px;white-space:nowrap;font-weight:700;}
+  .rel-check-table .ck-st.ok{color:var(--accent);}
+  .rel-check-table .ck-st.bad{color:var(--danger);}
+  .rel-check-table tr.row-bad td{background:var(--danger-bg);}
+
+  .rel-obs{margin:0;font-size:12.5px;color:var(--danger);background:#fff;border-top:1px solid var(--danger-bg);padding:10px 14px;font-weight:500;}
+  .rel-obs b{font-weight:800;}
+  .rel-fotos{display:flex;flex-wrap:wrap;gap:10px;padding:12px 14px;border-top:1px solid var(--line-2);}
+  .rel-fotos figure{margin:0;width:100px;}
+  .rel-fotos img{width:100px;height:100px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer;display:block;}
+  .rel-fotos figcaption{font-size:10px;color:var(--muted);text-align:center;margin-top:5px;font-weight:600;line-height:1.2;}
+  .rel-rodape{padding:16px 22px 20px;font-size:10.5px;color:var(--muted);text-align:center;border-top:1px solid var(--line);line-height:1.5;}
+  .rel-rodape .assinatura{display:flex;justify-content:space-between;gap:20px;margin:22px 0 8px;}
+  .rel-rodape .assinatura .linha{flex:1;border-top:1px solid var(--ink-2);padding-top:6px;color:var(--ink-2);font-weight:600;font-size:11px;}
+
+  /* botões compartilhar */
+  .share-row{display:flex;gap:10px;margin-top:14px;}
+  .share-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:12px;border:none;cursor:pointer;font-family:inherit;font-weight:700;font-size:12.5px;color:#fff;}
+  .share-btn svg{width:24px;height:24px;}
+  .share-btn.wa{background:#25d366;}
+  .share-btn.em{background:var(--brand,#2b6cb0);background:#2f6fed;}
+  .share-btn.pr{background:var(--black);}
+  .share-btn:active{filter:brightness(.92);}
+
+
+  input[type=email],input[type=password]{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:var(--radius-sm);font-family:inherit;font-size:15px;background:#fff;color:var(--ink);}
+  .aviso{position:fixed;inset:0;background:rgba(10,12,16,.55);z-index:999;display:flex;align-items:center;justify-content:center;padding:24px;}
+  .aviso-box{background:#fff;border-radius:16px;padding:22px 20px;max-width:320px;width:100%;text-align:center;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:12px;}
+  .spin{width:34px;height:34px;border-radius:50%;border:4px solid var(--yellow-soft);border-top-color:var(--yellow-dark);animation:gira 0.9s linear infinite;}
+  @keyframes gira{to{transform:rotate(360deg)}}
+  .msg-box{background:var(--yellow-soft);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;}
+  .msg-box.ok{background:#e7f6ec;color:#1d6b3a;}
+  .res-box{border-radius:14px;padding:14px;margin-top:14px;border:2px solid;}
+  .res-box.ok{border-color:#2e9e5b;background:#eef9f2;} .res-box.bad{border-color:var(--danger);background:var(--danger-bg);} .res-box.warn{border-color:var(--yellow-dark);background:var(--yellow-soft);}
+  .res-tit{font-weight:800;font-size:17px;margin-bottom:6px;} .res-lin{font-size:14px;margin:3px 0;} .res-nota{font-size:12px;color:#555;margin-top:8px;}
+  .mini-btn{border:1px solid #d8d8de;background:#fff;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;}
+  .tag-confirmar{display:inline-block;margin-top:4px;background:var(--yellow-soft);color:var(--yellow-dark);font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;}
+  .list-btn{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;border:none;font:inherit;cursor:pointer;margin-top:12px;}
+  .home-alerta{max-width:600px;margin:14px auto 0;padding:0 16px;}
+  .home-alerta div{background:var(--danger-bg);color:var(--danger);border-radius:14px;padding:12px 14px;font-weight:700;font-size:14px;}
+  @media print{
+    .no-print{display:none !important;}
+    body{background:#fff;}
+    .wrap{max-width:100%;padding-bottom:0 !important;}
+    .card{box-shadow:none;border:1px solid #ccc;}
+    .rel-card{border:none;}
+    .rel-hbar,.rel-logo,.rel-verdict,.rel-verdict-badge,.rel-sec-num,.rel-unit-n,.rel-unit-status,.rel-check-table tr.row-bad td,.ck-st{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    .rel-unit{break-inside:avoid;}
+    .rel-sec-hd{break-after:avoid;}
+    .bottomnav{display:none !important;}
+  }
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
-const SB_URL='https://bzdtqihumnqiwyecgout.supabase.co';
-const SB_KEY='sb_publishable_u1FEUVgocT7I6i8etY9ukw_7FXbY1J8'; // chave publica: quem protege os dados sao as regras de acesso do banco
-const sb=window.supabase.createClient(SB_URL,SB_KEY);
-const $=s=>document.querySelector(s), app=$('#app');
-const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmt=d=>d?new Date(d).toLocaleDateString('pt-BR'):'—';
-const fmtH=d=>d?new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
-const dias=d=>{if(!d)return null;const h=new Date();h.setHours(0,0,0,0);return Math.round((new Date(d+'T00:00:00')-h)/864e5)};
-const PAPEIS={dono:'Dono',supervisor:'Supervisor',gerente:'Gerente',operador:'Operador'};
-const FREQ={'Diário':1,'Semanal':7,'Mensal':31,'Anual':365,'Periódica':31};
-const DOC_TIPOS=['Autorização ANP','Alvará da prefeitura','Licença de Operação (CETESB)','AVCB / CLCB (Bombeiros)','Teste de estanqueidade','Verificação do IPEM (bombas)','Certificado da medida de 20 L','Contrato PMQC (laboratório)','Inscrição estadual','Outro'];
+/* Dados no Supabase (ver modulos no fim). No aparelho fica so o rascunho do checklist em andamento. */
+const LS = { rascunhoBombas:'cl_rasc_bombas_v4', rascunhoSeg:'cl_rasc_seg_v4' };
+function carregar(k,p){ try{ const r=localStorage.getItem(k); return r?JSON.parse(r):p; }catch(e){ return p; } }
+function salvarSilencioso(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ return false; } }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+let config = null;          // {posto_id, postoNome, cidade}
+let bombasList = [];        // [{id, identificacao, bicos:[{id, numero, numero_inmetro, numero_serie, combustivel}]}]
+let documentosList = [];
+let historico = [];
 
-const S={user:null,perfil:null,postos:[],postoId:null,aba:'painel',itens:[],ult:{},docs:[],alertas:[],fotos:[],pend:{},msg:null,todos:null,rec:[],dren:[],fnotas:{}};
+const app = document.getElementById('app');
+function turnoAtual(){ const h=new Date().getHours(); if(h<12)return'manhã'; if(h<18)return'tarde'; return'noite'; }
+function hojeISO(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmtData(d){ if(!d)return'—'; return new Date(d+'T00:00:00').toLocaleDateString('pt-BR'); }
+function diasAte(d){ if(!d)return null; const h=new Date();h.setHours(0,0,0,0); return Math.round((new Date(d+'T00:00:00')-h)/86400000); }
+function totalBicos(){ return bombasList.reduce((n,b)=>n+b.bicos.length,0); }
+function esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-/* ---------- acesso ---------- */
-async function iniciar(){
-  const {data:{session}}=await sb.auth.getSession();
-  if(!session){return telaLogin();}
-  S.user=session.user; await carregarBase();
+function topbar(title){
+  return `
+    <header class="topbar"><div class="row">
+      <button class="back-btn" onclick="renderHome()">←</button>
+      <h1>${esc(title)}</h1>
+      <button class="icon-btn" onclick="renderConfig()">⚙️</button>
+    </div></header>
+  `;
 }
-function telaLogin(modo){
-  app.innerHTML=`<div class="wrap" style="max-width:420px;padding-top:12vh"><div class="card">
-  <div style="color:var(--ac);font-weight:800;font-size:18px">Conformidade</div><div class="muted" style="margin-bottom:14px">Rede Benedetti — ANP · IPEM · CETESB · Bombeiros</div>
-  <label>E-mail</label><input id="em" type="email" autocomplete="username">
-  <label>Senha</label><input id="pw" type="password" autocomplete="${modo==='novo'?'new-password':'current-password'}">
-  ${modo==='novo'?`<label>Seu nome</label><input id="nm">`:''}
-  <div id="lm"></div>
-  <button class="pri" style="width:100%" onclick="${modo==='novo'?'criarConta()':'entrar()'}">${modo==='novo'?'Criar conta':'Entrar'}</button>
-  <div style="text-align:center;margin-top:12px"><a href="#" onclick="telaLogin('${modo==='novo'?'':'novo'}');return false" style="color:var(--ac);font-size:13px">${modo==='novo'?'Já tenho conta':'Primeiro acesso'}</a></div></div></div>`;
+function bottomNav(active){
+  const items = [
+    ['inicio',ICON.home,'Início','renderHome()'],
+    ['bombas',ICON.pump,'Bombas','renderChecklistBombas()'],
+    ['analise',ICON.flask,'Análise','renderAnalise()'],
+    ['drenagem',ICON.drop,'Drenagem','renderDrenagem()'],
+    ['historico',ICON.history,'Histórico','renderHistorico()'],
+  ];
+  return `<nav class="bottomnav no-print"><div class="row">${items.map(([key,icon,label,fn])=>`<button class="${key===active?'active':''}" onclick="${fn}"><span class="navic">${icon}</span>${label}</button>`).join('')}</div></nav>`;
+}
+function abrirLightbox(url){ const d=document.createElement('div'); d.className='lightbox'; d.innerHTML=`<img src="${url}">`; d.onclick=()=>d.remove(); document.body.appendChild(d); }
+
+/* Comprime a foto: redimensiona para no máx 1280px no maior lado e salva como JPEG ~72%.
+   Reduz de 3-8 MB para ~120-250 KB sem perder a nitidez do que importa (vazamento, lacre, série). */
+function comprimirFoto(file, cb){
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const img = new Image();
+    img.onload = ()=>{
+      const MAX = 1280;
+      let w = img.width, h = img.height;
+      if(w > h && w > MAX){ h = Math.round(h * MAX / w); w = MAX; }
+      else if(h >= w && h > MAX){ w = Math.round(w * MAX / h); h = MAX; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h);
+      ctx.drawImage(img, 0, 0, w, h);
+      let dataUrl;
+      try{ dataUrl = canvas.toDataURL('image/jpeg', 0.72); }
+      catch(e){ dataUrl = reader.result; } // fallback: usa original se der erro
+      cb(dataUrl);
+    };
+    img.onerror = ()=>cb(reader.result); // fallback
+    img.src = reader.result;
+  };
+  reader.onerror = ()=>alert('Não foi possível ler a foto. Tente novamente.');
+  reader.readAsDataURL(file);
+}
+
+/* ícones SVG de traço (stroke), estilo app profissional */
+const ICON = {
+  drop:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.7s6 6.4 6 10.8a6 6 0 0 1-12 0C6 9.1 12 2.7 12 2.7Z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H10a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V10a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>',
+  pump:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15"/><path d="M3 20h12"/><path d="M6 8h6"/><path d="M14 9h2.5a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9.5L18 6"/></svg>',
+  fire:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3-2 4-2 7a2 2 0 0 0 4 0c0-.6-.2-1-.2-1 2 1.5 3.2 3.6 3.2 6a5 5 0 0 1-10 0c0-3.2 2-4.8 3-6 1.2-1.5 2.2-3 2.2-6Z"/></svg>',
+  wrench:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0 5 5l-8.4 8.4a2.1 2.1 0 0 1-3-3L16.7 8.3"/><path d="M14.7 6.3 18 3l3 3-3.3 3.3"/></svg>',
+  doc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg>',
+  history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v5h5"/><path d="M3.5 9A9 9 0 1 0 6 4.5L3 8"/><path d="M12 8v4l3 2"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6Z"/></svg>',
+  whatsapp:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.15-1.7-.84-2-.94-.26-.1-.45-.14-.64.15-.19.28-.73.94-.9 1.13-.16.19-.33.21-.62.07-.3-.15-1.25-.46-2.38-1.47-.88-.78-1.47-1.75-1.64-2.04-.17-.29-.02-.45.13-.6.13-.13.29-.34.44-.51.15-.17.19-.29.29-.48.1-.19.05-.36-.02-.51-.08-.15-.64-1.55-.88-2.12-.23-.55-.47-.48-.64-.49-.17-.01-.36-.01-.55-.01-.19 0-.5.07-.76.36-.26.29-1 .98-1 2.38 0 1.4 1.02 2.76 1.17 2.95.14.19 2.02 3.08 4.9 4.32.68.29 1.22.47 1.63.6.69.22 1.31.19 1.8.11.55-.08 1.7-.69 1.94-1.36.24-.67.24-1.24.17-1.36-.07-.12-.26-.19-.55-.34ZM12 2a10 10 0 0 0-8.6 15.1L2 22l4.99-1.31A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-2.98-.4-4.27-1.17l-.31-.18-2.96.78.79-2.89-.2-.32A8.2 8.2 0 1 1 12 20.2Z"/></svg>',
+  mail:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+  flask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>',
+  printer:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></svg>',
+};
+
+/* ===================== CONFIG INICIAL: agora e o login (modulos) ===================== */
+function renderConfigInicial(){ iniciar(); }
+
+/* ===================== HOME ===================== */
+function renderHome(){
+  if(!config){ renderConfigInicial(); return; }
+  const docsAlerta = documentosList.filter(d=>{ const dd=diasAte(d.data_vencimento); return dd!==null&&dd<=30; });
+  const rascB = temRascunhoBombasValido();
+  const rascS = !!carregar(LS.rascunhoSeg,null);
+  const tagRasc = `<span style="display:inline-block;margin-top:4px;background:var(--yellow-soft);color:var(--yellow-dark);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:20px;">↻ em andamento</span>`;
+  app.innerHTML = `
+    <div class="hero">
+      <div class="hero-inner">
+        <div class="hero-top">
+          <div class="hero-drop">${ICON.drop}</div>
+          <button class="hero-gear" onclick="renderConfig()">${ICON.gear}</button>
+        </div>
+        <div class="hero-title">O que você gostaria de fazer?</div>
+        <div class="hero-sub">${esc(config.postoNome)}${config.cidade?' · '+esc(config.cidade):''} · ${fmtData(hojeISO())}</div>
+      </div>
+    </div>
+    <div class="home-grid">
+      <button class="grid-tile" onclick="renderChecklistBombas()"><div class="gic">${ICON.pump}</div><div><strong>Bombas medidoras</strong><span>${bombasList.length} bomba(s) · ${totalBicos()} bico(s)</span>${rascB?tagRasc:''}</div></button>
+      <button class="grid-tile" onclick="renderChecklistSeguranca()"><div class="gic">${ICON.fire}</div><div><strong>Segurança do posto</strong><span>Extintores e saídas</span>${rascS?tagRasc:''}</div></button>
+      <button class="grid-tile" onclick="renderAnalise()"><div class="gic">${ICON.flask}</div><div><strong>Análise de combustível</strong><span>Recebimento e nota</span></div></button>
+      <button class="grid-tile" onclick="renderDrenagem()"><div class="gic">${ICON.drop}</div><div><strong>Drenagem</strong><span>Água e borra dos tanques</span></div></button>
+      <button class="grid-tile" onclick="renderNormas()"><div class="gic">${ICON.shield}</div><div><strong>Normas</strong><span>ANP · IPEM · CETESB</span></div></button>
+      <button class="grid-tile" onclick="renderDocumentos()"><div class="gic">${ICON.doc}</div><div><strong>Documentação</strong><span>${docsAlerta.length?docsAlerta.length+' vencendo':'Alvará, AVCB...'}</span></div></button>
+      <button class="grid-tile" onclick="renderCadastroBombas()"><div class="gic">${ICON.wrench}</div><div><strong>Bombas e bicos</strong><span>Cadastro</span></div></button>
+      <button class="grid-tile" onclick="renderHistorico()"><div class="gic">${ICON.history}</div><div><strong>Histórico</strong><span>${historico.length} checklist(s)</span></div></button>
+    </div>
+    ${ALERTAS_ABERTOS?`<div class="home-alerta"><div>⚠ ${ALERTAS_ABERTOS} alerta(s) aberto(s) neste posto</div></div>`:''}
+    <div class="wrap wrap-nav"></div>
+    ${bottomNav('inicio')}`;
+}
+/* ===================== CADASTRO BOMBAS/BICOS ===================== */
+let draftBicos = [];  // [{numero, inmetro, serie, comb}]
+function novaBombaDraft(){ draftBicos = [{numero:'',inmetro:'',serie:'',comb:'Gasolina'},{numero:'',inmetro:'',serie:'',comb:'Gasolina'},{numero:'',inmetro:'',serie:'',comb:'Gasolina'},{numero:'',inmetro:'',serie:'',comb:'Gasolina'}]; }
+
+function renderCadastroBombas(){
+  if(draftBicos.length===0) novaBombaDraft();
+  app.innerHTML = `
+    ${topbar('Bombas e bicos')}
+    <div class="wrap wrap-nav">
+      <div class="card">
+        <h3>Cadastrar bomba</h3>
+        <p class="muted">Adicione os bicos e digite o número de cada um do seu jeito.</p>
+        <label>Identificação da bomba</label>
+        <input type="text" id="nb-ident" placeholder="Ex: Bomba 1 / Ilha 2">
+        <label style="margin-top:18px;">Bicos desta bomba</label>
+        <div id="draft-area">${draftBicos.map((_,i)=>bicoDraftCard(i)).join('')}</div>
+        <button class="btn-secondary" onclick="addBicoDraft()">+ Adicionar bico</button>
+        <button class="btn btn-accent" onclick="cadastrarBomba()">Cadastrar bomba</button>
+      </div>
+      <h2 class="section-title">Bombas cadastradas (${bombasList.length})</h2>
+      ${bombasList.length===0 ? `<div class="empty">Nenhuma bomba cadastrada ainda.</div>` : bombasList.map(b=>`
+        <div class="card">
+          <div class="bomba-hd" style="cursor:default;">
+            <div class="bnum">${esc(iniciais(b.identificacao))}</div>
+            <div class="bmeta"><strong>${esc(b.identificacao)}</strong><span>${b.bicos.length} bico(s)</span></div>
+          </div>
+          <div class="g16">
+            ${b.bicos.map(bico=>`
+              <div class="list-item">
+                <div class="meta"><strong>Bico ${esc(bico.numero||'—')}</strong><div class="mono muted">INMETRO ${esc(bico.numero_inmetro||'—')} · SÉRIE ${esc(bico.numero_serie||'—')} · ${esc(bico.combustivel||'')}</div></div>
+              </div>`).join('')}
+          </div>
+          <button class="btn-secondary" style="color:var(--danger);border-color:var(--danger-bg);margin-top:14px;" onclick="removerBomba('${b.id}')">Remover bomba</button>
+        </div>`).join('')}
+    </div>
+    ${bottomNav('bombas')}`;
+  bindDraftInputs();
+  if(!podeGerir()){ const c=app.querySelector('.wrap .card'); if(c) c.innerHTML='<h3>Cadastrar bomba</h3><p class="muted">Só gerente, supervisor ou dono cadastra bombas.</p>'; app.querySelectorAll('[onclick^="removerBomba"]').forEach(x=>x.remove()); }
+}
+function iniciais(txt){ const m=(txt||'').match(/\d+/); return m?m[0]:(txt||'?').slice(0,2).toUpperCase(); }
+function bicoDraftCard(i){
+  const b=draftBicos[i];
+  return `
+    <div class="bico-form" data-i="${i}">
+      <div class="bico-tag">
+        <span class="n">#${i+1}</span>
+        <strong>Bico</strong>
+        ${draftBicos.length>1?`<button class="del-btn" style="margin-left:auto;" onclick="removeBicoDraft(${i})">Remover</button>`:''}
+      </div>
+      <label>Número do bico</label>
+      <input type="text" inputmode="numeric" class="d-numero" value="${esc(b.numero)}" placeholder="Ex: 1, 2, 01, 12...">
+      <label>Nº INMETRO</label>
+      <input type="text" class="d-inmetro" value="${esc(b.inmetro)}" placeholder="Ex: 15368705">
+      <label>Nº de série</label>
+      <input type="text" class="d-serie" value="${esc(b.serie)}" placeholder="Ex: 8550318">
+      <label>Combustível</label>
+      <select class="d-comb"><option ${b.comb==='Gasolina'?'selected':''}>Gasolina</option><option ${b.comb==='Etanol'?'selected':''}>Etanol</option><option ${b.comb==='Diesel S10'?'selected':''}>Diesel S10</option><option ${b.comb==='Diesel S500'?'selected':''}>Diesel S500</option></select>
+    </div>`;
+}
+function coletarDraftDoDOM(){
+  document.querySelectorAll('#draft-area .bico-form').forEach(el=>{
+    const i=parseInt(el.dataset.i);
+    draftBicos[i]={ numero:el.querySelector('.d-numero').value, inmetro:el.querySelector('.d-inmetro').value, serie:el.querySelector('.d-serie').value, comb:el.querySelector('.d-comb').value };
+  });
+}
+function bindDraftInputs(){
+  document.querySelectorAll('#draft-area .bico-form').forEach(el=>{
+    el.querySelectorAll('input,select').forEach(inp=>inp.addEventListener('change',coletarDraftDoDOM));
+  });
+}
+function addBicoDraft(){ coletarDraftDoDOM(); draftBicos.push({numero:'',inmetro:'',serie:'',comb:'Gasolina'}); renderCadastroBombas(); }
+function removeBicoDraft(i){ coletarDraftDoDOM(); draftBicos.splice(i,1); renderCadastroBombas(); }
+async function cadastrarBomba(){
+  coletarDraftDoDOM();
+  if(!podeGerir()){ alert('Só gerente, supervisor ou dono cadastra bombas.'); return; }
+  const ident=document.getElementById('nb-ident').value.trim();
+  if(!ident){ alert('Informe a identificação da bomba.'); return; }
+  if(draftBicos.some(b=>!b.numero.trim())){ if(!confirm('Há bico(s) sem número. Cadastrar mesmo assim?')) return; }
+  aviso('Gravando a bomba...');
+  const {data:bo,error}=await sb.from('bombas').insert({posto_id:config.posto_id, identificacao:ident}).select('id').single();
+  if(error){ fecharAviso(); alert('Não gravou a bomba: '+error.message); return; }
+  const r=await sb.from('bicos').insert(draftBicos.map(b=>({bomba_id:bo.id, posto_id:config.posto_id, numero:b.numero.trim(), numero_inmetro:b.inmetro.trim(), numero_serie:b.serie.trim(), combustivel:b.comb})));
+  if(r.error){ fecharAviso(); alert('A bomba gravou, mas os bicos não: '+r.error.message); }
+  await carregarDadosPosto(); fecharAviso();
+  novaBombaDraft(); renderCadastroBombas();
+}
+async function removerBomba(id){
+  if(!podeGerir()){ alert('Só gerente, supervisor ou dono remove bombas.'); return; }
+  if(!confirm('Remover esta bomba e todos os seus bicos?')) return;
+  aviso('Removendo...');
+  let r=await sb.from('bicos').delete().eq('bomba_id',id);
+  if(!r.error) r=await sb.from('bombas').delete().eq('id',id);
+  if(r.error){ fecharAviso(); alert('Não removeu: '+r.error.message); return; }
+  await carregarDadosPosto(); fecharAviso(); renderCadastroBombas();
+}
+
+/* ===================== CHECKLIST BOMBAS ===================== */
+let bicoChecks = {};
+let blocoChecks = {};   // inspeção interna, uma por bomba
+let expanded = new Set();
+
+// Itens verificados POR BICO (Sim/Não). Foto só é exigida se algum for "Não".
+const BICO_ITENS = [
+  ['sem_vazamento','Bico sem vazamento','Sem gotejamento no bico ou na base'],
+  ['densimetro_ok','Combustível circula pelo densímetro','Visor sem bolhas/parado'],
+  ['lacre_inmetro_ok','Lacre do INMETRO do bico íntegro','Sem violação/rompimento'],
+  ['placa_identificacao_ok','Placa/etiqueta INMETRO legível','Série e ano visíveis'],
+  ['pistola_veda','Pistola veda ao desligar','Não pinga depois de soltar o gatilho'],
+  ['conexao_pistola_ok','Conexão da pistola sem vazamento','União mangueira/pistola sem escorrimento'],
+];
+// Foto do BLOCO — uma por bico, SEMPRE tirada.
+// Itens da inspeção da BOMBA. Alguns têm foto SEMPRE, outros só se "Não".
+const BOMBA_ITENS = [
+  ['densimetro_estrutura_ok','Densímetro sem rachadura/vazamento externo','Corpo e visor íntegros, sem escorrimento', true],  // foto sempre
+  ['mangueira_ok','Mangueira íntegra','Sem ressecamento, trinca ou marca de escorrimento', true],                             // foto sempre
+  ['canaleta_ok','Canaleta / contenção limpa','Sem acúmulo de combustível sob a bomba', true],                                // foto sempre
+  ['sem_cheiro_mancha','Sem cheiro forte ou mancha no piso','Nenhum odor intenso nem mancha nova', false],                    // foto só se Não
+  ['eletrica_ok','Parte elétrica sem risco aparente','Fiação protegida, sem fio exposto', false],                            // foto só se Não
+];
+// campos de foto "sempre" da bomba
+const BOMBA_FOTOS = [
+  ['foto_densimetro','Foto do densímetro'],
+  ['foto_mangueira','Foto da mangueira'],
+  ['foto_canaleta','Foto da canaleta / contenção'],
+];
+
+/* ---- RASCUNHO AUTOMÁTICO (não perde o preenchimento) ----
+   Guarda respostas + fotos comprimidas do checklist em andamento.
+   As respostas de texto (responsável/turno) são capturadas do DOM na hora de salvar. */
+let respBombas='', turnoBombas='';
+function capturarCabecalhoBombas(){
+  const r=document.getElementById('chk-resp'); if(r) respBombas=r.value;
+  const t=document.querySelector('#turno-b button.active'); if(t) turnoBombas=t.dataset.turno;
+}
+function salvarRascunhoBombas(){
+  capturarCabecalhoBombas();
+  const rasc={ ts:Date.now(), resp:respBombas, turno:turnoBombas, bicos:bicoChecks, blocos:blocoChecks,
+    bombaIds:bombasList.map(b=>b.id) };
+  salvarSilencioso(LS.rascunhoBombas, rasc);
+}
+function limparRascunhoBombas(){ try{ localStorage.removeItem(LS.rascunhoBombas); }catch(e){} }
+function temRascunhoBombasValido(){
+  const r=carregar(LS.rascunhoBombas,null); if(!r) return false;
+  // válido só se as bombas ainda são as mesmas cadastradas
+  const idsAtuais=bombasList.map(b=>b.id).sort().join(',');
+  const idsRasc=(r.bombaIds||[]).slice().sort().join(',');
+  return idsAtuais===idsRasc && idsAtuais.length>0;
+}
+
+let respSeg='', turnoSeg='';
+function capturarCabecalhoSeg(){
+  const r=document.getElementById('seg-resp'); if(r) respSeg=r.value;
+  const t=document.querySelector('#turno-s button.active'); if(t) turnoSeg=t.dataset.turno;
+}
+function salvarRascunhoSeg(){
+  capturarCabecalhoSeg();
+  salvarSilencioso(LS.rascunhoSeg, { ts:Date.now(), resp:respSeg, turno:turnoSeg, check:segCheck });
+}
+function limparRascunhoSeg(){ try{ localStorage.removeItem(LS.rascunhoSeg); }catch(e){} }
+
+function iniciarBicoChecks(){
+  bicoChecks={};
+  blocoChecks={};
+  bombasList.forEach(b=>{
+    b.bicos.forEach(bico=>{
+      const c={observacoes:'',fotoDataUrl:null,fotoBloco:null};
+      BICO_ITENS.forEach(([campo])=>c[campo]=true);
+      bicoChecks[bico.id]=c;
+    });
+    const bl={observacoes:'',fotoObs:null};
+    BOMBA_ITENS.forEach(([campo])=>bl[campo]=true);
+    BOMBA_FOTOS.forEach(([campo])=>bl[campo]=null);
+    blocoChecks[b.id]=bl;
+  });
+}
+// bico "problema" = algum item Não. Se tem problema, exige foto do problema.
+function bicoProblema(bico){ const c=bicoChecks[bico.id]; if(!c)return false; return BICO_ITENS.some(([campo])=>!c[campo]); }
+function bicoOk(bico){ const c=bicoChecks[bico.id]; if(!c)return null;
+  if(bicoProblema(bico)) return 'bad';
+  return c.fotoBloco ? 'ok' : null; }  // verde só quando a foto do bloco (obrigatória) já foi tirada
+function bombaProblema(bombaId){ const c=blocoChecks[bombaId]; if(!c)return false; return BOMBA_ITENS.some(([campo])=>!c[campo]); }
+function blocoOk(bombaId){ const c=blocoChecks[bombaId]; if(!c)return null;
+  if(bombaProblema(bombaId)) return 'bad';
+  const fotosSempreOk = BOMBA_FOTOS.every(([campo])=>c[campo]);
+  return fotosSempreOk ? 'ok' : null; }
+
+function renderChecklistBombas(retomar){
+  iniciarBicoChecks();
+  expanded = new Set(bombasList.length===1?[bombasList[0].id]:[]);
+  if(bombasList.length===0){
+    app.innerHTML = `${topbar('Bombas medidoras')}<div class="wrap wrap-nav"><div class="empty g22"><div class="stamp bad"><span>⚠</span>SEM<br>CADASTRO</div><p>Nenhuma bomba cadastrada ainda.</p><button class="btn btn-accent" onclick="renderCadastroBombas()">Cadastrar bombas</button></div></div>${bottomNav('bombas')}`;
+    return;
+  }
+  respBombas=''; turnoBombas='';
+  // Rascunho pendente? Pergunta se quer continuar.
+  if(retomar!==false && temRascunhoBombasValido()){
+    if(retomar===true){
+      const r=carregar(LS.rascunhoBombas,null);
+      if(r){ if(r.bicos)bicoChecks=r.bicos; if(r.blocos)blocoChecks=r.blocos; respBombas=r.resp||''; turnoBombas=r.turno||''; }
+    } else {
+      const r=carregar(LS.rascunhoBombas,null);
+      const quando = r&&r.ts ? new Date(r.ts).toLocaleString('pt-BR') : '';
+      app.innerHTML = `${topbar('Bombas medidoras')}<div class="wrap wrap-nav"><div class="card g22 center"><div class="stamp ok" style="border-color:var(--yellow-dark);color:var(--yellow-dark);"><span>↻</span>RASCUNHO</div><h3>Continuar de onde parou?</h3><p class="muted">Há um checklist de bombas em andamento${quando?' de '+quando:''}, ainda não finalizado.</p><button class="btn btn-accent" onclick="renderChecklistBombas(true)">Continuar preenchendo</button><button class="btn-secondary" onclick="descartarRascunhoBombas()">Começar um novo</button></div></div>${bottomNav('bombas')}`;
+      return;
+    }
+  }
+  montarChecklistBombas();
+}
+function descartarRascunhoBombas(){
+  if(!confirm('Descartar o rascunho e começar um checklist novo?')) return;
+  limparRascunhoBombas();
+  renderChecklistBombas(false);
+}
+function montarChecklistBombas(){
+  const resp = respBombas || (document.getElementById('chk-resp')?document.getElementById('chk-resp').value:'');
+  const tSel = turnoBombas || (document.querySelector('#turno-b button.active')?document.querySelector('#turno-b button.active').dataset.turno:turnoAtual());
+  app.innerHTML = `
+    ${topbar('Bombas medidoras')}
+    <div class="wrap wrap-nav">
+      <div class="card">
+        <label>Responsável pelo preenchimento</label>
+        <input type="text" id="chk-resp" placeholder="Seu nome" value="${esc(resp)}" onchange="salvarRascunhoBombas()">
+        <label>Turno</label>
+        <div class="seg full" id="turno-b">${['manhã','tarde','noite'].map(t=>`<button data-turno="${t}" class="ok ${t===tSel?'active':''}">${t}</button>`).join('')}</div>
+      </div>
+      <h2 class="section-title">Bombas (${bombasList.length}) · ${totalBicos()} bicos</h2>
+      ${bombasList.map(b=>bombaAccordion(b)).join('')}
+      <button class="btn btn-accent" onclick="salvarChecklistBombas()">Gerar relatório</button>
+      <button class="btn-secondary" onclick="renderHome()">Cancelar</button>
+    </div>
+    ${bottomNav('bombas')}`;
+  document.querySelectorAll('#turno-b button').forEach(btn=>btn.addEventListener('click',()=>{ document.querySelectorAll('#turno-b button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); salvarRascunhoBombas(); }));
+}
+function bombaAccordion(b){
+  const isOpen=expanded.has(b.id);
+  const prog = b.bicos.map(bico=>{ const st=bicoOk(bico); return `<i class="${st||''}"></i>`; }).join('')
+    + `<i class="sep-mark ${blocoOk(b.id)||''}" title="Inspeção interna"></i>`;
+  return `
+    <div class="card bomba-card" data-bomba="${b.id}">
+      <button class="bomba-hd" onclick="toggleExpand('${b.id}')">
+        <div class="bnum">${esc(iniciais(b.identificacao))}</div>
+        <div class="bmeta"><strong>${esc(b.identificacao)}</strong><span>${b.bicos.length} bico(s) + inspeção interna</span><span class="prog">${prog}</span></div>
+        <div class="caret">${isOpen?'▲':'▼'}</div>
+      </button>
+      ${isOpen ? b.bicos.map(bico=>bicoChecklist(bico)).join('') + blocoChecklist(b) : ''}
+    </div>`;
+}
+function blocoChecklist(b){
+  const c=blocoChecks[b.id];
+  const temProblema = bombaProblema(b.id);
+  return `
+    <div class="bico-block bloco-block">
+      <div class="bico-tag"><span class="n bloco-n">⚙</span><strong>Inspeção da bomba</strong></div>
+      <div class="mono muted">Densímetro, mangueira e contenção da ${esc(b.identificacao)}</div>
+
+      <div class="fotos-sempre">
+        ${BOMBA_FOTOS.map(([campo,label])=>`
+          <div class="foto-row">
+            <label class="foto-btn ${c[campo]?'has':''}" id="f-${campo}-${b.id}" for="fi-${campo}-${b.id}">📷 ${c[campo]?label+' ✓':label}</label>
+            <input type="file" accept="image/*" capture="environment" id="fi-${campo}-${b.id}" style="display:none" onchange="fotoBombaSempre('${b.id}','${campo}',this)">
+            <div class="foto-preview" id="fp-${campo}-${b.id}">${c[campo]?`<img src="${c[campo]}" onclick="abrirLightbox(this.src)">`:''}</div>
+          </div>`).join('')}
+      </div>
+
+      ${BOMBA_ITENS.map(([campo,label,sub])=>bTogBloco(b.id,campo,label,sub,c[campo])).join('')}
+
+      <div id="probb-${b.id}" class="prob-area" style="${temProblema?'':'display:none;'}">
+        <label style="color:var(--danger);">Problema detectado — descreva e fotografe</label>
+        <textarea onchange="blocoChecks['${b.id}'].observacoes=this.value; salvarRascunhoBombas();" placeholder="Descreva o problema encontrado na bomba">${esc(c.observacoes||'')}</textarea>
+        <div class="foto-row" style="border-top:none;padding-top:6px;">
+          <label class="foto-btn ${c.fotoObs?'has':''}" id="fbo-${b.id}" for="fibo-${b.id}">📷 ${c.fotoObs?'Foto do problema ✓':'Foto do problema'}</label>
+          <input type="file" accept="image/*" capture="environment" id="fibo-${b.id}" style="display:none" onchange="fotoBombaObs('${b.id}',this)">
+          <div class="foto-preview" id="fpo-${b.id}">${c.fotoObs?`<img src="${c.fotoObs}" onclick="abrirLightbox(this.src)">`:''}</div>
+        </div>
+      </div>
+    </div>`;
+}
+function bTogBloco(id,campo,label,sub,val){
+  return `<div class="toggle-row"><div class="lt">${label}<small>${sub}</small></div><div class="seg" data-bloco="${id}"><button class="ok ${val?'active':''}" onclick="setBTogBloco('${id}','${campo}',true,this)">Sim</button><button class="bad ${!val?'active':''}" onclick="setBTogBloco('${id}','${campo}',false,this)">Não</button></div></div>`;
+}
+function setBTogBloco(id,campo,val,el){
+  blocoChecks[id][campo]=val;
+  el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active')); el.classList.add('active');
+  const area=document.getElementById('probb-'+id);
+  if(area){ area.style.display = bombaProblema(id)?'':'none'; }
+  atualizaProgBloco(id); salvarRascunhoBombas();
+}
+function atualizaProgBloco(bombaId){
+  const card=document.querySelector(`.bomba-card[data-bomba="${bombaId}"]`); if(!card)return;
+  const mark=card.querySelector('.prog .sep-mark'); if(mark){ const st=blocoOk(bombaId); mark.className='sep-mark '+(st||''); }
+}
+function fotoBombaSempre(id,campo,inp){ const f=inp.files[0]; if(!f)return; comprimirFoto(f,(dataUrl)=>{ blocoChecks[id][campo]=dataUrl; document.getElementById('fp-'+campo+'-'+id).innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('f-'+campo+'-'+id); b.classList.add('has'); if(!b.textContent.includes('✓'))b.textContent=b.textContent+' ✓'; atualizaProgBloco(id); salvarRascunhoBombas(); }); }
+function fotoBombaObs(id,inp){ const f=inp.files[0]; if(!f)return; comprimirFoto(f,(dataUrl)=>{ blocoChecks[id].fotoObs=dataUrl; document.getElementById('fpo-'+id).innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('fbo-'+id); b.classList.add('has'); b.textContent='📷 Foto do problema ✓'; salvarRascunhoBombas(); }); }
+function toggleExpand(id){ if(expanded.has(id))expanded.delete(id); else expanded.add(id); montarChecklistBombas(); }
+function bicoChecklist(bico){
+  const c=bicoChecks[bico.id];
+  const temProblema = bicoProblema(bico);
+  return `
+    <div class="bico-block" data-bicowrap="${bico.id}">
+      <div class="bico-tag"><span class="n">${esc(bico.numero||'—')}</span><strong>Bico ${esc(bico.numero||'')}</strong></div>
+      <div class="mono muted">INMETRO ${esc(bico.numero_inmetro||'—')} · SÉRIE ${esc(bico.numero_serie||'—')} · ${esc(bico.combustivel||'')}</div>
+      ${BICO_ITENS.map(([campo,label,sub])=>bTog(bico.id,campo,label,sub,c[campo])).join('')}
+      <div class="foto-row">
+        <label class="foto-btn ${c.fotoBloco?'has':''}" id="fbl-${bico.id}" for="fibl-${bico.id}">📷 ${c.fotoBloco?'Foto do bloco ✓':'Foto do bloco do bico'}</label>
+        <input type="file" accept="image/*" capture="environment" id="fibl-${bico.id}" style="display:none" onchange="fotoBlocoBico('${bico.id}',this)">
+        <div class="foto-preview" id="fpbl-${bico.id}">${c.fotoBloco?`<img src="${c.fotoBloco}" onclick="abrirLightbox(this.src)">`:''}</div>
+      </div>
+      <div id="prob-${bico.id}" class="prob-area" style="${temProblema?'':'display:none;'}">
+        <label style="color:var(--danger);">Problema detectado — descreva e fotografe</label>
+        <textarea onchange="bicoChecks['${bico.id}'].observacoes=this.value; salvarRascunhoBombas();" placeholder="Descreva o que está errado no bico">${esc(c.observacoes||'')}</textarea>
+        <div class="foto-row" style="border-top:none;padding-top:6px;">
+          <label class="foto-btn ${c.fotoDataUrl?'has':''}" id="fb-${bico.id}" for="fi-${bico.id}">📷 ${c.fotoDataUrl?'Foto do problema ✓':'Foto do problema'}</label>
+          <input type="file" accept="image/*" capture="environment" id="fi-${bico.id}" style="display:none" onchange="fotoBico('${bico.id}',this)">
+          <div class="foto-preview" id="fp-${bico.id}">${c.fotoDataUrl?`<img src="${c.fotoDataUrl}" onclick="abrirLightbox(this.src)">`:''}</div>
+        </div>
+      </div>
+    </div>`;
+}
+function bTog(id,campo,label,sub,val){
+  return `<div class="toggle-row"><div class="lt">${label}<small>${sub}</small></div><div class="seg" data-bico="${id}"><button class="ok ${val?'active':''}" onclick="setBTog('${id}','${campo}',true,this)">Sim</button><button class="bad ${!val?'active':''}" onclick="setBTog('${id}','${campo}',false,this)">Não</button></div></div>`;
+}
+function setBTog(id,campo,val,el){
+  bicoChecks[id][campo]=val;
+  el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active')); el.classList.add('active');
+  // mostra/esconde a área de problema conforme houver algum "Não"
+  const bomba=bombasList.find(b=>b.bicos.some(x=>x.id===id));
+  const bico=bomba&&bomba.bicos.find(x=>x.id===id);
+  const area=document.getElementById('prob-'+id);
+  if(area&&bico){ area.style.display = bicoProblema(bico)?'':'none'; }
+  atualizaProg(id); salvarRascunhoBombas();
+}
+function atualizaProg(bicoId){
+  const bomba=bombasList.find(b=>b.bicos.some(x=>x.id===bicoId)); if(!bomba)return;
+  const card=document.querySelector(`.bomba-card[data-bomba="${bomba.id}"]`); if(!card)return;
+  const bars=card.querySelectorAll('.prog i:not(.sep-mark)'); const idx=bomba.bicos.findIndex(x=>x.id===bicoId);
+  if(bars[idx]){ const st=bicoOk(bomba.bicos[idx]); bars[idx].className=st||''; }
+}
+function fotoBlocoBico(id,inp){ const f=inp.files[0]; if(!f)return; comprimirFoto(f,(dataUrl)=>{ bicoChecks[id].fotoBloco=dataUrl; document.getElementById('fpbl-'+id).innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('fbl-'+id); b.classList.add('has'); b.textContent='📷 Foto do bloco ✓'; atualizaProg(id); salvarRascunhoBombas(); }); }
+function fotoBico(id,inp){ const f=inp.files[0]; if(!f)return; comprimirFoto(f,(dataUrl)=>{ bicoChecks[id].fotoDataUrl=dataUrl; document.getElementById('fp-'+id).innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('fb-'+id); b.classList.add('has'); b.textContent='📷 Foto do problema ✓'; salvarRascunhoBombas(); }); }
+
+async function salvarChecklistBombas(){
+  const resp=document.getElementById('chk-resp').value.trim();
+  const tB=document.querySelector('#turno-b button.active'); const turno=tB?tB.dataset.turno:turnoAtual();
+  if(!resp){ alert('Informe o responsável pelo preenchimento.'); return; }
+  for(const b of bombasList){
+    for(const bico of b.bicos){
+      const c=bicoChecks[bico.id];
+      const prob=BICO_ITENS.some(([campo])=>!c[campo]);
+      if(!c.fotoBloco){ alert(`Falta a foto do bloco do bico ${bico.numero||''} da "${b.identificacao}".`); return; }
+      if(prob&&!c.observacoes){ alert(`Descreva o problema do bico ${bico.numero||''} da "${b.identificacao}".`); return; }
+      if(prob&&!c.fotoDataUrl){ alert(`Anexe a foto do problema do bico ${bico.numero||''} da "${b.identificacao}".`); return; }
+    }
+    const bl=blocoChecks[b.id];
+    for(const [campo,label] of BOMBA_FOTOS){ if(!bl[campo]){ alert(`Falta a ${label.toLowerCase()} da "${b.identificacao}".`); return; } }
+    const probBl=BOMBA_ITENS.some(([campo])=>!bl[campo]);
+    if(probBl&&!bl.observacoes){ alert(`Descreva o problema da inspeção da "${b.identificacao}".`); return; }
+    if(probBl&&!bl.fotoObs){ alert(`Anexe a foto do problema da inspeção da "${b.identificacao}".`); return; }
+  }
+  const bombas=bombasList.map(b=>({identificacao:b.identificacao,bicos:b.bicos.map(bico=>({bico,...bicoChecks[bico.id]})),bloco:{...blocoChecks[b.id]}}));
+  const prob=bombas.some(b=>b.bicos.some(i=>BICO_ITENS.some(([campo])=>!i[campo])) || BOMBA_ITENS.some(([campo])=>!b.bloco[campo]));
+  const d={data:hojeISO(),turno,responsavel:resp,bombas,conforme:!prob}; d.protocolo=gerarProtocolo(d);
+  const ok=await enviarChecklist('bombas',d);
+  if(ok) limparRascunhoBombas();
+  ultimoEnvio={tipo:'bombas',d,ok};
+  renderRelatorioBombas(d);
+}
+
+/* ===================== CHECKLIST SEGURANÇA ===================== */
+let segCheck={};
+function iniciarSeg(){ segCheck={extintores_validade_ok:true,extintores_acesso_ok:true,sinalizacao_ok:true,saida_emergencia_ok:true,kit_emergencia_ok:true,observacoes:'',fotoDataUrl:null}; }
+function renderChecklistSeguranca(retomar){
+  iniciarSeg();
+  respSeg=''; turnoSeg='';
+  const rasc=carregar(LS.rascunhoSeg,null);
+  if(retomar!==false && rasc){
+    if(retomar===true){
+      if(rasc.check)segCheck=rasc.check; respSeg=rasc.resp||''; turnoSeg=rasc.turno||'';
+    } else {
+      const quando = rasc.ts ? new Date(rasc.ts).toLocaleString('pt-BR') : '';
+      app.innerHTML = `${topbar('Segurança do posto')}<div class="wrap wrap-nav"><div class="card g22 center"><div class="stamp ok" style="border-color:var(--yellow-dark);color:var(--yellow-dark);"><span>↻</span>RASCUNHO</div><h3>Continuar de onde parou?</h3><p class="muted">Há um checklist de segurança em andamento${quando?' de '+quando:''}, ainda não finalizado.</p><button class="btn btn-accent" onclick="renderChecklistSeguranca(true)">Continuar preenchendo</button><button class="btn-secondary" onclick="descartarRascunhoSeg()">Começar um novo</button></div></div>${bottomNav('seguranca')}`;
+      return;
+    }
+  }
+  const tSel = turnoSeg || turnoAtual();
+  const fotoHtml = segCheck.fotoDataUrl ? `<img src="${segCheck.fotoDataUrl}" onclick="abrirLightbox(this.src)">` : '';
+  app.innerHTML = `
+    ${topbar('Segurança do posto')}
+    <div class="wrap wrap-nav">
+      <div class="card">
+        <label>Responsável pelo preenchimento</label>
+        <input type="text" id="seg-resp" placeholder="Seu nome" value="${esc(respSeg)}" onchange="salvarRascunhoSeg()">
+        <label>Turno</label>
+        <div class="seg full" id="turno-s">${['manhã','tarde','noite'].map(t=>`<button data-turno="${t}" class="ok ${t===tSel?'active':''}">${t}</button>`).join('')}</div>
+      </div>
+      <div class="card">
+        <h3>Segurança do posto</h3>
+        ${sTog('extintores_validade_ok','Extintores dentro da validade','Confira o selo de cada extintor',segCheck.extintores_validade_ok)}
+        ${sTog('extintores_acesso_ok','Extintores acessíveis','Desobstruídos, sinalizados',segCheck.extintores_acesso_ok)}
+        ${sTog('sinalizacao_ok','Sinalização de segurança ok','Placas visíveis',segCheck.sinalizacao_ok)}
+        ${sTog('saida_emergencia_ok','Saídas de emergência desobstruídas','',segCheck.saida_emergencia_ok)}
+        ${sTog('kit_emergencia_ok','Kit de emergência ambiental','Absorvente, luvas, EPI',segCheck.kit_emergencia_ok)}
+        <label>Observações (obrigatório se algo "Não")</label>
+        <textarea onchange="segCheck.observacoes=this.value; salvarRascunhoSeg();" placeholder="Detalhe o problema, se houver">${esc(segCheck.observacoes||'')}</textarea>
+        <div class="foto-row">
+          <label class="foto-btn ${segCheck.fotoDataUrl?'has':''}" id="fb-seg" for="fi-seg">📷 ${segCheck.fotoDataUrl?'Foto anexada ✓':'Foto (obrigatória)'}</label>
+          <input type="file" accept="image/*" capture="environment" id="fi-seg" style="display:none" onchange="fotoSeg(this)">
+          <div class="foto-preview" id="fp-seg">${fotoHtml}</div>
+        </div>
+      </div>
+      <button class="btn btn-accent" onclick="salvarChecklistSeguranca()">Gerar relatório</button>
+      <button class="btn-secondary" onclick="renderHome()">Cancelar</button>
+    </div>
+    ${bottomNav('seguranca')}`;
+  document.querySelectorAll('#turno-s button').forEach(btn=>btn.addEventListener('click',()=>{ document.querySelectorAll('#turno-s button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); salvarRascunhoSeg(); }));
+}
+function descartarRascunhoSeg(){
+  if(!confirm('Descartar o rascunho e começar um checklist novo?')) return;
+  limparRascunhoSeg();
+  renderChecklistSeguranca(false);
+}
+function sTog(campo,label,sub,val){ if(val===undefined)val=true; return `<div class="toggle-row"><div class="lt">${label}${sub?`<small>${sub}</small>`:''}</div><div class="seg"><button class="ok ${val?'active':''}" onclick="setSTog('${campo}',true,this)">Sim</button><button class="bad ${!val?'active':''}" onclick="setSTog('${campo}',false,this)">Não</button></div></div>`; }
+function setSTog(campo,val,el){ segCheck[campo]=val; el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active')); el.classList.add('active'); salvarRascunhoSeg(); }
+function fotoSeg(inp){ const f=inp.files[0]; if(!f)return; comprimirFoto(f,(dataUrl)=>{ segCheck.fotoDataUrl=dataUrl; document.getElementById('fp-seg').innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('fb-seg'); b.classList.add('has'); b.textContent='📷 Foto anexada ✓'; salvarRascunhoSeg(); }); }
+async function salvarChecklistSeguranca(){
+  const resp=document.getElementById('seg-resp').value.trim();
+  const tS=document.querySelector('#turno-s button.active'); const turno=tS?tS.dataset.turno:turnoAtual();
+  if(!resp){ alert('Informe o responsável pelo preenchimento.'); return; }
+  const prob=!segCheck.extintores_validade_ok||!segCheck.extintores_acesso_ok||!segCheck.sinalizacao_ok||!segCheck.saida_emergencia_ok||!segCheck.kit_emergencia_ok;
+  if(prob&&!segCheck.observacoes){ alert('Descreva o problema encontrado.'); return; }
+  if(!segCheck.fotoDataUrl){ alert('Anexe uma foto do posto.'); return; }
+  const d={data:hojeISO(),turno,responsavel:resp,check:{...segCheck},conforme:!prob}; d.protocolo=gerarProtocolo(d);
+  const ok=await enviarChecklist('seguranca',d);
+  if(ok) limparRascunhoSeg();
+  ultimoEnvio={tipo:'seguranca',d,ok};
+  renderRelatorioSeguranca(d);
+}
+
+/* ===================== RELATÓRIO ===================== */
+function relHeader(d, subtitulo){
+  const protocolo = d.protocolo || gerarProtocolo(d);
+  const resumoCells = d.resumoCells || '';
+  return `<div class="report-header">
+    <div class="rel-hbar"></div>
+    <div class="rel-htop">
+      <div class="rel-logo">${ICON.drop}</div>
+      <div><div class="rel-brand-name">REDE BENEDETTI</div><div class="rel-brand-sub">${subtitulo||'Relatório de Conformidade'}</div></div>
+      <div class="rel-doc-tag"><div class="lb">Protocolo</div><div class="vl">${protocolo}</div></div>
+    </div>
+    <div class="rel-metabar">
+      <div class="cell"><div class="lb">Posto</div><div class="vl">${esc(config.postoNome)}</div></div>
+      <div class="cell"><div class="lb">Cidade</div><div class="vl">${esc(config.cidade||'—')}</div></div>
+      <div class="cell"><div class="lb">Data / Turno</div><div class="vl">${fmtData(d.data)} · ${d.turno}</div></div>
+      <div class="cell"><div class="lb">Responsável</div><div class="vl">${esc(d.responsavel)}</div></div>
+      <div class="cell"><div class="lb">Gerado em</div><div class="vl">${new Date().toLocaleString('pt-BR')}</div></div>
+      ${resumoCells}
+    </div>
+    <div class="rel-verdict ${d.conforme?'ok':'bad'}">
+      <div class="rel-verdict-badge">${d.conforme?'✓':'!'}</div>
+      <div class="rel-verdict-txt"><strong>${d.conforme?'CONFORME':'COM PENDÊNCIA'}</strong><span>${d.veredictoDesc||''}</span></div>
+    </div>
+  </div>`;
+}
+function gerarProtocolo(d){
+  const dt=new Date(); const p=(n)=>String(n).padStart(2,'0');
+  return `RB-${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}-${p(dt.getHours())}${p(dt.getMinutes())}`;
+}
+function checkTable(itens, valObj){
+  const rows=itens.map(([campo,label])=>{
+    const v=valObj[campo];
+    return `<tr class="${v?'':'row-bad'}"><td class="ck-item">${label}</td><td class="ck-st ${v?'ok':'bad'}">${v?'✓ Conforme':'✕ Não'}</td></tr>`;
+  }).join('');
+  return `<table class="rel-check-table">${rows}</table>`;
+}
+
+function renderRelatorioBombas(d){
+  if(!d.protocolo) d.protocolo=gerarProtocolo(d);
+  let totBicos=0, bicosProb=0, bombasProb=0;
+  d.bombas.forEach(b=>{ b.bicos.forEach(i=>{ totBicos++; if(BICO_ITENS.some(([c])=>!i[c]))bicosProb++; }); if(BOMBA_ITENS.some(([c])=>!b.bloco[c]))bombasProb++; });
+  const totalPend=bicosProb+bombasProb;
+  d.resumoCells=`<div class="cell"><div class="lb">Bicos verificados</div><div class="vl">${totBicos}</div></div><div class="cell"><div class="lb">Não conformidades</div><div class="vl" style="${totalPend?'color:var(--danger)':''}">${totalPend}</div></div>`;
+  d.veredictoDesc = totalPend? `${totalPend} item(ns) precisam de correção` : `Todos os ${totBicos} bicos e a inspeção das bombas aprovados`;
+
+  const secoes=d.bombas.map((b,bi)=>{
+    const bicos=b.bicos.map((item,ki)=>{
+      const prob=BICO_ITENS.some(([c])=>!item[c]);
+      const fotos=[];
+      if(item.fotoBloco) fotos.push(['Bloco do bico',item.fotoBloco]);
+      if(prob&&item.fotoDataUrl) fotos.push(['Registro do problema',item.fotoDataUrl]);
+      return `<div class="rel-unit">
+        <div class="rel-unit-hd"><span class="rel-unit-n">${esc(item.bico.numero||'—')}</span><div class="ti"><strong>Bico ${esc(item.bico.numero||'')}</strong><div class="mono">INMETRO ${esc(item.bico.numero_inmetro||'—')} · SÉRIE ${esc(item.bico.numero_serie||'—')} · ${esc(item.bico.combustivel||'')}</div></div><span class="rel-unit-status ${prob?'bad':'ok'}">${prob?'PENDÊNCIA':'CONFORME'}</span></div>
+        ${checkTable(BICO_ITENS, item)}
+        ${item.observacoes?`<div class="rel-obs"><b>Observação:</b> ${esc(item.observacoes)}</div>`:''}
+        ${fotos.length?`<div class="rel-fotos">${fotos.map(([lg,src])=>`<figure><img src="${src}" onclick="abrirLightbox(this.src)"><figcaption>${lg}</figcaption></figure>`).join('')}</div>`:''}
+      </div>`;
+    }).join('');
+    const bl=b.bloco; const probBl=BOMBA_ITENS.some(([c])=>!bl[c]);
+    const fotosBl=[];
+    BOMBA_FOTOS.forEach(([campo,label])=>{ if(bl[campo]) fotosBl.push([label,bl[campo]]); });
+    if(probBl&&bl.fotoObs) fotosBl.push(['Registro do problema',bl.fotoObs]);
+    const blocoHtml=`<div class="rel-unit">
+      <div class="rel-unit-hd"><span class="rel-unit-n insp">⚙</span><div class="ti"><strong>Inspeção da bomba</strong><div class="mono">Densímetro · mangueira · contenção</div></div><span class="rel-unit-status ${probBl?'bad':'ok'}">${probBl?'PENDÊNCIA':'CONFORME'}</span></div>
+      ${checkTable(BOMBA_ITENS, bl)}
+      ${bl.observacoes?`<div class="rel-obs"><b>Observação:</b> ${esc(bl.observacoes)}</div>`:''}
+      ${fotosBl.length?`<div class="rel-fotos">${fotosBl.map(([lg,src])=>`<figure><img src="${src}" onclick="abrirLightbox(this.src)"><figcaption>${esc(lg)}</figcaption></figure>`).join('')}</div>`:''}
+    </div>`;
+    return `<div class="rel-sec"><div class="rel-sec-hd"><span class="rel-sec-num">${bi+1}</span><h3>${esc(b.identificacao)}</h3></div>${bicos}${blocoHtml}</div>`;
+  }).join('');
+
+  ultimoRelatorioTexto = textoRelatorioBombas(d);
+  app.innerHTML=`${topbar('Relatório · Bombas')}<div class="wrap wrap-nav"><div class="card rel-card">${relHeader(d,'Relatório de Conformidade — Bombas Medidoras')}${secoes}${rodapeRelatorio(d)}</div>${botoesCompartilhar()}</div>${bottomNav('')}`;
+}
+
+function renderRelatorioSeguranca(d){
+  const SEG_ITENS=[['extintores_validade_ok','Extintores dentro da validade'],['extintores_acesso_ok','Extintores acessíveis'],['sinalizacao_ok','Sinalização de segurança'],['saida_emergencia_ok','Saídas de emergência desobstruídas'],['kit_emergencia_ok','Kit de emergência ambiental']];
+  const c=d.check; const prob=SEG_ITENS.some(([campo])=>!c[campo]);
+  if(!d.protocolo) d.protocolo=gerarProtocolo(d);
+  const nPend=SEG_ITENS.filter(([campo])=>!c[campo]).length;
+  d.resumoCells=`<div class="cell"><div class="lb">Itens verificados</div><div class="vl">${SEG_ITENS.length}</div></div><div class="cell"><div class="lb">Não conformidades</div><div class="vl" style="${nPend?'color:var(--danger)':''}">${nPend}</div></div>`;
+  d.veredictoDesc = prob? `${nPend} item(ns) precisam de correção` : 'Todos os itens de segurança aprovados';
+  const fotos = c.fotoDataUrl ? `<div class="rel-fotos"><figure><img src="${c.fotoDataUrl}" onclick="abrirLightbox(this.src)"><figcaption>Registro</figcaption></figure></div>` : '';
+  const sec=`<div class="rel-sec"><div class="rel-sec-hd"><span class="rel-sec-num">1</span><h3>Segurança do posto</h3></div>
+    <div class="rel-unit">
+      <div class="rel-unit-hd"><span class="rel-unit-n insp">${ICON.fire}</span><div class="ti"><strong>Itens de segurança</strong><div class="mono">Extintores · sinalização · emergência</div></div><span class="rel-unit-status ${prob?'bad':'ok'}">${prob?'PENDÊNCIA':'CONFORME'}</span></div>
+      ${checkTable(SEG_ITENS, c)}
+      ${c.observacoes?`<div class="rel-obs"><b>Observação:</b> ${esc(c.observacoes)}</div>`:''}
+      ${fotos}
+    </div></div>`;
+  ultimoRelatorioTexto = textoRelatorioSeguranca(d,SEG_ITENS);
+  app.innerHTML=`${topbar('Relatório · Segurança')}<div class="wrap wrap-nav"><div class="card rel-card">${relHeader(d,'Relatório de Conformidade — Segurança')}${sec}${rodapeRelatorio(d)}</div>${botoesCompartilhar()}</div>${bottomNav('')}`;
+}
+function rodapeRelatorio(d){
+  return `<div class="rel-rodape">
+    <div class="assinatura">
+      <div class="linha">Responsável pela vistoria: ${esc(d.responsavel)}</div>
+      <div class="linha">Conferido por (supervisor)</div>
+    </div>
+    Documento gerado eletronicamente pelo App do Posto · Rede Benedetti<br>Protocolo ${d.protocolo} · ${new Date().toLocaleString('pt-BR')}
+  </div>`;
+}
+
+/* ---- Compartilhar: WhatsApp, E-mail, Imprimir ---- */
+let ultimoRelatorioTexto = '';
+function botoesCompartilhar(){
+  return `${blocoEnvio()}<div class="share-row no-print">
+    <button class="share-btn wa" onclick="compartilharWhatsApp()">${ICON.whatsapp}<span>WhatsApp</span></button>
+    <button class="share-btn em" onclick="compartilharEmail()">${ICON.mail}<span>E-mail</span></button>
+    <button class="share-btn pr" onclick="imprimirPDF()">${ICON.printer}<span>PDF</span></button>
+  </div>
+  <p class="muted center no-print" style="font-size:12px;margin:2px 0 0;">As fotos vão no PDF (botão acima). WhatsApp/E-mail enviam o resumo em texto — anexe o PDF junto.</p>
+  <button class="btn-secondary no-print" onclick="renderHome()">Voltar ao início</button>`;
+}
+function textoRelatorioBombas(d){
+  let t=`*RELATÓRIO DE CONFORMIDADE — REDE BENEDETTI*\n`;
+  t+=`${d.conforme?'✅ CONFORME':'⚠️ COM PENDÊNCIA'}\n\n`;
+  t+=`📍 ${config.postoNome}${config.cidade?' — '+config.cidade:''}\n`;
+  t+=`📅 ${fmtData(d.data)} · turno ${d.turno}\n👤 ${d.responsavel}\n🔖 ${d.protocolo||gerarProtocolo(d)}\n\n`;
+  d.bombas.forEach(b=>{
+    t+=`*${b.identificacao}*\n`;
+    b.bicos.forEach(item=>{
+      const prob=BICO_ITENS.some(([c])=>!item[c]);
+      t+=`  • Bico ${item.bico.numero||'—'}: ${prob?'⚠️ pendência':'✅ ok'}`;
+      if(prob){ const nao=BICO_ITENS.filter(([c])=>!item[c]).map(([c,l])=>l).join(', '); t+=` (${nao})`; if(item.observacoes)t+=` — ${item.observacoes}`; }
+      t+=`\n`;
+    });
+    const probBl=BOMBA_ITENS.some(([c])=>!b.bloco[c]);
+    t+=`  • Inspeção da bomba: ${probBl?'⚠️ pendência':'✅ ok'}`;
+    if(probBl){ const nao=BOMBA_ITENS.filter(([c])=>!b.bloco[c]).map(([c,l])=>l).join(', '); t+=` (${nao})`; if(b.bloco.observacoes)t+=` — ${b.bloco.observacoes}`; }
+    t+=`\n\n`;
+  });
+  t+=`_Fotos no PDF anexo._`;
+  return t;
+}
+function textoRelatorioSeguranca(d,SEG_ITENS){
+  let t=`*RELATÓRIO DE CONFORMIDADE — REDE BENEDETTI*\n*Segurança do posto*\n`;
+  t+=`${d.conforme?'✅ CONFORME':'⚠️ COM PENDÊNCIA'}\n\n`;
+  t+=`📍 ${config.postoNome}${config.cidade?' — '+config.cidade:''}\n📅 ${fmtData(d.data)} · turno ${d.turno}\n👤 ${d.responsavel}\n🔖 ${d.protocolo||gerarProtocolo(d)}\n\n`;
+  const c=d.check;
+  SEG_ITENS.forEach(([campo,label])=>{ t+=`  • ${label}: ${c[campo]?'✅':'⚠️'}\n`; });
+  if(c.observacoes)t+=`\nObs: ${c.observacoes}\n`;
+  t+=`\n_Foto no PDF anexo._`;
+  return t;
+}
+function compartilharWhatsApp(){
+  const url='https://wa.me/?text='+encodeURIComponent(ultimoRelatorioTexto);
+  if(NO_APK) location.href=url; else window.open(url,'_blank');
+}
+function compartilharEmail(){
+  const assunto='Relatório de Conformidade — '+config.postoNome+' — '+fmtData(hojeISO());
+  const corpo=ultimoRelatorioTexto.replace(/\*/g,'').replace(/_/g,'');
+  window.location.href='mailto:?subject='+encodeURIComponent(assunto)+'&body='+encodeURIComponent(corpo);
+}
+
+/* ===================== DOCUMENTOS ===================== */
+function renderDocumentos(){
+  app.innerHTML=`${topbar('Documentação')}<div class="wrap wrap-nav">
+    <div class="card"><h3>Cadastrar documento</h3>
+      <label>Tipo</label><select id="nd-tipo"><option>Alvará de Funcionamento</option><option>AVCB (Corpo de Bombeiros)</option><option>Licença Ambiental</option><option>Licença Sanitária</option><option>Certificado INMETRO</option><option>Outro</option></select>
+      <label>Descrição (opcional)</label><input type="text" id="nd-desc" placeholder="Ex: número do processo, órgão">
+      <label>Data de vencimento</label><input type="date" id="nd-venc">
+      <button class="btn btn-accent" onclick="cadastrarDocumento()">Cadastrar documento</button>
+    </div>
+    <h2 class="section-title">Documentos (${documentosList.length})</h2>
+    ${documentosList.length===0?`<div class="empty">Nenhum documento cadastrado.</div>`:documentosList.map(dc=>{ const dd=diasAte(dc.data_vencimento); let pill=`<span class="pill ok">OK</span>`; if(dd!==null&&dd<0)pill=`<span class="pill bad">VENCIDO</span>`; else if(dd!==null&&dd<=30)pill=`<span class="pill warn">${dd}d</span>`;
+      return `<div class="card"><div class="list-item"><div class="meta"><strong>${esc(dc.tipo)}</strong><div class="muted">${esc(dc.descricao||'')}</div><div class="mono">Vence ${fmtData(dc.data_vencimento)}</div></div><div style="display:flex;flex-direction:column;gap:7px;align-items:flex-end;">${pill}<button class="del-btn" onclick="removerDocumento('${dc.id}')">Remover</button></div></div></div>`; }).join('')}
+  </div>
+  ${bottomNav('docs')}`;
+}
+async function cadastrarDocumento(){
+  if(!podeGerir()){ alert('Só gerente, supervisor ou dono cadastra documentos.'); return; }
+  const linha={posto_id:config.posto_id, tipo:document.getElementById('nd-tipo').value, descricao:document.getElementById('nd-desc').value.trim()||null, vencimento:document.getElementById('nd-venc').value||null};
+  aviso('Gravando...'); const {error}=await sb.from('documentos').insert(linha);
+  if(error){ fecharAviso(); alert('Não gravou: '+error.message); return; }
+  await carregarDadosPosto(); fecharAviso(); renderDocumentos();
+}
+async function removerDocumento(id){
+  if(!podeGerir()){ alert('Só gerente, supervisor ou dono remove documentos.'); return; }
+  if(!confirm('Remover este documento?')) return;
+  aviso('Removendo...'); const {error}=await sb.from('documentos').delete().eq('id',id);
+  if(error){ fecharAviso(); alert('Não removeu: '+error.message); return; }
+  await carregarDadosPosto(); fecharAviso(); renderDocumentos();
+}
+
+/* ===================== HISTÓRICO ===================== */
+async function renderHistorico(){
+  app.innerHTML=`${topbar('Histórico')}<div class="wrap wrap-nav"><div class="empty g22">Carregando...</div></div>${bottomNav('historico')}`;
+  try{ await carregarHistorico(); }catch(e){}
+  app.querySelector('.wrap').innerHTML=`<p class="muted g22">Checklists do posto gravados no sistema. Toque para abrir o relatório com as fotos.</p>${historico.length===0?`<div class="empty">Nenhum checklist feito ainda.</div>`:historico.map(h=>`<button class="card list-btn" style="margin-top:0;margin-bottom:12px" onclick="abrirChecklist('${h.id}')"><div class="list-item" style="width:100%"><div class="meta"><strong>${h.tipo==='bombas'?'Bombas medidoras':'Segurança'}</strong><div class="muted">${fmtData(h.data)} · ${h.hora} · turno ${esc(h.turno||'')} · ${esc(h.responsavel||'')}</div></div><span class="pill ${h.conforme?'ok':'bad'}">${h.conforme?'CONFORME':'PENDÊNCIA'}</span></div></button>`).join('')}`;
+}
+
+/* Tabelas do app antigo "Analise de Combustivel - Rede Benedetti" (referencia; limites oficiais ANP a confirmar) */
+const DENS_REF = {gasolina:{15:{min:0.7241,max:0.7638},15.5:{min:0.7237,max:0.7635},16:{min:0.7233,max:0.7631},16.5:{min:0.7229,max:0.7627},17:{min:0.7225,max:0.7623},17.5:{min:0.7221,max:0.7619},18:{min:0.7217,max:0.7615},18.5:{min:0.7212,max:0.7612},19:{min:0.7208,max:0.7608},19.5:{min:0.7204,max:0.7604},20:{min:0.7200,max:0.7600},20.5:{min:0.7196,max:0.7596},21:{min:0.7192,max:0.7592},21.5:{min:0.7188,max:0.7589},22:{min:0.7183,max:0.7585},22.5:{min:0.7179,max:0.7581},23:{min:0.7175,max:0.7577},23.5:{min:0.7171,max:0.7573},24:{min:0.7167,max:0.7569},24.5:{min:0.7163,max:0.7565},25:{min:0.7159,max:0.7562},25.5:{min:0.7154,max:0.7558},26:{min:0.7150,max:0.7554},26.5:{min:0.7146,max:0.7550},27:{min:0.7142,max:0.7546},27.5:{min:0.7138,max:0.7543},28:{min:0.7134,max:0.7539},28.5:{min:0.7130,max:0.7535},29:{min:0.7125,max:0.7527},29.5:{min:0.7121,max:0.7523},30:{min:0.7117,max:0.7523},30.5:{min:0.7113,max:0.7519},31:{min:0.7109,max:0.7516},31.5:{min:0.7105,max:0.7512},32:{min:0.7100,max:0.7508},32.5:{min:0.7096,max:0.7504},33:{min:0.7092,max:0.7500},33.5:{min:0.7088,max:0.7497},34:{min:0.7084,max:0.7493},34.5:{min:0.7080,max:0.7489},35:{min:0.7075,max:0.7480},35.5:{min:0.7071,max:0.7477},36:{min:0.7067,max:0.7473},36.5:{min:0.7063,max:0.7468},37:{min:0.7059,max:0.7464},37.5:{min:0.7055,max:0.7460},38:{min:0.7051,max:0.7458},38.5:{min:0.7046,max:0.7455},39:{min:0.7042,max:0.7450},39.5:{min:0.7038,max:0.7446},40:{min:0.7034,max:0.7446}},etanol:{15:{min:0.8117,max:0.8150},15.5:{min:0.8113,max:0.8147},16:{min:0.8110,max:0.8143},16.5:{min:0.8105,max:0.8138},17:{min:0.8100,max:0.8135},17.5:{min:0.8095,max:0.8130},18:{min:0.8092,max:0.8125},18.5:{min:0.8088,max:0.8122},19:{min:0.8085,max:0.8118},19.5:{min:0.8080,max:0.8113},20:{min:0.8075,max:0.8110},20.5:{min:0.8070,max:0.8105},21:{min:0.8067,max:0.8100},21.5:{min:0.8062,max:0.8097},22:{min:0.8058,max:0.8092},22.5:{min:0.8055,max:0.8087},23:{min:0.8050,max:0.8083},23.5:{min:0.8045,max:0.8080},24:{min:0.8042,max:0.8075},24.5:{min:0.8038,max:0.8070},25:{min:0.8033,max:0.8067},25.5:{min:0.8030,max:0.8063},26:{min:0.8025,max:0.8058},26.5:{min:0.8020,max:0.8055},27:{min:0.8015,max:0.8050},27.5:{min:0.8012,max:0.8045},28:{min:0.8007,max:0.8040},28.5:{min:0.8005,max:0.8037},29:{min:0.8000,max:0.8033},29.5:{min:0.7995,max:0.8028},30:{min:0.7990,max:0.8023},30.5:{min:0.7987,max:0.8020},31:{min:0.7982,max:0.8015},31.5:{min:0.7977,max:0.8010},32:{min:0.7972,max:0.8007},32.5:{min:0.7968,max:0.8003},33:{min:0.7965,max:0.7998},33.5:{min:0.7960,max:0.7993},34:{min:0.7955,max:0.7988},34.5:{min:0.7952,max:0.7985},35:{min:0.7947,max:0.7980},35.5:{min:0.7943,max:0.7975},36:{min:0.7940,max:0.7973},36.5:{min:0.7935,max:0.7968},37:{min:0.7930,max:0.7963},37.5:{min:0.7925,max:0.7958},38:{min:0.7920,max:0.7950},38.5:{min:0.7917,max:0.7945},39:{min:0.7913,max:0.7940},39.5:{min:0.7908,max:0.7937},40:{min:0.7905,max:0.7937}},diesel:{15:{min:0.8234,max:0.8832},15.5:{min:0.8231,max:0.8827},16:{min:0.8227,max:0.8826},16.5:{min:0.8224,max:0.8823},17:{min:0.8221,max:0.8819},17.5:{min:0.8217,max:0.8813},18:{min:0.8214,max:0.8810},18.5:{min:0.8210,max:0.8807},19:{min:0.8207,max:0.8804},19.5:{min:0.8204,max:0.8800},20:{min:0.8200,max:0.8797},20.5:{min:0.8197,max:0.8794},21:{min:0.8193,max:0.8790},21.5:{min:0.8188,max:0.8785},22:{min:0.8183,max:0.8781},22.5:{min:0.8176,max:0.8778},23:{min:0.8173,max:0.8775},23.5:{min:0.8169,max:0.8771},24:{min:0.8166,max:0.8768},24.5:{min:0.8163,max:0.8765},25:{min:0.8160,max:0.8762},25.5:{min:0.8157,max:0.8759},26:{min:0.8153,max:0.8756},26.5:{min:0.8149,max:0.8753},27:{min:0.8145,max:0.8749},27.5:{min:0.8141,max:0.8746},28:{min:0.8138,max:0.8743},28.5:{min:0.8134,max:0.8739},29:{min:0.8130,max:0.8736},29.5:{min:0.8127,max:0.8733},30:{min:0.8123,max:0.8730},30.5:{min:0.8119,max:0.8727},31:{min:0.8116,max:0.8724},31.5:{min:0.8112,max:0.8721},32:{min:0.8108,max:0.8718},32.5:{min:0.8105,max:0.8715},33:{min:0.8101,max:0.8712},33.5:{min:0.8097,max:0.8709},34:{min:0.8093,max:0.8706},34.5:{min:0.8090,max:0.8703},35:{min:0.8086,max:0.8699},35.5:{min:0.8082,max:0.8696},36:{min:0.8078,max:0.8693},36.5:{min:0.8075,max:0.8690},37:{min:0.8071,max:0.8687},37.5:{min:0.8067,max:0.8684},38:{min:0.8064,max:0.8681},38.5:{min:0.8060,max:0.8678},39:{min:0.8056,max:0.8675},39.5:{min:0.8053,max:0.8672},40:{min:0.8049,max:0.8669}}};
+const TABELA_ETANOL = {"15.0":{"0.8160":"92.30","0.8155":"92.50","0.8150":"92.70","0.8145":"92.80","0.8140":"93.00","0.8135":"93.20","0.8130":"93.40","0.8125":"93.55","0.8120":"93.75","0.8115":"93.90","0.8110":"94.10","0.8105":"94.30","0.8100":"94.45","0.8095":"94.65","0.8090":"94.80","0.8085":"95.00"},"15.5":{"0.8160":"92.15","0.8155":"92.30","0.8150":"92.50","0.8145":"92.70","0.8140":"92.85","0.8135":"93.05","0.8130":"93.20","0.8125":"93.40","0.8120":"93.60","0.8115":"93.75","0.8110":"93.95","0.8105":"94.10","0.8100":"94.30","0.8095":"94.50","0.8090":"94.65","0.8085":"94.85","0.8080":"95.00"},"16.0":{"0.8160":"92.00","0.8155":"92.15","0.8150":"92.35","0.8145":"92.55","0.8140":"92.70","0.8135":"92.90","0.8130":"93.05","0.8125":"93.25","0.8120":"93.45","0.8115":"93.60","0.8110":"93.80","0.8105":"93.95","0.8100":"94.15","0.8095":"94.30","0.8090":"94.50","0.8085":"94.70","0.8080":"94.85","0.8075":"95.00"},"16.5":{"0.8155":"92.00","0.8150":"92.20","0.8145":"92.35","0.8140":"92.55","0.8135":"92.75","0.8130":"92.90","0.8125":"93.10","0.8120":"93.30","0.8115":"93.45","0.8110":"93.65","0.8105":"93.80","0.8100":"94.00","0.8095":"94.20","0.8090":"94.35","0.8085":"94.55","0.8080":"94.70","0.8075":"94.90","0.8070":"95.00"},"17.0":{"0.8150":"92.00","0.8145":"92.20","0.8140":"92.40","0.8135":"92.75","0.8130":"92.95","0.8120":"93.10","0.8115":"93.30","0.8110":"93.50","0.8105":"93.65","0.8100":"93.85","0.8095":"94.00","0.8090":"94.20","0.8085":"94.40","0.8080":"94.55","0.8075":"94.70","0.8070":"94.90"},"17.5":{"0.8145":"92.05","0.8140":"92.25","0.8135":"92.40","0.8130":"92.60","0.8125":"92.80","0.8120":"92.95","0.8115":"93.15","0.8110":"93.30","0.8105":"93.50","0.8100":"93.70","0.8095":"93.85","0.8090":"94.05","0.8085":"94.20","0.8080":"94.40","0.8075":"94.60","0.8070":"94.75","0.8065":"94.95"},"18.0":{"0.8140":"92.10","0.8135":"92.25","0.8130":"92.45","0.8125":"92.65","0.8120":"92.80","0.8115":"93.00","0.8110":"93.15","0.8105":"93.35","0.8100":"93.55","0.8095":"93.70","0.8090":"93.90","0.8085":"94.05","0.8080":"94.25","0.8075":"94.40","0.8070":"94.60","0.8065":"94.80","8.8060":"94.95"},"18.5":{"0.8135":"92.10","0.8130":"92.30","0.8125":"92.45","0.8120":"92.65","0.8115":"92.85","0.8110":"93.00","0.8105":"93.15","0.8100":"93.40","0.8095":"93.55","0.8090":"93.75","0.8085":"93.90","0.8080":"94.10","0.8075":"94.25","0.8070":"94.45","0.8065":"94.60","0.8060":"94.80","0.8055":"95.00"},"19.0":{"0.8130":"92.15","0.8125":"92.30","0.8120":"92.50","0.8115":"92.70","0.8110":"92.85","0.8105":"93.05","0.8100":"93.20","0.8095":"93.40","0.8090":"93.60","0.8085":"93.75","0.8080":"93.95","0.8075":"94.10","0.8070":"94.30","0.8065":"94.45","0.8060":"94.65","0.8055":"94.80","0.8050":"95.00"},"19.5":{"0.8130":"92.00","0.8125":"92.15","0.8120":"92.35","0.8115":"92.50","0.8110":"92.70","0.8105":"92.90","0.8100":"93.05","0.8095":"93.25","0.8090":"93.40","0.8085":"93.60","0.8080":"93.80","0.8075":"93.95","0.8070":"94.15","0.8065":"94.30","0.8060":"94.50","0.8055":"94.65","0.8050":"94.85","0.8045":"95.00"},"20.0":{"0.8125":"92.00","0.8120":"92.20","0.8115":"92.35","0.8110":"92.55","0.8105":"92.75","0.8100":"92.90","0.8095":"93.10","0.8090":"93.25","0.8085":"93.45","0.8080":"93.65","0.8075":"93.80","0.8070":"94.00","0.8065":"94.15","0.8060":"94.35","0.8055":"94.50","0.8050":"94.70","0.8045":"94.85","0.8040":"95.00"},"20.5":{"0.8120":"92.00","0.8115":"92.20","0.8110":"92.40","0.8105":"92.55","0.8100":"92.75","0.8095":"92.95","0.8090":"93.10","0.8085":"93.30","0.8080":"93.50","0.8075":"93.65","0.8070":"93.85","0.8065":"94.00","0.8060":"94.20","0.8055":"94.35","0.8050":"94.55","0.8045":"94.70","0.8040":"94.90"},"21.0":{"0.8115":"92.05","0.8110":"92.25","0.8105":"92.40","0.8100":"92.60","0.8095":"92.80","0.8090":"92.95","0.8085":"93.15","0.8080":"93.30","0.8075":"93.50","0.8070":"93.70","0.8065":"93.85","0.8060":"94.05","0.8055":"94.20","0.8050":"94.40","0.8045":"94.55","0.8040":"94.75","0.8035":"94.90"},"21.5":{"0.8110":"92.05","0.8105":"92.25","0.8100":"92.45","0.8095":"92.60","0.8090":"92.80","0.8085":"93.00","0.8080":"93.15","0.8075":"93.35","0.8070":"93.50","0.8065":"93.70","0.8060":"93.90","0.8055":"94.05","0.8050":"94.25","0.8045":"94.40","0.8040":"94.60","0.8035":"94.75","0.8030":"94.95"},"22.0":{"0.8105":"92.10","0.8100":"92.30","0.8095":"92.45","0.8090":"92.65","0.8085":"92.80","0.8080":"93.00","0.8075":"93.20","0.8070":"93.35","0.8065":"93.55","0.8060":"93.70","0.8055":"93.90","0.8050":"94.10","0.8045":"94.25","0.8040":"94.45","0.8035":"94.60","0.8030":"94.80","0.8025":"94.95"},"22.5":{"0.8100":"92.10","0.8095":"92.30","0.8090":"92.50","0.8085":"92.65","0.8080":"92.85","0.8075":"93.00","0.8070":"93.20","0.8065":"93.40","0.8060":"93.55","0.8055":"93.75","0.8050":"93.95","0.8045":"94.10","0.8040":"94.30","0.8035":"94.45","0.8030":"94.65","0.8025":"94.80","0.8020":"95.00"},"23.0":{"0.8095":"92.15","0.8090":"92.30","0.8085":"92.50","0.8080":"92.70","0.8075":"92.85","0.8070":"93.05","0.8065":"93.25","0.8060":"93.40","0.8055":"93.60","0.8050":"93.75","0.8045":"93.95","0.8040":"94.15","0.8035":"94.30","0.8030":"94.50","0.8025":"94.65","0.8020":"94.85","0.8015":"95.00"},"23.5":{"0.8095":"92.00","0.8090":"92.15","0.8085":"92.35","0.8080":"92.55","0.8075":"92.70","0.8070":"92.90","0.8065":"93.10","0.8060":"93.25","0.8055":"93.45","0.8050":"93.60","0.8045":"93.80","0.8040":"93.95","0.8035":"94.15","0.8030":"94.35","0.8025":"94.50","0.8020":"94.70","0.8015":"94.85","0.8010":"95.00"},"24.0":{"0.8090":"92.00","0.8085":"92.20","0.8080":"92.35","0.8075":"92.55","0.8070":"92.75","0.8065":"92.90","0.8060":"93.10","0.8055":"93.30","0.8050":"93.45","0.8045":"93.65","0.8040":"93.80","0.8035":"94.00","0.8030":"94.20","0.8025":"94.35","0.8020":"94.55","0.8015":"94.70","0.8010":"94.90"},"24.5":{"0.8085":"92.05","0.8080":"92.20","0.8075":"92.40","0.8070":"92.55","0.8065":"92.75","0.8060":"92.95","0.8055":"93.10","0.8050":"93.30","0.8045":"93.50","0.8040":"93.65","0.8035":"93.85","0.8030":"94.00","0.8025":"94.20","0.8020":"94.40","0.8015":"94.55","0.8010":"94.70","0.8005":"94.90"},"25.0":{"0.8080":"92.05","0.8075":"92.25","0.8070":"92.40","0.8065":"92.60","0.8060":"92.80","0.8055":"93.00","0.8050":"93.15","0.8045":"93.30","0.8040":"93.50","0.8035":"93.70","0.8030":"93.85","0.8025":"94.05","0.8020":"94.20","0.8015":"94.40","0.8010":"94.60","0.8005":"94.75","0.8000":"94.90"},"25.5":{"0.8075":"92.05","0.8070":"92.25","0.8065":"92.45","0.8060":"92.60","0.8055":"92.80","0.8050":"93.00","0.8045":"93.15","0.8040":"93.35","0.8035":"93.55","0.8030":"93.70","0.8025":"93.90","0.8020":"94.05","0.8015":"94.25","0.8010":"94.40","0.8005":"94.60","0.8000":"94.80","0.7995":"94.95"},"26.0":{"0.8070":"92.10","0.8065":"92.30","0.8060":"92.45","0.8055":"92.65","0.8050":"92.85","0.8045":"93.00","0.8040":"93.20","0.8035":"93.35","0.8030":"93.55","0.8025":"93.75","0.8020":"93.90","0.8015":"94.10","0.8010":"94.25","0.8005":"94.45","0.8000":"94.60","0.7995":"94.80","0.7990":"95.00"},"26.5":{"0.8065":"92.10","0.8060":"92.30","0.8055":"92.50","0.8050":"92.65","0.8045":"92.85","0.8040":"93.05","0.8035":"93.20","0.8030":"93.40","0.8025":"93.60","0.8020":"93.73"},"27.0":{"0.8050":"92.50","0.8045":"92.70","0.8040":"92.90","0.8035":"93.05","0.8030":"93.25","0.8025":"93.40","0.8020":"93.60","0.8015":"93.80","0.8010":"93.95","0.8005":"94.15","0.8000":"94.30","0.7995":"94.50","0.7990":"94.65","0.7985":"94.85","0.7980":"95.00"},"27.5":{"0.8060":"92.00","0.8055":"92.15","0.8050":"92.35","0.8045":"92.55","0.8040":"92.70","0.8035":"92.90","0.8030":"93.10","0.8025":"93.25","0.8020":"93.45","0.8015":"93.60","0.8010":"93.80","0.8005":"94.00","0.8000":"94.15","0.7995":"94.35","0.7990":"94.50","0.7985":"94.70","0.7980":"94.85"},"28.0":{"0.8055":"92.00","0.8050":"92.20","0.8045":"92.40","0.8040":"92.55","0.8035":"92.75","0.8030":"92.90","0.8025":"93.10","0.8020":"93.25","0.8015":"93.45","0.8010":"93.65","0.8005":"93.80","0.8000":"94.00","0.7995":"94.20","0.7990":"94.35","0.7985":"94.55","0.7980":"94.70","0.7975":"94.90"},"28.5":{"0.8050":"92.00","0.8045":"92.20","0.8040":"92.40","0.8035":"92.60","0.8030":"92.75","0.8025":"92.95","0.8020":"93.10","0.8015":"93.30","0.8010":"93.50","0.8005":"93.65","0.8000":"93.85","0.7995":"94.05","0.7990":"94.20","0.7985":"94.40","0.7980":"94.55","0.7975":"94.75","0.7970":"94.90"},"29.0":{"0.8045":"92.05","0.8040":"92.25","0.8035":"92.40","0.8030":"92.60","0.8025":"92.80","0.8020":"92.95","0.8015":"93.15","0.8010":"93.35","0.8005":"93.50","0.8000":"93.70","0.7995":"93.85","0.7990":"94.05","0.7985":"94.20","0.7980":"94.40","0.7975":"94.60","0.7970":"94.75","0.7965":"94.95"},"29.5":{"0.8040":"92.05","0.8035":"92.25","0.8030":"92.45","0.8025":"92.60","0.8020":"92.80","0.8015":"93.00","0.8010":"93.20","0.8005":"93.35","0.8000":"93.50","0.7995":"93.70","0.7990":"93.90","0.7985":"94.05","0.7980":"94.25","0.7975":"94.40","0.7970":"94.60","0.7965":"94.80","0.7960":"94.95"},"30.0":{"0.8035":"92.10","0.8030":"92.30","0.8025":"92.45","0.8020":"92.65","0.8015":"92.85","0.8010":"93.00","0.8005":"93.20","0.8000":"93.35","0.7995":"93.55","0.7990":"93.75","0.7985":"93.90","0.7980":"94.10","0.7975":"94.30","0.7970":"94.45","0.7965":"94.65","0.7960":"94.80","0.7955":"95.00"},"30.5":{"0.8030":"92.10","0.8025":"92.30","0.8020":"92.50","0.8015":"92.65","0.8010":"92.85","0.8005":"93.05","0.8000":"93.20","0.7995":"93.40","0.7990":"93.55","0.7985":"93.75","0.7980":"93.95","0.7975":"94.10","0.7970":"94.30","0.7965":"94.50","0.7960":"94.65","0.7955":"94.85","0.7950":"95.00"},"31.0":{"0.8025":"92.15","0.8020":"92.30","0.8015":"92.50","0.8010":"92.70","0.8005":"92.90","0.8000":"93.05","0.7995":"93.25","0.7990":"93.40","0.7985":"93.60","0.7980":"93.80","0.7975":"93.95","0.7970":"94.15","0.7965":"94.30","0.7960":"94.50","0.7955":"94.70","0.7950":"94.85","0.7945":"95.00"},"31.5":{"0.8025":"92.00","0.8020":"92.15","0.8015":"92.35","0.8010":"92.50","0.8005":"92.70","0.8000":"92.90","0.7995":"93.10","0.7990":"93.25","0.7985":"93.45","0.7980":"93.60","0.7975":"93.80","0.7970":"94.00","0.7965":"94.15","0.7960":"94.35","0.7955":"94.50","0.7950":"94.70","0.7945":"94.90"},"32.0":{"0.8020":"92.00","0.8015":"92.20","0.8010":"92.40","0.8005":"92.55","0.8000":"92.75","0.7995":"92.90","0.7990":"93.10","0.7985":"93.30","0.7980":"93.45","0.7975":"93.65","0.7970":"93.80","0.7965":"94.00","0.7960":"94.20","0.7955":"94.35","0.7950":"94.55","0.7945":"94.70","0.7940":"94.90"},"32.5":{"0.8015":"92.00","0.8010":"92.20","0.8005":"92.40","0.8000":"92.60","0.7995":"92.75","0.7990":"92.95","0.7985":"93.10","0.7980":"93.30","0.7975":"93.50","0.7970":"93.65","0.7965":"93.85","0.7960":"94.00","0.7955":"94.20","0.7950":"94.40","0.7945":"94.55","0.7940":"94.75","0.7935":"94.90"},"33.0":{"0.8010":"92.05","0.8005":"92.20","0.8000":"92.40","0.7995":"92.60","0.7990":"92.75","0.7985":"92.95","0.7980":"93.15","0.7975":"93.35","0.7970":"93.50","0.7965":"93.70","0.7960":"93.85","0.7955":"94.05","0.7950":"94.20","0.7945":"94.40","0.7940":"94.60","0.7935":"94.75","0.7930":"94.95"},"33.5":{"0.8005":"92.05","0.8000":"92.25","0.7995":"92.45","0.7990":"92.60","0.7985":"92.80","0.7980":"93.00","0.7975":"93.15","0.7970":"93.35","0.7965":"93.55","0.7960":"93.70","0.7955":"93.90","0.7950":"94.05","0.7945":"94.25","0.7940":"94.45","0.7935":"94.60","0.7930":"94.80","0.7925":"94.95"},"34.0":{"0.8000":"92.10","0.7995":"92.30","0.7990":"92.45","0.7985":"92.65","0.7980":"92.80","0.7975":"93.00","0.7970":"93.20","0.7965":"93.35","0.7960":"93.55","0.7955":"93.75","0.7950":"93.90","0.7945":"94.10","0.7940":"94.30","0.7935":"94.45","0.7930":"94.65","0.7925":"94.80","0.7920":"95.00"},"34.5":{"0.7995":"92.10","0.7990":"92.30","0.7985":"92.50","0.7980":"92.65","0.7975":"92.85","0.7970":"93.00","0.7965":"93.20","0.7960":"93.40","0.7955":"93.60","0.7950":"93.75","0.7945":"93.95","0.7940":"94.10","0.7935":"94.30","0.7930":"94.45","0.7925":"94.65","0.7920":"94.85","0.7915":"95.00"},"35.0":{"0.7990":"92.10","0.7985":"92.30","0.7980":"92.50","0.7975":"92.70","0.7970":"92.85","0.7965":"93.05","0.7960":"93.20","0.7955":"93.40","0.7950":"93.60","0.7945":"93.80","0.7940":"93.95","0.7935":"94.15","0.7930":"94.30","0.7925":"94.50","0.7920":"94.70","0.7915":"94.85","0.7910":"95.00"},"35.5":{"0.7990":"92.00","0.7985":"92.15","0.7980":"92.35","0.7975":"92.50","0.7970":"92.70","0.7965":"92.90","0.7960":"93.05","0.7955":"93.25","0.7950":"93.45","0.7945":"93.60","0.7940":"93.80","0.7935":"94.00","0.7930":"94.15","0.7925":"94.35","0.7920":"94.50","0.7915":"94.70","0.7910":"94.90"},"36.0":{"0.7985":"92.00","0.7980":"92.15","0.7975":"92.35","0.7970":"92.55","0.7965":"92.75","0.7960":"92.90","0.7955":"93.10","0.7950":"93.30","0.7945":"93.45","0.7940":"93.65","0.7935":"93.80","0.7930":"94.00","0.7925":"94.20","0.7920":"94.35","0.7915":"94.55","0.7910":"94.70","0.7905":"94.90"},"36.5":{"0.7980":"92.00","0.7975":"92.20","0.7970":"92.40","0.7965":"92.55","0.7960":"92.75","0.7955":"92.95","0.7950":"93.10","0.7945":"93.30","0.7940":"93.50","0.7935":"93.65","0.7930":"93.85","0.7925":"94.05","0.7920":"94.20","0.7915":"94.40","0.7910":"94.55","0.7905":"94.75","0.7900":"94.90"},"37.0":{"0.7975":"92.05","0.7970":"92.20","0.7965":"92.40","0.7960":"92.60","0.7955":"92.75","0.7950":"92.95","0.7945":"93.15","0.7940":"93.30","0.7935":"93.50","0.7930":"93.70","0.7925":"93.85","0.7920":"94.05","0.7915":"94.25","0.7910":"94.40","0.7905":"94.60","0.7900":"94.75","0.7895":"94.95"},"37.5":{"0.7970":"92.05","0.7965":"92.25","0.7960":"92.40","0.7955":"92.60","0.7950":"92.80","0.7945":"92.95","0.7940":"93.15","0.7935":"93.35","0.7930":"93.50","0.7925":"93.70","0.7920":"93.90","0.7915":"94.05","0.7910":"94.25","0.7905":"94.45","0.7900":"94.60","0.7895":"94.80","0.7890":"94.95"},"38.0":{"0.7965":"92.05","0.7960":"92.25","0.7955":"92.45","0.7950":"92.60","0.7945":"92.80","0.7940":"93.00","0.7935":"93.20","0.7930":"93.35","0.7925":"93.55","0.7920":"93.70","0.7915":"93.90","0.7910":"94.10","0.7905":"94.30","0.7900":"94.45","0.7895":"94.65","0.7890":"94.80","0.7885":"95.00"},"38.5":{"0.7960":"92.10","0.7955":"92.30","0.7950":"92.45","0.7945":"92.65","0.7940":"92.85","0.7935":"93.00","0.7930":"93.20","0.7925":"93.40","0.7920":"93.55","0.7915":"93.75","0.7910":"93.90","0.7905":"94.10","0.7900":"94.30","0.7895":"94.45","0.7890":"94.65","0.7885":"94.85","0.7880":"95.00"},"39.0":{"0.7955":"92.10","0.7950":"92.30","0.7945":"92.50","0.7940":"92.65","0.7935":"92.85","0.7930":"93.05","0.7925":"93.20","0.7920":"93.40","0.7915":"93.60","0.7910":"93.75","0.7905":"93.95","0.7900":"94.10","0.7895":"94.30","0.7890":"94.50","0.7885":"94.70","0.7880":"94.85","0.7875":"95.00"},"39.5":{"0.7950":"92.15","0.7945":"92.30","0.7940":"92.50","0.7935":"92.70","0.7930":"92.85","0.7925":"93.05","0.7920":"93.25","0.7915":"93.40","0.7910":"93.60","0.7905":"93.80","0.7900":"93.95","0.7895":"94.15","0.7890":"94.35","0.7885":"94.50","0.7880":"94.70","0.7875":"94.90"},"40.0":{"0.7945":"92.15","0.7940":"92.35","0.7935":"92.50","0.7930":"92.70","0.7925":"92.90","0.7920":"93.05","0.7915":"93.25","0.7910":"93.45","0.7905":"93.60","0.7900":"93.80","0.7895":"94.00","0.7890":"94.15","0.7885":"94.35","0.7880":"94.55","0.7875":"94.70","0.7870":"94.90"}};
+const TEOR_ETANOL = {min:92.70, max:95.00};
+const FORNECEDORES = {"PETROWORLD COMBUSTIVEIS SA":"08.994.957/0001-06","RM Petróleo AS":"44.141.270/0010-8","Aster Petróleo Ltda":"02.377.759/0016-08","Biopetróleo do Brasil Dist. de Combustíveis Ltda":"13.485.658/0008-59","BIOPETRÓLEO DO BRASIL DISTR. DE COMB. LTDA":"13.485.658/0001-82","Rede Sol Fuel Distribuidora S.A":"29.134.440/0014-3","Fera Lubrificantes Ltda":"69.209.575/0003-87","Gasoil Distribuidora de Petróleo LTDA":"08.569.652/0002-34","All Distribuidora de Combustível LTDA":"30.474.838/0002-69","Petroriente Distribuidora de Combustíveis S.A":"37.020.090/0003-54","Everest Distribuidora de Combustíveis Ltda":"10.383.235/0003-25","Arka Distribuidora de Combustível EIRELI":"43.347.575/0002-79","Petroquality Dist. de Combustíveis Ltda":"07.243.624/0002-60","Duvale Distribuidora de Petróleo e Álcool Ltda":"58.823.121/0001-13","AGILE Logística e Distribuidora de Combustível":"10.911.906/0002-00"};
+const TRANSPORTADORES = {"AUTO POSTO PORTAL DOS PASSAROS LTDA":"62.150.826/0001-94","AUTO POSTO A3 LTDA":"19.414.914/0001-27","AUTO POSTO ALIANÇA DE PORTO FELIZ LTDA":"23.487.495/0001-20","AUTO POSTO BENEDETTI DE PRESIDENTE PRUDENTE LTDA":"34.735.895/0001-24","AUTO POSTO BOA VISTA DE SOROCABA LTDA":"10.961.566/0001-33","AUTO POSTO DE ABASTECIMENTO E SERVIÇOS VITÓRIA LTDA":"00.762.675/0001-78","AUTO POSTO JARDIM ITÁLIA LTDA":"04.079.097/0001-20","AUTO POSTO REGISTRO II LTDA":"08.569.827/0001-22","AUTO POSTO BENEDETTI DE MARÍLIA LTDA":"56.135.731/0001-07","AUTO POSTO BENEDETTI DE BIRIGUI LTDA":"50.610.749/0001-29","AUTO POSTO BENEDETTI DE BOTUCATU LTDA":"32.548.118/0001-45","AUTO POSTO RODOSALTO LTDA":"64.956.352/0001-06","AUTO POSTO SANTA CRUZ DE TATUI LTDA":"03.557.364/0001-65","AUTO POSTO TRIÂNGULO DE PRESIDENTE PRUDENTE LTDA":"10.376.359/0002-00","AUTO POSTO WANEL VILLE LTDA":"04.771.286/0001-60","DALLAS CENTRO DE ABASTECIMENTO DE COMBUSTIVEIS LTDA":"09.183.706/0001-00","BENEDETTI TRANSPORTE DE PRODUTOS PERIGOSOS - EIRELI":"17.399.537/0001-79","FELIX FAGUNDES POSTO AUTOMOTIVO LTDA":"14.929.417/0001-48","AUTO POSTO BENEDETTI DE ARAÇATUBA LTDA":"42.296.642/0001-20","MAXXI GNV AUTO POSTO LTDA":"04.802.366/0001-35","POSTO DE ABAS. VIT.DE ITAPETININGA LTDA":"13.560.758/0001-26","POSTO DE ABAST E TRANSP COMB VITÓRIA DE SOROCABA":"65.788.713/0001-07","POSTO DE ABASTECIMENTO E SERVIÇOS VITÓRIA LTDA":"00.762.675/0001-78","POSTO DE ABASTECIMENTO E TRANSPORTE DE COMBUSTÍVEIS VITÓRIA SOROCABA LTDA":"65.788.713/0001-07","POSTO DE ABASTECIMENTO HC LTDA":"13.398.675/0001-82","POSTO DE ABASTECIMENTO ITUANO":"13.081.000/0001-50","POSTO ESTACAO COMERCIO DE DERIVADOS DE PETROLEO EIRELI":"29.667.355/0001-10","AUTO POSTO BENEDETTI DE ITAPEVA LTDA":"46.625.377/0001-37","POSTO DE SERVIÇO VENEZA LTDA":"05.317.515/0001-33","POSTO DE SERVIÇO VOTORANTINENSE LTDA":"03.280.329/0001-41","POSTO DE SERVIÇOS RAFAELA LTDA":"03.672.331/0001-66","POSTO DE SERVIÇOS RIO BRANCO ITAPETININGA LTDA":"08.982.262/0001-00","POSTO DE SERVIÇOS SÃO JOSÉ EM ITAPETININGA LTDA":"07.455.096/0001-21","POSTO GIGANTE DE OURINHOS LTDA":"11.682.760/0001-42","SÃO MIGUEL AUTO POSTO MARÍLIA LTDA":"10.414.992/0001-57","AUTO POSTO BENEDETTI DE SÃO JOSÉ DO RIO PRETO":"05.242.195/0001-08","AUTO POSTO KARZ":"15.293.342/0001-14","AUTO POSTO BENEDETTI ARARAQUARA LTDA":"58.650.498/0001-18"};
+
+/* ======================================================================
+   APP DO POSTO — Rede Benedetti (checklist + análise de combustível + drenagem + normas)
+   Os dados ficam no Supabase (login de cada pessoa). Este arquivo é juntado
+   ao checklist original pelo montar_app.py. Só a chave PÚBLICA vai aqui:
+   quem protege os dados são o login e as regras do banco (RLS).
+   ====================================================================== */
+const VERSAO = '2.0';
+const SB_URL = 'https://bzdtqihumnqiwyecgout.supabase.co';
+const SB_KEY = 'sb_publishable_u1FEUVgocT7I6i8etY9ukw_7FXbY1J8';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const NO_APK = /AppConformidadeBenedetti/.test(navigator.userAgent);
+const PAPEIS = {dono:'Dono', supervisor:'Supervisor', gerente:'Gerente', operador:'Operador'};
+
+let SESSAO = null, PERFIL = null, POSTOS = [], ALERTAS_ABERTOS = 0;
+function podeGerir(){ return PERFIL && ['dono','supervisor','gerente'].includes(PERFIL.papel); }
+function num(v){ if(v===null||v===undefined) return NaN; return parseFloat(String(v).replace(/\s/g,'').replace(',','.')); }
+function fmtNum(v,c){ return (v===null||v===undefined||isNaN(v))?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:c||0,maximumFractionDigits:c||0}); }
+function novoId(){ try{ return crypto.randomUUID(); }catch(e){ return uid()+uid(); } }
+
+/* ---------- aviso de espera (tela escura com texto) ---------- */
+function aviso(txt){ let d=document.getElementById('aviso'); if(!d){ d=document.createElement('div'); d.id='aviso'; d.className='aviso'; document.body.appendChild(d); } d.innerHTML=`<div class="aviso-box"><div class="spin"></div><div>${esc(txt)}</div></div>`; }
+function fecharAviso(){ const d=document.getElementById('aviso'); if(d) d.remove(); }
+function telaCarregando(txt){ app.innerHTML=`<div class="hero" style="padding-bottom:34px;"><div class="hero-inner"><div class="hero-top"><div class="hero-drop">${ICON.drop}</div></div><div class="hero-title">Rede Benedetti</div><div class="hero-sub">${esc(txt||'Carregando...')}</div></div></div>`; }
+
+/* ---------- LOGIN ---------- */
+async function iniciar(){
+  telaCarregando('Abrindo...');
+  try{
+    const {data:{session}} = await sb.auth.getSession();
+    if(!session){ renderLogin(); return; }
+    SESSAO = session; await carregarPerfil();
+  }catch(e){ renderErroRede(e); }
+}
+function renderErroRede(e){
+  app.innerHTML=`${heroSimples('Sem conexão')}<div class="wrap"><div class="card g22 center" style="margin-top:-14px;"><h3>Não consegui falar com o sistema</h3><p class="muted">Confira a internet do celular e tente de novo.</p><p class="mono muted" style="font-size:11px">${esc(e&&e.message||e||'')}</p><button class="btn btn-accent" onclick="iniciar()">Tentar de novo</button></div></div>`;
+}
+function heroSimples(sub){ return `<div class="hero" style="padding-bottom:34px;"><div class="hero-inner"><div class="hero-top"><div class="hero-drop">${ICON.drop}</div></div><div class="hero-title">Conformidade do Posto</div><div class="hero-sub">Rede Benedetti${sub?' · '+esc(sub):''}</div></div></div>`; }
+let modoCadastro = false;
+function renderLogin(msg){
+  app.innerHTML = `${heroSimples('')}
+    <div class="wrap" id="tela-login"><div class="card g22" style="margin-top:-14px;">
+      <h3>${modoCadastro?'Primeiro acesso':'Entrar'}</h3>
+      <p class="muted">${modoCadastro?'Crie sua conta. Depois o gerente libera o seu posto.':'Use o e-mail e a senha da sua conta.'}</p>
+      ${msg?`<div class="msg-box">${msg}</div>`:''}
+      ${modoCadastro?'<label>Seu nome</label><input type="text" id="lg-nome" autocomplete="name">':''}
+      <label>E-mail</label><input type="email" id="lg-email" autocomplete="username" inputmode="email">
+      <label>Senha${modoCadastro?' (mínimo 6 letras ou números)':''}</label><input type="password" id="lg-senha" autocomplete="${modoCadastro?'new-password':'current-password'}">
+      <button class="btn btn-accent" id="lg-btn" onclick="${modoCadastro?'criarConta()':'entrar()'}">${modoCadastro?'Criar conta':'Entrar'}</button>
+      <button class="btn-secondary" onclick="modoCadastro=!modoCadastro; renderLogin()">${modoCadastro?'Já tenho conta':'Primeiro acesso? Criar conta'}</button>
+    </div></div>`;
 }
 async function entrar(){
-  const {error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});
-  if(error){$('#lm').innerHTML=`<div class="msg err">E-mail ou senha não conferem.</div>`;return;}
-  iniciar();
+  const b=document.getElementById('lg-btn'); if(b.disabled) return; b.disabled=true; b.textContent='Entrando...';
+  const {data,error} = await sb.auth.signInWithPassword({email:document.getElementById('lg-email').value.trim(), password:document.getElementById('lg-senha').value});
+  if(error){ const m=/confirm/i.test(error.message)?'Sua conta ainda não foi liberada. Avise o gerente.':(/invalid/i.test(error.message)?'E-mail ou senha não conferem.':error.message); renderLogin(esc(m)); return; }
+  SESSAO = data.session; await carregarPerfil();
 }
 async function criarConta(){
-  const {error}=await sb.auth.signUp({email:$('#em').value.trim(),password:$('#pw').value,options:{data:{nome:$('#nm').value.trim()}}});
-  $('#lm').innerHTML=error?`<div class="msg err">${esc(error.message)}</div>`:`<div class="msg ok">Conta criada. Avise o dono ou o supervisor para liberar o seu acesso e depois entre.</div>`;
+  const b=document.getElementById('lg-btn'); if(b.disabled) return;
+  const nome=document.getElementById('lg-nome').value.trim(), email=document.getElementById('lg-email').value.trim(), senha=document.getElementById('lg-senha').value;
+  if(!nome||!email||senha.length<6){ alert('Preencha nome, e-mail e uma senha com pelo menos 6 caracteres.'); return; }
+  b.disabled=true; b.textContent='Criando...';
+  const {error} = await sb.auth.signUp({email, password:senha, options:{data:{nome}}});
+  modoCadastro=false;
+  if(error && !/already|registered/i.test(error.message)){ renderLogin(esc('Não deu para criar: '+error.message)); return; }
+  renderLogin('Conta criada. <b>Avise o gerente</b> para liberar o seu acesso; depois é só entrar.');
 }
-async function sair(){await sb.auth.signOut();S.perfil=null;telaLogin();}
+async function sair(){ if(!confirm('Sair da conta neste aparelho?')) return; await sb.auth.signOut(); SESSAO=null; PERFIL=null; config=null; localStorage.removeItem('cl_posto'); renderLogin(); }
+async function carregarPerfil(){
+  telaCarregando('Carregando seu acesso...');
+  const {data:p,error} = await sb.from('perfis').select('user_id,nome,papel').eq('user_id',SESSAO.user.id).maybeSingle();
+  if(error){ renderErroRede(error); return; }
+  if(!p){ renderSemAcesso(); return; }
+  PERFIL = p;
+  const r = await sb.from('postos').select('id,nome,cidade').eq('ativo',true).order('nome');
+  POSTOS = r.data||[];
+  if(!POSTOS.length){ renderSemAcesso(); return; }
+  const salvo = localStorage.getItem('cl_posto');
+  const p1 = POSTOS.find(x=>x.id===salvo) || (POSTOS.length===1?POSTOS[0]:null);
+  if(!p1){ renderEscolherPosto(); return; }
+  await abrirPosto(p1.id);
+}
+function renderSemAcesso(){
+  app.innerHTML=`${heroSimples('')}<div class="wrap"><div class="card g22 center" style="margin-top:-14px;"><h3>Acesso ainda não liberado</h3><p class="muted">Sua conta (${esc(SESSAO.user.email)}) existe, mas ainda não tem posto liberado. Avise o gerente ou o dono.</p><button class="btn btn-accent" onclick="carregarPerfil()">Já liberaram, tentar de novo</button><button class="btn-secondary" onclick="sair()">Sair</button></div></div>`;
+}
+function renderEscolherPosto(){
+  app.innerHTML=`${heroSimples('Escolha o posto')}<div class="wrap">${POSTOS.map(p=>`<button class="card list-btn" onclick="abrirPosto('${p.id}')"><strong>${esc(p.nome)}</strong><span class="muted">${esc(p.cidade||'')}</span></button>`).join('')}</div>`;
+}
+async function abrirPosto(id){
+  const p = POSTOS.find(x=>x.id===id); if(!p) return;
+  localStorage.setItem('cl_posto', id);
+  config = {posto_id:p.id, postoNome:p.nome, cidade:p.cidade};
+  telaCarregando('Carregando o posto...');
+  try{ await carregarDadosPosto(); }catch(e){ renderErroRede(e); return; }
+  renderHome();
+}
+function porNumero(a,b){ const x=parseInt(a.numero,10), y=parseInt(b.numero,10); if(!isNaN(x)&&!isNaN(y)&&x!==y) return x-y; return String(a.numero||'').localeCompare(String(b.numero||'')); }
+async function carregarDadosPosto(){
+  const pid = config.posto_id;
+  const [b,bi,d,al] = await Promise.all([
+    sb.from('bombas').select('id,identificacao,criado_em').eq('posto_id',pid).order('criado_em'),
+    sb.from('bicos').select('id,bomba_id,numero,numero_inmetro,numero_serie,combustivel').eq('posto_id',pid),
+    sb.from('documentos').select('id,tipo,descricao,vencimento').eq('posto_id',pid).order('vencimento'),
+    sb.from('alertas').select('id',{count:'exact',head:true}).eq('posto_id',pid).neq('status','resolvido'),
+  ]);
+  if(b.error) throw b.error;
+  bombasList = (b.data||[]).map(x=>({id:x.id, identificacao:x.identificacao, bicos:(bi.data||[]).filter(k=>k.bomba_id===x.id).sort(porNumero)}));
+  documentosList = (d.data||[]).map(x=>({id:x.id, tipo:x.tipo, descricao:x.descricao, data_vencimento:x.vencimento}));
+  ALERTAS_ABERTOS = al.count||0;
+  await carregarHistorico();
+}
+async function carregarHistorico(){
+  const h = await sb.from('checklists').select('id,tipo,data,turno,responsavel,conforme,protocolo,criado_em').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(100);
+  historico = (h.data||[]).map(x=>({id:x.id, data:x.data, hora:new Date(x.criado_em).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}), tipo:x.tipo==='seguranca'?'segurança':x.tipo, responsavel:x.responsavel, turno:x.turno, conforme:x.conforme, protocolo:x.protocolo}));
+}
+async function atualizarTudo(){ aviso('Atualizando...'); try{ await carregarDadosPosto(); }catch(e){ fecharAviso(); alert('Sem conexão: '+(e.message||e)); return; } fecharAviso(); renderHome(); }
 
-async function carregarBase(){
-  app.innerHTML=`<div class="wrap"><div class="card">Carregando…</div></div>`;
-  const {data:perf}=await sb.from('perfis').select('*').eq('user_id',S.user.id).maybeSingle();
-  if(!perf){app.innerHTML=`<div class="wrap" style="max-width:480px;padding-top:12vh"><div class="card"><h3>Acesso ainda não liberado</h3><div class="muted">Sua conta existe, mas o dono ou o supervisor precisa liberar o seu acesso. Depois é só entrar de novo.</div><br><button onclick="sair()">Sair</button></div></div>`;return;}
-  S.perfil=perf;
-  const [p,i]=await Promise.all([sb.from('postos').select('*').eq('ativo',true).order('nome'),sb.from('itens_norma').select('*').eq('ativo',true).order('id')]);
-  S.postos=p.data||[];S.itens=i.data||[];
-  S.postoId=S.postoId&&S.postos.find(x=>x.id===S.postoId)?S.postoId:(S.postos[0]&&S.postos[0].id);
-  S.aba=perf.papel==='operador'?'checklist':'painel';
-  await carregarDados(); desenhar();
+/* ---------- CONFIGURAÇÕES ---------- */
+function renderConfig(){
+  app.innerHTML=`${topbar('Configurações')}<div class="wrap wrap-nav">
+    <div class="card g22"><h3>Você</h3><p style="margin:0"><b>${esc(PERFIL.nome||'')}</b><br><span class="muted">${esc(SESSAO.user.email)} · ${esc(PAPEIS[PERFIL.papel]||PERFIL.papel)}</span></p></div>
+    <div class="card"><h3>Posto</h3><p style="margin:0 0 6px"><b>${esc(config.postoNome)}</b>${config.cidade?' · '+esc(config.cidade):''}</p>${POSTOS.length>1?'<button class="btn-secondary" onclick="renderEscolherPosto()">Trocar de posto</button>':''}</div>
+    ${PERFIL.papel!=='operador'?`<div class="card"><h3>Painel do dono</h3><p class="muted">Situação dos postos, alertas e fotos.</p><button class="btn btn-primary" onclick="abrirPainel()">Abrir o painel</button></div>`:''}
+    <div class="card"><button class="btn-secondary" onclick="atualizarTudo()">Atualizar dados</button><button class="btn-secondary" style="color:var(--danger);border-color:var(--danger-bg);" onclick="sair()">Sair da conta</button></div>
+    <p class="muted center" style="font-size:12px">App do Posto · versão ${VERSAO}</p>
+  </div>${bottomNav('')}`;
 }
-async function carregarDados(){
-  const ids=S.postos.map(p=>p.id);
-  const [u,d,a,f,rc,dr,fn]=await Promise.all([
-    sb.from('ultima_conferencia').select('*').in('posto_id',ids),
-    sb.from('documentos').select('*').in('posto_id',ids).order('vencimento'),
-    sb.from('alertas').select('*').in('posto_id',ids).order('criado_em',{ascending:false}).limit(300),
-    sb.from('fotos').select('*').in('posto_id',ids).order('criado_em',{ascending:false}).limit(60),
-    sb.from('recebimentos').select('*').in('posto_id',ids).order('data',{ascending:false}).order('criado_em',{ascending:false}).limit(300),
-    sb.from('drenagens').select('*').in('posto_id',ids).order('data',{ascending:false}).order('criado_em',{ascending:false}).limit(200),
-    sb.from('fotos').select('*').in('posto_id',ids).in('tipo',['nota','boletim','drenagem']).limit(600)]);
-  S.ult={};(u.data||[]).forEach(r=>S.ult[r.posto_id+'|'+r.item_id]=r);
-  S.docs=d.data||[];S.alertas=a.data||[];S.fotos=(f.data||[]).filter(x=>x.tipo==='geral');S.rec=rc.data||[];S.dren=dr.data||[];
-  S.fnotas={};(fn.data||[]).forEach(x=>{(S.fnotas[x.ref_id]=S.fnotas[x.ref_id]||[]).push(x)});
+function abrirPainel(){ location.href='painel.html'; }
+
+/* ---------- FOTOS: enviar e mostrar ---------- */
+function dataUrlParaBlob(u){ const i=u.indexOf(','); const tipo=(u.slice(0,i).match(/:(.*?);/)||[,'image/jpeg'])[1]; const bin=atob(u.slice(i+1)); const a=new Uint8Array(bin.length); for(let k=0;k<bin.length;k++) a[k]=bin.charCodeAt(k); return new Blob([a],{type:tipo}); }
+async function subirFoto(dataUrl){
+  const caminho = `${config.posto_id}/${novoId()}.jpg`;
+  const {error} = await sb.storage.from('fotos').upload(caminho, dataUrlParaBlob(dataUrl), {contentType:'image/jpeg', upsert:false});
+  if(error) throw new Error('foto não subiu: '+error.message);
+  return caminho;
+}
+const LEGENDA_FOTO = {fotoBloco:'Bloco do bico', fotoDataUrl:'Problema', foto_densimetro:'Densímetro', foto_mangueira:'Mangueira', foto_canaleta:'Canaleta / contenção', fotoObs:'Problema da bomba'};
+async function subirFotosDoObjeto(obj, progresso){
+  const lista=[];
+  (function achar(o, ctx){ if(!o||typeof o!=='object') return; for(const k of Object.keys(o)){ const v=o[k];
+      if(typeof v==='string' && v.startsWith('data:image')) lista.push({o,k,ctx});
+      else if(v&&typeof v==='object') achar(v, o.identificacao?o.identificacao:(o.bico?'Bico '+(o.bico.numero||''):ctx)); } })(obj,'');
+  const caminhos=[]; let feitos=0;
+  async function um(it){ const c=await subirFoto(it.o[it.k]); it.o[it.k]='sb:'+c; caminhos.push({caminho:c, legenda:(LEGENDA_FOTO[it.k]||it.k)+(it.ctx?' — '+it.ctx:'')}); feitos++; progresso&&progresso(feitos,lista.length); }
+  const fila=lista.slice(); const trab=[];
+  for(let i=0;i<3;i++) trab.push((async()=>{ while(fila.length){ await um(fila.shift()); } })());
+  await Promise.all(trab);
+  return caminhos;
+}
+async function resolverFotos(obj){
+  const refs=[];
+  (function achar(o){ if(!o||typeof o!=='object') return; for(const k of Object.keys(o)){ const v=o[k]; if(typeof v==='string'&&v.startsWith('sb:')) refs.push([o,k]); else if(v&&typeof v==='object') achar(v); } })(obj);
+  if(!refs.length) return;
+  const caminhos=[...new Set(refs.map(([o,k])=>o[k].slice(3)))];
+  const {data} = await sb.storage.from('fotos').createSignedUrls(caminhos, 3600);
+  const m={}; (data||[]).forEach(x=>{ if(x.signedUrl) m[x.path]=x.signedUrl; });
+  refs.forEach(([o,k])=>{ o[k]=m[o[k].slice(3)]||''; });
+}
+async function verFoto(caminho){ aviso('Abrindo a foto...'); const {data,error}=await sb.storage.from('fotos').createSignedUrl(caminho,600); fecharAviso(); if(error||!data){ alert('Não abriu a foto.'); return; } abrirLightbox(data.signedUrl); }
+
+/* ---------- CHECKLIST: enviar para o sistema ---------- */
+let ultimoEnvio = null; // {tipo, d, ok}
+function alertaDoChecklist(tipo, d){
+  const linhas=[]; let critico=false;
+  if(tipo==='bombas'){
+    d.bombas.forEach(b=>{
+      b.bicos.forEach(i=>{ const nao=BICO_ITENS.filter(([c])=>!i[c]); if(nao.length){ linhas.push(`${b.identificacao} · Bico ${i.bico.numero||'—'}: ${nao.map(x=>x[1]).join(', ')}${i.observacoes?' — '+i.observacoes:''}`); if(nao.some(x=>/vazamento|veda/i.test(x[1]))) critico=true; } });
+      const nb=BOMBA_ITENS.filter(([c])=>!b.bloco[c]); if(nb.length){ linhas.push(`${b.identificacao} · Inspeção: ${nb.map(x=>x[1]).join(', ')}${b.bloco.observacoes?' — '+b.bloco.observacoes:''}`); if(nb.some(x=>/elétrica|cheiro|canaleta/i.test(x[1]))) critico=true; }
+    });
+    return {grav:critico?'critico':'atencao', titulo:`Checklist de bombas com ${linhas.length} pendência(s)`, detalhe:linhas.join('\n')};
+  }
+  const SEG={extintores_validade_ok:'Extintores dentro da validade',extintores_acesso_ok:'Extintores acessíveis',sinalizacao_ok:'Sinalização de segurança',saida_emergencia_ok:'Saídas de emergência desobstruídas',kit_emergencia_ok:'Kit de emergência ambiental'};
+  Object.keys(SEG).forEach(k=>{ if(!d.check[k]) linhas.push(SEG[k]); });
+  return {grav:'atencao', titulo:'Checklist de segurança com pendência', detalhe:linhas.join(', ')+(d.check.observacoes?' — '+d.check.observacoes:'')};
+}
+async function enviarChecklist(tipo, d){
+  const copia = JSON.parse(JSON.stringify(d));
+  aviso('Enviando para o sistema...');
+  try{
+    const fotos = await subirFotosDoObjeto(copia, (i,n)=>aviso(`Enviando fotos ${i} de ${n}...`));
+    aviso('Gravando o checklist...');
+    const {data:row, error} = await sb.from('checklists').insert({posto_id:config.posto_id, tipo:tipo==='bombas'?'bombas':'seguranca', data:d.data, turno:d.turno, responsavel:d.responsavel, conforme:d.conforme, protocolo:d.protocolo, dados:copia, feito_por:SESSAO.user.id}).select('id').single();
+    if(error) throw error;
+    if(fotos.length){ const r=await sb.from('fotos').insert(fotos.map(f=>({posto_id:config.posto_id, caminho:f.caminho, legenda:(tipo==='bombas'?'Checklist bombas: ':'Checklist segurança: ')+f.legenda, tipo:'checklist', ref_id:row.id, feito_por:SESSAO.user.id}))); if(r.error) console.warn(r.error); }
+    if(!d.conforme){ const al=alertaDoChecklist(tipo,d); await sb.from('alertas').insert({posto_id:config.posto_id, origem:'checklist', gravidade:al.grav, titulo:al.titulo, detalhe:al.detalhe, status:'aberto'}); ALERTAS_ABERTOS++; }
+    fecharAviso();
+    carregarHistorico().catch(()=>{});
+    return true;
+  }catch(e){
+    fecharAviso();
+    alert('Não consegui enviar para o sistema ('+(e.message||e)+').\nO relatório continua na tela e o rascunho foi guardado. Toque em "Enviar de novo" quando tiver internet.');
+    return false;
+  }
+}
+async function reenviar(){
+  if(!ultimoEnvio) return;
+  const ok = await enviarChecklist(ultimoEnvio.tipo, ultimoEnvio.d);
+  ultimoEnvio.ok = ok;
+  if(ok){ if(ultimoEnvio.tipo==='bombas') limparRascunhoBombas(); else limparRascunhoSeg(); alert('Enviado para o sistema.'); }
+  const el=document.getElementById('reenviar'); if(el&&ok) el.remove();
+}
+function blocoEnvio(){
+  if(!ultimoEnvio) return '';
+  return ultimoEnvio.ok ? `<div class="msg-box ok no-print">✓ Gravado no sistema. O dono e o gerente já veem no painel.</div>` : `<div id="reenviar" class="no-print"><div class="msg-box">⚠ Ainda <b>não</b> foi para o sistema.</div><button class="btn btn-accent" onclick="reenviar()">Enviar de novo para o sistema</button></div>`;
+}
+function imprimirPDF(){ if(window.Android && Android.imprimir) Android.imprimir(); else window.print(); }
+async function abrirChecklist(id){
+  aviso('Abrindo o relatório...');
+  const {data:row,error} = await sb.from('checklists').select('*').eq('id',id).single();
+  if(error){ fecharAviso(); alert('Não abriu: '+error.message); return; }
+  const d = Object.assign({}, row.dados, {data:row.data, turno:row.turno, responsavel:row.responsavel, conforme:row.conforme, protocolo:row.protocolo});
+  try{ await resolverFotos(d); }catch(e){}
+  fecharAviso(); ultimoEnvio=null;
+  if(row.tipo==='bombas') renderRelatorioBombas(d); else renderRelatorioSeguranca(d);
 }
 
-/* ---------- situação de cada posto ---------- */
-function situacao(pid){
-  let nao=0,atras=0,pend=0,ok=0;
-  for(const it of S.itens){
-    const u=S.ult[pid+'|'+it.id], lim=FREQ[it.frequencia];
-    if(!u){pend++;continue;}
-    if(u.resultado==='nao'){nao++;continue;}
-    if(lim&&(Date.now()-new Date(u.criado_em))/864e5>lim){atras++;continue;}
-    ok++;
-  }
-  const docs=S.docs.filter(d=>d.posto_id===pid);
-  const venc=docs.filter(d=>dias(d.vencimento)!==null&&dias(d.vencimento)<0).length;
-  const perto=docs.filter(d=>{const x=dias(d.vencimento);return x!==null&&x>=0&&x<=60}).length;
-  const al=S.alertas.filter(a=>a.posto_id===pid&&a.status!=='resolvido');
-  const crit=al.filter(a=>a.gravidade==='critico').length;
-  let nivel='ok';
-  if(atras||perto||al.length||pend>S.itens.length*0.5)nivel='warn';
-  if(nao||venc||crit)nivel='bad';
-  return {nivel,nao,atras,pend,ok,venc,perto,al:al.length,crit,total:S.itens.length};
+/* ---------- ANÁLISE DE COMBUSTÍVEL (o antigo "Benedetti combustível") ---------- */
+let anFotos = {}, anTog = {}, anRes = null;
+const COMBUSTIVEIS = ['Gasolina','Etanol','Diesel S10','Diesel S500'];
+function tabelaDoComb(c){ c=(c||'').toLowerCase(); if(c.startsWith('gasolina')) return 'gasolina'; if(c.startsWith('etanol')) return 'etanol'; if(c.startsWith('diesel')) return 'diesel'; return ''; }
+function fotoCampo(prefixo, chave, label){
+  return `<div class="foto-row"><label class="foto-btn" id="fb-${prefixo}-${chave}" for="fi-${prefixo}-${chave}">📷 ${label}</label><input type="file" accept="image/*" capture="environment" id="fi-${prefixo}-${chave}" style="display:none" onchange="pegarFoto('${prefixo}','${chave}',this)"><div class="foto-preview" id="fp-${prefixo}-${chave}"></div></div>`;
 }
-const NIV={ok:['p-ok','Em dia','var(--ok)'],warn:['p-warn','Atenção','var(--warn)'],bad:['p-bad','Irregular','var(--bad)']};
+function pegarFoto(prefixo, chave, inp){ const f=inp.files[0]; if(!f) return; comprimirFoto(f,(dataUrl)=>{ (prefixo==='an'?anFotos:drFotos)[chave]=dataUrl; document.getElementById(`fp-${prefixo}-${chave}`).innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById(`fb-${prefixo}-${chave}`); b.classList.add('has'); if(!b.textContent.includes('✓')) b.textContent+=' ✓'; }); }
+function togSimNao(grupo, campo, label, sub, val, ruimSeSim){
+  const sim=`<button class="${ruimSeSim?'bad':'ok'} ${val?'active':''}" onclick="setTog('${grupo}','${campo}',true,this)">Sim</button>`;
+  const nao=`<button class="${ruimSeSim?'ok':'bad'} ${!val?'active':''}" onclick="setTog('${grupo}','${campo}',false,this)">Não</button>`;
+  return `<div class="toggle-row"><div class="lt">${label}${sub?`<small>${sub}</small>`:''}</div><div class="seg">${sim}${nao}</div></div>`;
+}
+function setTog(grupo, campo, val, el){ (grupo==='an'?anTog:drTog)[campo]=val; el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active')); el.classList.add('active'); if(grupo==='an') anRes=null; }
+function renderAnalise(){
+  anFotos={}; anTog={aspecto:true, boletim:true}; anRes=null;
+  app.innerHTML = `${topbar('Análise de combustível')}<div class="wrap wrap-nav">
+    <div class="card"><h3>Recebimento</h3>
+      <label>Data</label><input type="date" id="an-data" value="${hojeISO()}">
+      <label>Nota fiscal</label><input type="text" id="an-nf" inputmode="numeric" placeholder="Nº da nota fiscal">
+      <label>Amostra</label><input type="text" id="an-amostra" placeholder="Identificação da amostra">
+      <label>Distribuidor</label><input type="text" id="an-dist" list="dl-dist" placeholder="Digite ou escolha" onchange="anCnpj('dist')"><datalist id="dl-dist">${Object.keys(FORNECEDORES).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      <label>CNPJ do distribuidor</label><input type="text" id="an-dist-cnpj" inputmode="numeric">
+      <label>Litragem (L)</label><input type="text" id="an-litros" inputmode="decimal" placeholder="Ex: 5000">
+      <label>Transportador</label><input type="text" id="an-transp" list="dl-transp" placeholder="Digite ou escolha" onchange="anCnpj('transp')"><datalist id="dl-transp">${Object.keys(TRANSPORTADORES).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+      <label>CNPJ do transportador</label><input type="text" id="an-transp-cnpj" inputmode="numeric">
+      <label>Motorista</label><input type="text" id="an-mot" list="dl-mot"><datalist id="dl-mot"></datalist>
+      <label>Placa do caminhão</label><input type="text" id="an-placa" style="text-transform:uppercase" placeholder="ABC1D23">
+      <label>Tanque</label><input type="text" id="an-tanque" placeholder="Ex: 1, 2, 10">
+      <label>Responsável</label><input type="text" id="an-resp" value="${esc(PERFIL.nome||'')}">
+    </div>
+    <div class="card"><h3>Análise da amostra</h3>
+      <label>Combustível</label><select id="an-comb" onchange="anCampos()"><option value="">-- selecione --</option>${COMBUSTIVEIS.map(c=>`<option>${c}</option>`).join('')}</select>
+      <div id="an-f-perc" style="display:none"><label>% de etanol na gasolina</label><input type="text" id="an-perc" inputmode="decimal" placeholder="Ex: 30"></div>
+      <div id="an-f-ph" style="display:none"><label>pH (etanol)</label><input type="text" id="an-ph" inputmode="decimal" placeholder="Ex: 7,0"></div>
+      <label>Temperatura da amostra (°C)</label><input type="text" id="an-temp" inputmode="decimal" placeholder="Ex: 25,5" oninput="anRes=null">
+      <label>Densidade lida (g/cm³)</label><input type="text" id="an-dens" inputmode="decimal" placeholder="Ex: 0,8095" oninput="anRes=null">
+      ${togSimNao('an','aspecto','Aspecto límpido e sem impurezas','Sem água e sem nada em suspensão',true,false)}
+      ${togSimNao('an','boletim','Veio o boletim de conformidade','Guardar junto com a nota',true,false)}
+      <button class="btn btn-primary" onclick="anAnalisar(true)">Analisar</button>
+      <div id="an-res"></div>
+    </div>
+    <div class="card"><h3>Fotos</h3>
+      ${fotoCampo('an','nota','Foto da nota fiscal (obrigatória)')}
+      ${fotoCampo('an','boletim','Foto do boletim')}
+      ${fotoCampo('an','amostra','Foto da amostra / proveta')}
+      <label>Observação</label><textarea id="an-obs" placeholder="Se tiver algo a registrar"></textarea>
+    </div>
+    <button class="btn btn-accent" onclick="anSalvar()">Salvar análise</button>
+    <h2 class="section-title">Notas guardadas · 3 últimas de cada combustível</h2>
+    <div id="an-notas"><div class="empty">Carregando...</div></div>
+  </div>${bottomNav('analise')}`;
+  anCarregarNotas();
+}
+function anCnpj(q){ const v=document.getElementById('an-'+q).value; const t=q==='dist'?FORNECEDORES:TRANSPORTADORES; const c=document.getElementById('an-'+q+'-cnpj'); if(t[v]) c.value=t[v]; }
+function anCampos(){ const t=tabelaDoComb(document.getElementById('an-comb').value); document.getElementById('an-f-perc').style.display=t==='gasolina'?'':'none'; document.getElementById('an-f-ph').style.display=t==='etanol'?'':'none'; anRes=null; document.getElementById('an-res').innerHTML=''; }
+function anAnalisar(mostrar){
+  const comb=document.getElementById('an-comb').value, tab=tabelaDoComb(comb);
+  const temp=num(document.getElementById('an-temp').value), dens=num(document.getElementById('an-dens').value);
+  if(!comb||isNaN(temp)||isNaN(dens)){ if(mostrar) alert('Preencha combustível, temperatura e densidade.'); return null; }
+  const tR=Math.round(temp*2)/2; const ref=(DENS_REF[tab]||{})[tR];
+  const r={comb, temp, tempRef:tR, dens, min:ref?ref.min:null, max:ref?ref.max:null, teor:null, teorOk:null, densOk:null};
+  if(ref) r.densOk = dens>=ref.min && dens<=ref.max;
+  if(tab==='etanol'){ const dR=(Math.round(dens*2000)/2000).toFixed(4); const v=(TABELA_ETANOL[tR.toFixed(1)]||{})[dR]; if(v){ r.teor=parseFloat(v); r.teorOk = r.teor>=TEOR_ETANOL.min && r.teor<=TEOR_ETANOL.max; } }
+  r.aspectoOk = !!anTog.aspecto;
+  if(r.densOk===null) r.resultado='pendente';
+  else r.resultado = (r.densOk && r.aspectoOk && (tab!=='etanol' || r.teorOk!==false)) ? 'conforme' : 'nao_conforme';
+  anRes = r;
+  if(mostrar){
+    const cor = r.resultado==='conforme'?'ok':(r.resultado==='pendente'?'warn':'bad');
+    const txt = r.resultado==='conforme'?'✔ DENTRO DA FAIXA':(r.resultado==='pendente'?'SEM REFERÊNCIA PARA ESSA TEMPERATURA':'✖ FORA DA FAIXA');
+    document.getElementById('an-res').innerHTML = `<div class="res-box ${cor}"><div class="res-tit">${txt}</div>
+      <div class="res-lin">Temperatura considerada: <b>${fmtNum(r.tempRef,1)} °C</b></div>
+      <div class="res-lin">Faixa de densidade: <b>${r.min!==null?fmtNum(r.min,4)+' a '+fmtNum(r.max,4):'—'}</b> · lida <b>${fmtNum(r.dens,4)}</b></div>
+      ${tab==='etanol'?`<div class="res-lin">Teor alcoólico: <b>${r.teor!==null?fmtNum(r.teor,2)+' % m/m':'não achei na tabela'}</b> ${r.teorOk===false?'(fora de '+fmtNum(TEOR_ETANOL.min,2)+' a '+fmtNum(TEOR_ETANOL.max,2)+')':''}</div>`:''}
+      ${!r.aspectoOk?'<div class="res-lin"><b>Aspecto com impureza</b></div>':''}
+      <div class="res-nota">Tabelas do app antigo da Rede. Os limites oficiais da ANP ainda estão <b>a confirmar</b> (etanol: Res. ANP 907/2022; mistura de etanol na gasolina vigente).</div></div>`;
+  }
+  return r;
+}
+async function anSalvar(){
+  const g=id=>document.getElementById(id).value.trim();
+  const r=anRes||anAnalisar(false);
+  if(!g('an-nf')){ alert('Informe o número da nota fiscal.'); return; }
+  if(!r){ alert('Preencha combustível, temperatura e densidade e toque em Analisar.'); return; }
+  if(!anFotos.nota){ alert('Tire a foto da nota fiscal (obrigatória).'); return; }
+  if(!g('an-resp')){ alert('Informe o responsável.'); return; }
+  const tab=tabelaDoComb(r.comb);
+  const extras={amostra:g('an-amostra'), cnpj_distribuidor:g('an-dist-cnpj'), transportador:g('an-transp'), cnpj_transportador:g('an-transp-cnpj'), motorista:g('an-mot'), responsavel:g('an-resp'), perc_etanol:tab==='gasolina'?num(g('an-perc')):null, temperatura_considerada:r.tempRef, faixa_min:r.min, faixa_max:r.max, referencia:'tabelas do app antigo (a confirmar com a ANP)'};
+  const linha={posto_id:config.posto_id, data:g('an-data')||hojeISO(), combustivel:r.comb, tanque:g('an-tanque')||null, volume_l:isNaN(num(g('an-litros')))?null:num(g('an-litros')), nota_numero:g('an-nf'), fornecedor:g('an-dist')||null, placa:g('an-placa').toUpperCase()||null, temperatura:r.temp, densidade:r.dens, teor:r.teor, ph:tab==='etanol'&&!isNaN(num(g('an-ph')))?num(g('an-ph')):null, aspecto:r.aspectoOk?'límpido':'com impureza', boletim_ok:!!anTog.boletim, resultado:r.resultado, observacao:g('an-obs')||null, feito_por:SESSAO.user.id, extras};
+  aviso('Gravando a análise...');
+  try{
+    const {data:row,error}=await sb.from('recebimentos').insert(linha).select('id').single(); if(error) throw error;
+    const tipos={nota:'nota', boletim:'boletim', amostra:'geral'}; const nomes={nota:'Nota fiscal', boletim:'Boletim de conformidade', amostra:'Amostra'};
+    let i=0; const ks=Object.keys(anFotos).filter(k=>anFotos[k]);
+    for(const k of ks){ aviso(`Enviando fotos ${++i} de ${ks.length}...`); const c=await subirFoto(anFotos[k]); await sb.from('fotos').insert({posto_id:config.posto_id, caminho:c, legenda:`${nomes[k]} — NF ${linha.nota_numero} (${r.comb})`, tipo:tipos[k], ref_id:row.id, feito_por:SESSAO.user.id}); }
+    const al=[];
+    if(r.resultado==='nao_conforme') al.push({gravidade:'critico', titulo:`Análise fora da faixa — ${r.comb}, NF ${linha.nota_numero}`, detalhe:`Densidade ${fmtNum(r.dens,4)} a ${fmtNum(r.tempRef,1)} °C (faixa ${r.min!==null?fmtNum(r.min,4)+'–'+fmtNum(r.max,4):'—'})${r.teor!==null?', teor '+fmtNum(r.teor,2)+'%':''}${!r.aspectoOk?', aspecto com impureza':''}. Falar com o gerente antes de descarregar.`});
+    if(!anTog.boletim) al.push({gravidade:'atencao', titulo:`Recebimento sem boletim de conformidade — NF ${linha.nota_numero}`, detalhe:`${r.comb}, distribuidor ${linha.fornecedor||'—'}.`});
+    if(al.length){ await sb.from('alertas').insert(al.map(a=>Object.assign({posto_id:config.posto_id, origem:'checklist', status:'aberto'},a))); ALERTAS_ABERTOS+=al.length; }
+    fecharAviso();
+    renderRelatorioAnalise(Object.assign({}, linha, {r, extras, fotos:Object.assign({},anFotos)}));
+  }catch(e){ fecharAviso(); alert('Não gravou ('+(e.message||e)+'). Confira a internet e toque em Salvar de novo.'); }
+}
+function renderRelatorioAnalise(x){
+  const r=x.r, conforme=r.resultado==='conforme';
+  const d={data:x.data, turno:turnoAtual(), responsavel:x.extras.responsavel, conforme, veredictoDesc:conforme?'Amostra dentro da faixa de referência':(r.resultado==='pendente'?'Sem referência para essa temperatura':'Amostra fora da faixa — falar com o gerente antes de descarregar')};
+  d.protocolo=gerarProtocolo(d);
+  const L=(a,b)=>`<tr><td class="ck-item">${a}</td><td class="ck-st">${b}</td></tr>`;
+  const tab=tabelaDoComb(r.comb);
+  const corpo=`<div class="rel-sec"><div class="rel-sec-hd"><span class="rel-sec-num">1</span><h3>Recebimento</h3></div><table class="rel-check-table">
+    ${L('Nota fiscal',esc(x.nota_numero))}${L('Amostra',esc(x.extras.amostra||'—'))}${L('Distribuidor',esc(x.fornecedor||'—')+(x.extras.cnpj_distribuidor?'<br><span class="mono">'+esc(x.extras.cnpj_distribuidor)+'</span>':''))}
+    ${L('Litragem',x.volume_l?fmtNum(x.volume_l,0)+' L':'—')}${L('Transportador',esc(x.extras.transportador||'—'))}${L('Motorista',esc(x.extras.motorista||'—'))}${L('Placa',esc(x.placa||'—'))}${L('Tanque',esc(x.tanque||'—'))}
+  </table></div>
+  <div class="rel-sec"><div class="rel-sec-hd"><span class="rel-sec-num">2</span><h3>Análise · ${esc(r.comb)}</h3></div><table class="rel-check-table">
+    ${L('Temperatura',fmtNum(r.temp,1)+' °C (tabela: '+fmtNum(r.tempRef,1)+' °C)')}${L('Densidade lida',fmtNum(r.dens,4)+' g/cm³')}${L('Faixa de referência',r.min!==null?fmtNum(r.min,4)+' a '+fmtNum(r.max,4):'—')}
+    ${tab==='etanol'?L('Teor alcoólico',r.teor!==null?fmtNum(r.teor,2)+' % m/m':'—')+L('pH',x.ph!==null?fmtNum(x.ph,1):'—'):''}${tab==='gasolina'?L('% de etanol',x.extras.perc_etanol!==null&&!isNaN(x.extras.perc_etanol)?fmtNum(x.extras.perc_etanol,0)+' %':'—'):''}
+    ${L('Aspecto',r.aspectoOk?'Límpido':'<b style="color:var(--danger)">Com impureza</b>')}${L('Boletim de conformidade',x.boletim_ok?'Sim':'<b style="color:var(--danger)">Não veio</b>')}
+  </table>${x.observacao?`<div class="rel-obs"><b>Observação:</b> ${esc(x.observacao)}</div>`:''}
+  <div class="rel-obs">Referência: tabelas do app antigo da Rede. Limites oficiais da ANP <b>a confirmar</b>.</div>
+  <div class="rel-fotos">${Object.keys(x.fotos).filter(k=>x.fotos[k]).map(k=>`<figure><img src="${x.fotos[k]}" onclick="abrirLightbox(this.src)"><figcaption>${{nota:'Nota fiscal',boletim:'Boletim',amostra:'Amostra'}[k]}</figcaption></figure>`).join('')}</div></div>`;
+  ultimoEnvio={ok:true};
+  ultimoRelatorioTexto = `*ANÁLISE DE COMBUSTÍVEL — REDE BENEDETTI*\n${conforme?'✅ DENTRO DA FAIXA':(r.resultado==='pendente'?'⚠️ SEM REFERÊNCIA':'❌ FORA DA FAIXA')}\n\n📍 ${config.postoNome}\n📅 ${fmtData(x.data)}\n👤 ${x.extras.responsavel}\n🔖 ${d.protocolo}\n\nNF ${x.nota_numero} · ${r.comb}${x.volume_l?' · '+fmtNum(x.volume_l,0)+' L':''}\nDistribuidor: ${x.fornecedor||'—'}\nMotorista: ${x.extras.motorista||'—'} · Placa ${x.placa||'—'}\nTemperatura ${fmtNum(r.temp,1)} °C · Densidade ${fmtNum(r.dens,4)}\nFaixa: ${r.min!==null?fmtNum(r.min,4)+' a '+fmtNum(r.max,4):'—'}${r.teor!==null?'\nTeor: '+fmtNum(r.teor,2)+' % m/m':''}\nAspecto: ${r.aspectoOk?'límpido':'com impureza'} · Boletim: ${x.boletim_ok?'sim':'não'}`;
+  app.innerHTML=`${topbar('Relatório · Análise')}<div class="wrap wrap-nav"><div class="card rel-card">${relHeader(d,'Análise de Combustível — Recebimento')}${corpo}${rodapeRelatorio(d)}</div>${botoesCompartilhar()}</div>${bottomNav('')}`;
+}
+async function anCarregarNotas(){
+  const box=document.getElementById('an-notas'); if(!box) return;
+  const {data,error}=await sb.from('recebimentos').select('id,data,combustivel,nota_numero,fornecedor,volume_l,resultado,extras,criado_em').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(80);
+  if(error){ box.innerHTML='<div class="empty">Sem conexão para mostrar as notas.</div>'; return; }
+  const mot=[...new Set((data||[]).map(x=>x.extras&&x.extras.motorista).filter(Boolean))]; const dl=document.getElementById('dl-mot'); if(dl) dl.innerHTML=mot.map(m=>`<option value="${esc(m)}">`).join('');
+  const porComb={}; (data||[]).forEach(x=>{ (porComb[x.combustivel]=porComb[x.combustivel]||[]); if(porComb[x.combustivel].length<3) porComb[x.combustivel].push(x); });
+  const ids=Object.values(porComb).flat().map(x=>x.id);
+  let fotos=[]; if(ids.length){ const f=await sb.from('fotos').select('ref_id,caminho,tipo').in('ref_id',ids).in('tipo',['nota','boletim']); fotos=f.data||[]; }
+  const grupos=Object.keys(porComb);
+  if(!grupos.length){ box.innerHTML='<div class="empty">Nenhuma análise gravada ainda.</div>'; return; }
+  box.innerHTML=grupos.map(c=>`<div class="card"><h3>${esc(c)}</h3>${porComb[c].map(x=>{ const fn=fotos.find(f=>f.ref_id===x.id&&f.tipo==='nota'), fb=fotos.find(f=>f.ref_id===x.id&&f.tipo==='boletim'); const pill=x.resultado==='conforme'?'<span class="pill ok">OK</span>':(x.resultado==='pendente'?'<span class="pill warn">VER</span>':'<span class="pill bad">FORA</span>');
+    return `<div class="list-item"><div class="meta"><strong>NF ${esc(x.nota_numero||'—')}</strong><div class="muted">${fmtData(x.data)} · ${esc(x.fornecedor||'')}${x.volume_l?' · '+fmtNum(x.volume_l,0)+' L':''}</div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${fn?`<button class="mini-btn" onclick="verFoto('${fn.caminho}')">Ver nota</button>`:''}${fb?`<button class="mini-btn" onclick="verFoto('${fb.caminho}')">Ver boletim</button>`:''}</div></div>${pill}</div>`; }).join('')}</div>`).join('')
+    + '<p class="muted center" style="font-size:12px">Todas as notas continuam guardadas no sistema; aqui aparecem as 3 últimas de cada combustível.</p>';
+}
 
-/* ---------- telas ---------- */
-function desenhar(){
-  const gestor=['dono','supervisor'].includes(S.perfil.papel);
-  const abas=[...(S.perfil.papel!=='operador'?[['painel','Painel']]:[]),['checklist','Checklist'],['receb','Recebimento'],['dren','Drenagem'],['docs','Documentos'],['alertas','Alertas'],['fotos','Fotos']];
-  const nA=S.alertas.filter(a=>a.status!=='resolvido').length;
-  app.innerHTML=`<header class="top"><h1>CONFORMIDADE · BENEDETTI</h1>
-   ${S.aba!=='painel'?`<select id="sp" onchange="S.postoId=this.value;desenhar()" style="margin:0">${S.postos.map(p=>`<option value="${p.id}" ${p.id===S.postoId?'selected':''}>${esc(p.nome)}</option>`).join('')}</select>`:''}
-   <button class="sm" onclick="sair()" title="${esc(S.perfil.nome)} · ${PAPEIS[S.perfil.papel]}">Sair</button></header>
-   <div class="wrap" id="tela"></div>
-   <nav class="bot">${abas.map(([k,t])=>`<button class="${S.aba===k?'on':''}" onclick="S.aba='${k}';desenhar()">${t}${k==='alertas'&&nA?` (${nA})`:''}</button>`).join('')}</nav>`;
-  ({painel:vPainel,checklist:vChecklist,receb:vReceb,dren:vDren,docs:vDocs,alertas:vAlertas,fotos:vFotos})[S.aba]();
+/* ---------- DRENAGEM ---------- */
+let drFotos = {}, drTog = {};
+function renderDrenagem(){
+  drFotos={}; drTog={agua:false, sedimento:false};
+  app.innerHTML=`${topbar('Drenagem dos tanques')}<div class="wrap wrap-nav">
+    <div class="card"><h3>Registrar drenagem</h3>
+      <label>Data</label><input type="date" id="dr-data" value="${hojeISO()}">
+      <label>Tanque</label><input type="text" id="dr-tanque" placeholder="Ex: 1, 2, 10">
+      <label>Combustível</label><select id="dr-comb"><option value="">-- selecione --</option>${COMBUSTIVEIS.map(c=>`<option>${c}</option>`).join('')}</select>
+      <label>Volume drenado (L)</label><input type="text" id="dr-vol" inputmode="decimal" placeholder="Ex: 2">
+      ${togSimNao('dr','agua','Encontrou água?','Se sim, abre alerta crítico',false,true)}
+      ${togSimNao('dr','sedimento','Encontrou borra ou sedimento?','',false,true)}
+      <label>Observação</label><textarea id="dr-obs" placeholder="Obrigatória se encontrou água ou borra"></textarea>
+      ${fotoCampo('dr','foto','Foto do que saiu (obrigatória)')}
+      <button class="btn btn-accent" onclick="drSalvar()">Salvar drenagem</button>
+    </div>
+    <h2 class="section-title">Últimas drenagens</h2><div id="dr-lista"><div class="empty">Carregando...</div></div>
+  </div>${bottomNav('drenagem')}`;
+  drCarregar();
 }
-function vPainel(){
-  const t=$('#tela');
-  const tot=S.postos.map(p=>[p,situacao(p.id)]);
-  const alAbertos=S.alertas.filter(a=>a.status!=='resolvido').slice(0,8);
-  t.innerHTML=`<div class="muted" style="margin-bottom:8px">Olá, ${esc(S.perfil.nome)} · ${PAPEIS[S.perfil.papel]} · ${new Date().toLocaleDateString('pt-BR')}</div>
-  <div class="grid">${tot.map(([p,s])=>`<div class="card" style="border-left:5px solid ${NIV[s.nivel][2]}">
-    <div class="row"><h3 class="grow">${esc(p.nome)}</h3><span class="pill ${NIV[s.nivel][0]}">${NIV[s.nivel][1]}</span></div>
-    <div class="muted">${esc(p.cidade||'')}</div>
-    <div class="muted" style="margin-top:6px">${infoOper(p.id)}</div>
-    <div class="row" style="margin:12px 0;text-align:center">
-      <div class="grow"><div class="big" style="color:var(--ok)">${s.ok}</div><div class="muted">conformes</div></div>
-      <div class="grow"><div class="big" style="color:var(--bad)">${s.nao}</div><div class="muted">com problema</div></div>
-      <div class="grow"><div class="big" style="color:var(--warn)">${s.atras}</div><div class="muted">atrasados</div></div>
-      <div class="grow"><div class="big" style="color:var(--mut)">${s.pend}</div><div class="muted">sem registro</div></div></div>
-    <div class="muted">Documentos vencidos: <b style="color:${s.venc?'var(--bad)':'inherit'}">${s.venc}</b> · a vencer em 60 dias: <b>${s.perto}</b> · alertas abertos: <b style="color:${s.al?'var(--warn)':'inherit'}">${s.al}</b></div>
-    <div class="row" style="margin-top:10px"><button class="sm" onclick="S.postoId='${p.id}';S.aba='checklist';desenhar()">Ver checklist</button><button class="sm" onclick="S.postoId='${p.id}';S.aba='alertas';desenhar()">Alertas</button><button class="sm" onclick="S.postoId='${p.id}';S.aba='fotos';desenhar()">Fotos</button></div></div>`).join('')}</div>
-  ${S.postos.length===1?listaItens(S.postos[0].id):''}
-  <h3 style="margin:16px 2px 8px">Alertas abertos</h3>
-  ${alAbertos.length?alAbertos.map(cardAlerta).join(''):`<div class="card muted">Nenhum alerta aberto.</div>`}
-  <div class="muted" style="margin-top:10px">Situação calculada pelos registros do checklist, pelos vencimentos dos documentos e pelos alertas. “Sem registro” significa que ninguém conferiu o item ainda; não quer dizer que está errado.</div>`;
+async function drSalvar(){
+  const g=id=>document.getElementById(id).value.trim();
+  if(!g('dr-tanque')||!g('dr-comb')){ alert('Informe o tanque e o combustível.'); return; }
+  if(!drFotos.foto){ alert('Tire a foto do que saiu na drenagem.'); return; }
+  if((drTog.agua||drTog.sedimento)&&!g('dr-obs')){ alert('Descreva o que encontrou (água ou borra).'); return; }
+  aviso('Gravando a drenagem...');
+  try{
+    const linha={posto_id:config.posto_id, data:g('dr-data')||hojeISO(), tanque:g('dr-tanque'), combustivel:g('dr-comb'), agua:!!drTog.agua, sedimento:!!drTog.sedimento, volume_drenado_l:isNaN(num(g('dr-vol')))?null:num(g('dr-vol')), observacao:g('dr-obs')||null, feito_por:SESSAO.user.id};
+    const {data:row,error}=await sb.from('drenagens').insert(linha).select('id').single(); if(error) throw error;
+    const c=await subirFoto(drFotos.foto);
+    await sb.from('fotos').insert({posto_id:config.posto_id, caminho:c, legenda:`Drenagem — tanque ${linha.tanque} (${linha.combustivel})`, tipo:'drenagem', ref_id:row.id, feito_por:SESSAO.user.id});
+    const al=[];
+    if(linha.agua) al.push({gravidade:'critico', titulo:`Água na drenagem — tanque ${linha.tanque} (${linha.combustivel})`, detalhe:linha.observacao||''});
+    else if(linha.sedimento) al.push({gravidade:'atencao', titulo:`Borra/sedimento na drenagem — tanque ${linha.tanque} (${linha.combustivel})`, detalhe:linha.observacao||''});
+    if(al.length){ await sb.from('alertas').insert(al.map(a=>Object.assign({posto_id:config.posto_id, origem:'checklist', status:'aberto'},a))); ALERTAS_ABERTOS+=al.length; }
+    fecharAviso(); alert('Drenagem gravada.'); renderDrenagem();
+  }catch(e){ fecharAviso(); alert('Não gravou ('+(e.message||e)+'). Confira a internet e tente de novo.'); }
 }
-function listaItens(pid){
-  let area='',h='<h3 style="margin:16px 2px 8px">Todos os itens do posto</h3><div class="card" style="padding:6px 14px">';
-  for(const it of S.itens){
-    if(it.area!==area){area=it.area;h+=`<div class="area" style="margin:12px 0 4px">${esc(area)}</div>`}
-    const u=S.ult[pid+'|'+it.id], lim=FREQ[it.frequencia];
-    let st=['p-gray','Sem registro'];
-    if(u){st=u.resultado==='sim'?['p-ok','Conforme']:u.resultado==='nao'?['p-bad','Problema']:['p-gray','N/A'];
-      if(u.resultado!=='nao'&&lim&&(Date.now()-new Date(u.criado_em))/864e5>lim)st=['p-warn','Atrasado'];}
-    h+=`<div class="row" style="padding:7px 0;border-top:1px solid var(--line)"><span class="grow" style="font-size:13.5px">${esc(it.item)}<div class="muted">${esc(it.frequencia)} · ${u?'última: '+fmtH(u.criado_em):'nunca conferido'}</div></span><span class="pill ${st[0]}">${st[1]}</span></div>`;
-  }
-  return h+'</div>';
+async function drCarregar(){
+  const box=document.getElementById('dr-lista'); if(!box) return;
+  const {data,error}=await sb.from('drenagens').select('id,data,tanque,combustivel,agua,sedimento,volume_drenado_l,observacao').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(15);
+  if(error){ box.innerHTML='<div class="empty">Sem conexão para mostrar.</div>'; return; }
+  if(!data.length){ box.innerHTML='<div class="empty">Nenhuma drenagem gravada ainda.</div>'; return; }
+  const f=await sb.from('fotos').select('ref_id,caminho').in('ref_id',data.map(x=>x.id)).eq('tipo','drenagem'); const fotos=f.data||[];
+  box.innerHTML=data.map(x=>{ const ft=fotos.find(k=>k.ref_id===x.id); const pill=x.agua?'<span class="pill bad">ÁGUA</span>':(x.sedimento?'<span class="pill warn">BORRA</span>':'<span class="pill ok">LIMPO</span>');
+    return `<div class="card"><div class="list-item"><div class="meta"><strong>Tanque ${esc(x.tanque)} · ${esc(x.combustivel)}</strong><div class="muted">${fmtData(x.data)}${x.volume_drenado_l?' · '+fmtNum(x.volume_drenado_l,1)+' L':''}${x.observacao?' · '+esc(x.observacao):''}</div>${ft?`<button class="mini-btn" style="margin-top:6px" onclick="verFoto('${ft.caminho}')">Ver foto</button>`:''}</div>${pill}</div></div>`; }).join('');
 }
-function infoOper(pid){
-  const d=S.dren.find(x=>x.posto_id===pid), r=S.rec.find(x=>x.posto_id===pid);
-  return `Última drenagem: <b>${d?fmt(d.data)+' ('+esc(d.tanque)+')'+(d.agua?' — ÁGUA':''):'nenhuma registrada'}</b> · último recebimento: <b>${r?fmt(r.data)+' '+esc(r.combustivel):'nenhum'}</b>`;
+
+/* ---------- NORMAS ANP · IPEM · CETESB · BOMBEIROS ---------- */
+let nmItens=[], nmUlt={}, nmResp={};
+const FREQ_DIAS={'Diário':1,'Semanal':7,'Mensal':31,'Anual':365,'Periódica':31};
+async function renderNormas(){
+  app.innerHTML=`${topbar('Normas do posto')}<div class="wrap wrap-nav"><div class="empty g22">Carregando os itens...</div></div>${bottomNav('')}`;
+  const [i,u]=await Promise.all([sb.from('itens_norma').select('*').eq('ativo',true).order('id'), sb.from('ultima_conferencia').select('*').eq('posto_id',config.posto_id)]);
+  if(i.error){ app.querySelector('.wrap').innerHTML='<div class="empty g22">Sem conexão. Tente de novo.</div>'; return; }
+  nmItens=i.data||[]; if(!nmItens.length){ app.querySelector('.wrap').innerHTML='<div class="empty g22">Nenhum item carregado. Saia e entre de novo, ou confira a internet.</div>'; return; }
+  nmUlt={}; (u.data||[]).forEach(x=>nmUlt[x.item_id]=x); nmResp={};
+  const areas=[...new Set(nmItens.map(x=>x.area))];
+  const hoje=new Date(); hoje.setHours(0,0,0,0);
+  const status=it=>{ const u=nmUlt[it.id]; if(!u) return ['bad','NUNCA']; const dias=Math.floor((hoje-new Date(new Date(u.criado_em).toDateString()))/864e5); const lim=FREQ_DIAS[it.frequencia]||31; if(u.resultado==='nao') return ['bad','PENDENTE']; return dias<lim?['ok','EM DIA']:['warn','VENCIDO']; };
+  app.querySelector('.wrap').innerHTML = `<p class="muted g22">Itens da ANP, IPEM/Inmetro, CETESB e Bombeiros. Marque o que conferiu hoje e salve. "Não" pede o que está errado e abre alerta.</p>
+    ${areas.map(a=>`<h2 class="section-title">${esc(a)}</h2>${nmItens.filter(x=>x.area===a).map(it=>{ const [c,t]=status(it); const u=nmUlt[it.id];
+      return `<div class="card nm-item"><div class="list-item" style="align-items:flex-start"><div class="meta"><strong>${esc(it.item)}</strong><div class="muted" style="font-size:12px">${esc(it.frequencia||'')} · ${esc(it.norma||'')}${it.quem?' · '+esc(it.quem):''}</div>${it.a_confirmar?`<div class="tag-confirmar">a confirmar: ${esc(it.a_confirmar)}</div>`:''}${u?`<div class="muted" style="font-size:12px">Última: ${{sim:'Sim',nao:'Não',na:'N/A'}[u.resultado]} em ${new Date(u.criado_em).toLocaleDateString('pt-BR')}</div>`:''}</div><span class="pill ${c}">${t}</span></div>
+        <div class="seg full" style="margin-top:10px"><button class="ok" onclick="nmMarca(${it.id},'sim',this)">Sim</button><button class="bad" onclick="nmMarca(${it.id},'nao',this)">Não</button><button onclick="nmMarca(${it.id},'na',this)">N/A</button></div>
+        <textarea id="nm-obs-${it.id}" style="display:none;margin-top:8px" placeholder="O que está errado?"></textarea></div>`; }).join('')}`).join('')}
+    <button class="btn btn-accent" onclick="nmSalvar()">Salvar conferência</button>`;
 }
-function vChecklist(){
-  const pid=S.postoId, t=$('#tela'); let area='';
-  const s=situacao(pid);
-  let h=`<div class="card"><div class="row"><span class="sem" style="background:${NIV[s.nivel][2]}"></span><b>${NIV[s.nivel][1]}</b><span class="muted grow">${s.ok}/${s.total} conformes · ${s.nao} com problema · ${s.atras} atrasados · ${s.pend} sem registro</span></div></div>`;
-  for(const it of S.itens){
-    if(it.area!==area){area=it.area;h+=`<div class="area">${esc(area)}</div>`}
-    const u=S.ult[pid+'|'+it.id], lim=FREQ[it.frequencia];
-    let st=['p-gray','Sem registro'];
-    if(u){st=u.resultado==='sim'?['p-ok','Conforme']:u.resultado==='nao'?['p-bad','Problema']:['p-gray','N/A'];
-      if(u.resultado!=='nao'&&lim&&(Date.now()-new Date(u.criado_em))/864e5>lim)st=['p-warn','Atrasado'];}
-    const pd=S.pend[it.id];
-    h+=`<div class="card"><div class="row"><b class="grow" style="font-size:14px">${esc(it.item)}</b><span class="pill ${st[0]}">${st[1]}</span></div>
-    <div class="muted" style="margin:4px 0 8px">${esc(it.frequencia)} · ${esc(it.norma)}${it.a_confirmar?` · <span style="color:var(--warn)">a confirmar: ${esc(it.a_confirmar)}</span>`:''}${u?`<br>Última conferência: ${fmtH(u.criado_em)}${u.observacao?` — “${esc(u.observacao)}”`:''}`:''}</div>
-    <div class="seg"><button class="${pd&&pd.r==='sim'?'on-sim':''}" onclick="escolher(${it.id},'sim')">Sim</button><button class="${pd&&pd.r==='nao'?'on-nao':''}" onclick="escolher(${it.id},'nao')">Não</button><button class="${pd&&pd.r==='na'?'on-na':''}" onclick="escolher(${it.id},'na')">N/A</button></div>
-    ${pd?`<div style="margin-top:10px"><textarea id="ob${it.id}" placeholder="${pd.r==='nao'?'Descreva o problema (obrigatório)':'Observação (opcional)'}">${esc(pd.o||'')}</textarea>
-      <div class="row"><input type="file" accept="image/*" capture="environment" id="ft${it.id}" style="flex:1;margin:0"><button class="pri" id="sv${it.id}" onclick="salvarItem(${it.id})">Salvar</button><button onclick="delete S.pend[${it.id}];vChecklist()">Cancelar</button></div></div>`:''}</div>`;
-  }
-  t.innerHTML=h;
+function nmMarca(id, r, el){ nmResp[id]=r; el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active')); el.classList.add('active'); document.getElementById('nm-obs-'+id).style.display=r==='nao'?'':'none'; }
+async function nmSalvar(){
+  const ids=Object.keys(nmResp).map(Number); if(!ids.length){ alert('Marque pelo menos um item.'); return; }
+  for(const id of ids){ if(nmResp[id]==='nao' && !document.getElementById('nm-obs-'+id).value.trim()){ const it=nmItens.find(x=>x.id===id); alert('Descreva o problema do item: '+(it?it.item:id)); return; } }
+  aviso('Gravando a conferência...');
+  const linhas=ids.map(id=>({posto_id:config.posto_id, tipo:'norma', item_id:id, resultado:nmResp[id], observacao:document.getElementById('nm-obs-'+id).value.trim()||null, turno:turnoAtual(), feito_por:SESSAO.user.id}));
+  const {error}=await sb.from('conferencias').insert(linhas);
+  if(error){ fecharAviso(); alert('Não gravou ('+error.message+').'); return; }
+  const al=ids.filter(id=>nmResp[id]==='nao').map(id=>{ const it=nmItens.find(x=>x.id===id)||{}; return {posto_id:config.posto_id, origem:'checklist', status:'aberto', gravidade:'atencao', titulo:`Norma com pendência: ${it.item||id}`, detalhe:document.getElementById('nm-obs-'+id).value.trim(), norma:it.norma||null}; });
+  if(al.length){ await sb.from('alertas').insert(al); ALERTAS_ABERTOS+=al.length; }
+  fecharAviso(); alert(`Conferência gravada (${ids.length} item(ns)).`); renderNormas();
 }
-function escolher(id,r){const o=document.getElementById('ob'+id);S.pend[id]={r,o:o?o.value:''};vChecklist();}
-async function salvarItem(id){
-  const pd=S.pend[id], obs=($('#ob'+id).value||'').trim(), file=$('#ft'+id).files[0];
-  if(pd.r==='nao'&&!obs){alert('Descreva o problema antes de salvar.');return;}
-  const b=$('#sv'+id);b.disabled=true;b.textContent='Salvando…';
-  const {data:c,error}=await sb.from('conferencias').insert({posto_id:S.postoId,tipo:'norma',item_id:id,resultado:pd.r,observacao:obs||null,turno:turno()}).select().single();
-  if(error){alert('Não salvou: '+error.message);b.disabled=false;b.textContent='Salvar';return;}
-  if(file){await enviarFoto(file,c.id,S.itens.find(x=>x.id===id).item);}
-  if(pd.r==='nao'){await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'atencao',titulo:'Item com problema: '+S.itens.find(x=>x.id===id).item.slice(0,90),detalhe:obs,norma:S.itens.find(x=>x.id===id).norma});}
-  delete S.pend[id];await carregarDados();vChecklist();
-}
-const turno=()=>{const h=new Date().getHours();return h<12?'manhã':h<18?'tarde':'noite'};
-function comprimir(file){return new Promise(res=>{const im=new Image();im.onload=()=>{const m=1280,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',.72)};im.src=URL.createObjectURL(file)})}
-async function enviarFoto(file,confId,legenda,tipo,refId){
-  const blob=await comprimir(file), nome=`${S.postoId}/${crypto.randomUUID()}.jpg`;
-  const up=await sb.storage.from('fotos').upload(nome,blob,{contentType:'image/jpeg'});
-  if(up.error){alert('A foto não subiu: '+up.error.message);return;}
-  const ins=await sb.from('fotos').insert({posto_id:S.postoId,conferencia_id:confId||null,caminho:nome,legenda:legenda||null,tipo:tipo||'geral',ref_id:refId||null});
-  if(ins.error)alert('Foto enviada, mas não registrada: '+ins.error.message);
-}
-const COMB=['Gasolina comum','Gasolina aditivada','Etanol hidratado','Diesel S10','Diesel S500','Outro'];
-const opt=(arr,sel)=>arr.map(x=>`<option ${x===sel?'selected':''}>${x}</option>`).join('');
-const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
-function vReceb(){
-  const L=S.rec.filter(r=>r.posto_id===S.postoId);
-  const combs=[...new Set(L.map(r=>r.combustivel))];
-  const guard=combs.map(c=>[c,L.filter(r=>r.combustivel===c).slice(0,3)]);
-  const rp={conforme:['p-ok','Conforme'],nao_conforme:['p-bad','Não conforme'],pendente:['p-gray','Pendente']};
-  $('#tela').innerHTML=`<div class="card"><h3>Registrar recebimento de combustível</h3>
-  <div class="muted" style="margin-bottom:8px">Preencha na hora da descarga. A foto da nota fiscal é obrigatória; o boletim de conformidade do distribuidor também deve ser guardado.</div>
-  <div class="row"><div class="grow"><label>Data</label><input id="rd" type="date" value="${hoje()}"></div><div class="grow"><label>Combustível</label><select id="rc">${opt(COMB)}</select></div></div>
-  <div class="row"><div class="grow"><label>Tanque</label><input id="rt" placeholder="ex.: 4"></div><div class="grow"><label>Volume recebido (L)</label><input id="rv" type="number" inputmode="decimal"></div></div>
-  <div class="row"><div class="grow"><label>Nº da nota fiscal</label><input id="rn"></div><div class="grow"><label>Distribuidor / fornecedor</label><input id="rf"></div></div>
-  <label>Placa do caminhão</label><input id="rp" style="text-transform:uppercase">
-  <div class="row"><div class="grow"><label>Temperatura (°C)</label><input id="rtp" type="number" inputmode="decimal"></div><div class="grow"><label>Massa específica (como medida)</label><input id="rde" type="number" inputmode="decimal"></div></div>
-  <div class="row"><div class="grow"><label>Teor (só etanol)</label><input id="rte" type="number" inputmode="decimal"></div><div class="grow"><label>pH (só etanol)</label><input id="rph" type="number" inputmode="decimal"></div></div>
-  <div class="row"><div class="grow"><label>Aspecto</label><select id="ra">${opt(['Límpido e isento de impurezas','Turvo','Com impurezas / água visível'])}</select></div><div class="grow"><label>Cor</label><input id="rco" placeholder="ex.: incolor, amarelada"></div></div>
-  <div class="row"><div class="grow"><label>Boletim de conformidade recebido?</label><select id="rb"><option>Sim</option><option>Não</option></select></div><div class="grow"><label>Resultado da análise</label><select id="rr"><option value="pendente">Pendente</option><option value="conforme">Conforme</option><option value="nao_conforme">Não conforme</option></select></div></div>
-  <label>Observação</label><textarea id="ro"></textarea>
-  <label>Foto da nota fiscal (obrigatória)</label><input id="rfn" type="file" accept="image/*" capture="environment">
-  <label>Foto do boletim (opcional)</label><input id="rfb" type="file" accept="image/*" capture="environment">
-  <button class="pri" id="rs" style="width:100%" onclick="salvarReceb()">Salvar recebimento</button>
-  <div class="muted" style="margin-top:8px">Os limites de cada combustível (massa específica, teor, pH) ainda serão conferidos na resolução vigente da ANP; por isso o resultado é marcado por você, e o app não aprova nem reprova sozinho.</div></div>
-  <h3 style="margin:16px 2px 8px">Notas guardadas no posto (3 últimas de cada combustível)</h3>
-  ${guard.length?guard.map(([c,l])=>`<div class="card"><b>${esc(c)}</b>${l.map(r=>`<div class="row" style="padding:8px 0;border-top:1px solid var(--line)"><span class="grow">NF ${esc(r.nota_numero||'—')} · ${fmt(r.data)}<div class="muted">${esc(r.fornecedor||'')} · ${r.volume_l?r.volume_l+' L':''} ${r.placa?'· '+esc(r.placa):''}</div></span><span class="pill ${rp[r.resultado][0]}">${rp[r.resultado][1]}</span><button class="sm" onclick="verFotos('${r.id}')">Ver nota</button></div>`).join('')}</div>`).join(''):'<div class="card muted">Nenhum recebimento registrado.</div>'}
-  <div class="muted">A ANP pede guardar no posto as 3 últimas notas de compra de cada combustível (Res. ANP 948/2023, art. 24 XIV). O app guarda todas e destaca as 3 últimas; nada é apagado.</div>
-  <h3 style="margin:16px 2px 8px">Histórico de recebimentos</h3>
-  ${L.slice(0,40).map(r=>`<div class="card"><div class="row"><b class="grow">${esc(r.combustivel)} · ${fmt(r.data)}</b><span class="pill ${rp[r.resultado][0]}">${rp[r.resultado][1]}</span></div><div class="muted">NF ${esc(r.nota_numero||'—')} · ${esc(r.fornecedor||'')} · tanque ${esc(r.tanque||'—')} · ${r.volume_l||'—'} L · boletim ${r.boletim_ok?'sim':'NÃO'}${r.observacao?'<br>'+esc(r.observacao):''}</div></div>`).join('')}`;
-}
-async function salvarReceb(){
-  const v=id=>($('#'+id).value||'').trim(), n=id=>v(id)===''?null:Number(v(id).replace(',','.'));
-  const fn=$('#rfn').files[0];
-  if(!v('rn')){alert('Informe o número da nota fiscal.');return;}
-  if(!fn){alert('Tire a foto da nota fiscal.');return;}
-  const b=$('#rs');b.disabled=true;b.textContent='Salvando…';
-  const row={posto_id:S.postoId,data:v('rd')||hoje(),combustivel:v('rc'),tanque:v('rt')||null,volume_l:n('rv'),nota_numero:v('rn'),fornecedor:v('rf')||null,placa:v('rp').toUpperCase()||null,temperatura:n('rtp'),densidade:n('rde'),teor:n('rte'),ph:n('rph'),aspecto:v('ra'),cor:v('rco')||null,boletim_ok:v('rb')==='Sim',resultado:v('rr'),observacao:v('ro')||null};
-  const {data:r,error}=await sb.from('recebimentos').insert(row).select().single();
-  if(error){alert('Não salvou: '+error.message);b.disabled=false;b.textContent='Salvar recebimento';return;}
-  await enviarFoto(fn,null,'NF '+row.nota_numero+' · '+row.combustivel,'nota',r.id);
-  const fb=$('#rfb').files[0]; if(fb)await enviarFoto(fb,null,'Boletim NF '+row.nota_numero,'boletim',r.id);
-  if(row.resultado==='nao_conforme')await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'critico',titulo:'Recebimento não conforme: '+row.combustivel+' (NF '+row.nota_numero+')',detalhe:row.observacao||'Marcado como não conforme na análise do recebimento.',norma:'ANP 948/2023 art. 23 XI e 24 IV'});
-  else if(!row.boletim_ok)await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'atencao',titulo:'Recebimento sem boletim de conformidade: '+row.combustivel+' (NF '+row.nota_numero+')',detalhe:'O boletim do distribuidor deve ser pedido e guardado no posto.',norma:'ANP 948/2023 art. 24 IV'});
-  await carregarDados();vReceb();window.scrollTo(0,0);
-}
-async function verFotos(refId){
-  const fs=S.fnotas[refId]||[];if(!fs.length){alert('Sem foto guardada para este registro.');return;}
-  const r=await sb.storage.from('fotos').createSignedUrls(fs.map(f=>f.caminho),600);
-  const d=document.createElement('div');d.className='lb';d.style.overflow='auto';d.style.flexDirection='column';d.onclick=()=>d.remove();
-  d.innerHTML=(r.data||[]).map((x,i)=>`<div style="color:#fff;text-align:center;margin:6px">${esc(fs[i].legenda||'')}</div><img src="${x.signedUrl}" style="margin-bottom:10px">`).join('');document.body.appendChild(d);
-}
-function vDren(){
-  const L=S.dren.filter(r=>r.posto_id===S.postoId);
-  $('#tela').innerHTML=`<div class="card"><h3>Registrar drenagem de tanque</h3>
-  <div class="muted" style="margin-bottom:8px">Anote a drenagem feita e o que saiu. Se aparecer água, o app abre um alerta crítico para o gerente na hora.</div>
-  <div class="row"><div class="grow"><label>Data</label><input id="dd1" type="date" value="${hoje()}"></div><div class="grow"><label>Tanque</label><input id="dt1" placeholder="ex.: 4"></div></div>
-  <div class="row"><div class="grow"><label>Combustível</label><select id="dc1">${opt(COMB)}</select></div><div class="grow"><label>Volume drenado (L)</label><input id="dv1" type="number" inputmode="decimal"></div></div>
-  <div class="row"><div class="grow"><label>Saiu água?</label><select id="da1"><option>Não</option><option>Sim</option></select></div><div class="grow"><label>Saiu sedimento / sujeira?</label><select id="ds1"><option>Não</option><option>Sim</option></select></div></div>
-  <label>Observação</label><textarea id="do1"></textarea>
-  <label>Foto da drenagem (recomendada)</label><input id="df1" type="file" accept="image/*" capture="environment">
-  <button class="pri" id="bd1" style="width:100%" onclick="salvarDren()">Salvar drenagem</button>
-  <div class="muted" style="margin-top:8px">A frequência exigida para a drenagem ainda será confirmada na norma vigente (a confirmar); por enquanto o app só registra e mostra a última data.</div></div>
-  <h3 style="margin:16px 2px 8px">Histórico de drenagens</h3>
-  ${L.length?L.slice(0,40).map(r=>`<div class="card"><div class="row"><b class="grow">Tanque ${esc(r.tanque)} · ${fmt(r.data)}</b>${r.agua?'<span class="pill p-bad">ÁGUA</span>':r.sedimento?'<span class="pill p-warn">Sedimento</span>':'<span class="pill p-ok">Sem alteração</span>'}</div><div class="muted">${esc(r.combustivel||'')} · ${r.volume_drenado_l||'—'} L drenados${r.observacao?'<br>'+esc(r.observacao):''}</div>${(S.fnotas[r.id]||[]).length?`<button class="sm" style="margin-top:6px" onclick="verFotos('${r.id}')">Ver foto</button>`:''}</div>`).join(''):'<div class="card muted">Nenhuma drenagem registrada.</div>'}`;
-}
-async function salvarDren(){
-  const v=id=>($('#'+id).value||'').trim();
-  if(!v('dt1')){alert('Informe o tanque.');return;}
-  const b=$('#bd1');b.disabled=true;b.textContent='Salvando…';
-  const row={posto_id:S.postoId,data:v('dd1')||hoje(),tanque:v('dt1'),combustivel:v('dc1'),agua:v('da1')==='Sim',sedimento:v('ds1')==='Sim',volume_drenado_l:v('dv1')===''?null:Number(v('dv1').replace(',','.')),observacao:v('do1')||null};
-  const {data:r,error}=await sb.from('drenagens').insert(row).select().single();
-  if(error){alert('Não salvou: '+error.message);b.disabled=false;b.textContent='Salvar drenagem';return;}
-  const f=$('#df1').files[0]; if(f)await enviarFoto(f,null,'Drenagem tanque '+row.tanque,'drenagem',r.id);
-  if(row.agua)await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'critico',titulo:'Água encontrada na drenagem do tanque '+row.tanque,detalhe:(row.observacao||'')+' Avisar o gerente agora. A decisão sobre o tanque é do gerente.',norma:'CONAMA 273/2000 art. 8; ANP 884/2022 art. 5'});
-  else if(row.sedimento)await sb.from('alertas').insert({posto_id:S.postoId,origem:'manual',gravidade:'atencao',titulo:'Sedimento na drenagem do tanque '+row.tanque,detalhe:row.observacao||null,norma:'A confirmar'});
-  await carregarDados();vDren();window.scrollTo(0,0);
-}
-function vDocs(){
-  const t=$('#tela'), L=S.docs.filter(d=>d.posto_id===S.postoId);
-  t.innerHTML=`<div class="card"><h3>Cadastrar documento</h3><label>Tipo</label><select id="dt">${DOC_TIPOS.map(x=>`<option>${x}</option>`).join('')}</select>
-  <label>Descrição (nº do processo, órgão)</label><input id="dd"><label>Vencimento</label><input id="dv" type="date"><button class="pri" onclick="addDoc()">Cadastrar</button></div>
-  <h3 style="margin:14px 2px 8px">Documentos (${L.length})</h3>
-  ${L.length?L.map(d=>{const x=dias(d.vencimento);const p=x===null?['p-gray','Sem data']:x<0?['p-bad','VENCIDO']:x<=60?['p-warn','Vence em '+x+' d']:['p-ok','Em dia'];
-   return `<div class="card"><div class="row"><b class="grow">${esc(d.tipo)}</b><span class="pill ${p[0]}">${p[1]}</span></div><div class="muted">${esc(d.descricao||'')} · vence ${fmt(d.vencimento)}</div><div style="margin-top:8px"><button class="sm" onclick="delDoc('${d.id}')">Remover</button></div></div>`}).join(''):`<div class="card muted">Nenhum documento cadastrado. Cadastre a Licença de Operação (CETESB), o AVCB, o alvará e o teste de estanqueidade com as datas de vencimento.</div>`}`;
-}
-async function addDoc(){
-  const r=await sb.from('documentos').insert({posto_id:S.postoId,tipo:$('#dt').value,descricao:$('#dd').value.trim()||null,vencimento:$('#dv').value||null});
-  if(r.error){alert('Não salvou: '+r.error.message);return;}
-  await carregarDados();vDocs();
-}
-async function delDoc(id){if(!confirm('Remover este documento?'))return;await sb.from('documentos').delete().eq('id',id);await carregarDados();vDocs();}
-function cardAlerta(a){
-  const g={critico:['p-bad','Crítico'],atencao:['p-warn','Atenção'],info:['p-gray','Info']}[a.gravidade];
-  const pn=(S.postos.find(p=>p.id===a.posto_id)||{}).nome||'';
-  return `<div class="card"><div class="row"><b class="grow">${esc(a.titulo)}</b><span class="pill ${g[0]}">${g[1]}</span></div>
-  <div class="muted">${esc(pn)} · ${fmtH(a.criado_em)} · ${a.origem==='james'?'apontado pelo James':a.origem==='manual'?'registrado no checklist':'regra'}${a.norma?' · '+esc(a.norma):''}</div>
-  ${a.detalhe?`<div style="margin:6px 0">${esc(a.detalhe)}</div>`:''}
-  ${a.status==='resolvido'?`<div class="muted">Resolvido em ${fmtH(a.resolvido_em)}${a.nota_resolucao?' — '+esc(a.nota_resolucao):''}</div>`:(S.perfil.papel!=='operador'?`<button class="sm pri" onclick="resolver('${a.id}')">Marcar como resolvido</button>`:'')}</div>`;
-}
-function vAlertas(){
-  const L=S.alertas.filter(a=>a.posto_id===S.postoId);
-  const ab=L.filter(a=>a.status!=='resolvido'), rs=L.filter(a=>a.status==='resolvido').slice(0,20);
-  $('#tela').innerHTML=`<h3 style="margin:0 2px 8px">Abertos (${ab.length})</h3>${ab.length?ab.map(cardAlerta).join(''):'<div class="card muted">Nenhum alerta aberto neste posto.</div>'}
-  <h3 style="margin:16px 2px 8px">Resolvidos (últimos 20)</h3>${rs.map(cardAlerta).join('')||'<div class="card muted">—</div>'}`;
-}
-async function resolver(id){
-  const n=prompt('O que foi feito para resolver? (obrigatório)');if(!n||!n.trim())return;
-  const r=await sb.from('alertas').update({status:'resolvido',resolvido_em:new Date().toISOString(),resolvido_por:S.user.id,nota_resolucao:n.trim()}).eq('id',id);
-  if(r.error){alert(r.error.message);return;}
-  await carregarDados();desenhar();
-}
-async function vFotos(){
-  const L=S.fotos.filter(f=>f.posto_id===S.postoId);
-  $('#tela').innerHTML=`<div class="card"><h3>Enviar foto</h3><div class="muted" style="margin-bottom:8px">O James olha cada foto nova e cria um alerta se algo estiver fora da norma.</div>
-  <input type="file" accept="image/*" capture="environment" id="nf"><input id="nl" placeholder="O que é a foto? (ex.: lacre do bico 5)"><button class="pri" id="bf" onclick="subirFoto()">Enviar</button></div>
-  <div class="thumbs" id="th">${L.length?'':'<div class="muted">Nenhuma foto.</div>'}</div>`;
-  if(!L.length)return;
-  const r=await sb.storage.from('fotos').createSignedUrls(L.map(f=>f.caminho),3600);
-  const m={};(r.data||[]).forEach(x=>m[x.path]=x.signedUrl);
-  $('#th').innerHTML=L.map(f=>`<div><img src="${m[f.caminho]||''}" onclick="lb(this.src)" alt=""><div class="muted">${fmtH(f.criado_em)}${f.analisada?' · ✔ James':''}<br>${esc(f.legenda||'')}</div></div>`).join('');
-}
-async function subirFoto(){const f=$('#nf').files[0];if(!f){alert('Escolha uma foto.');return;}$('#bf').disabled=true;await enviarFoto(f,null,$('#nl').value.trim());await carregarDados();vFotos();}
-function lb(src){const d=document.createElement('div');d.className='lb';d.onclick=()=>d.remove();d.innerHTML=`<img src="${src}">`;document.body.appendChild(d);}
-sb.auth.onAuthStateChange((e)=>{if(e==='SIGNED_OUT')telaLogin();});
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* botão voltar do Android (o APK pergunta aqui antes de fechar) */
+window.voltarApp = function(){ if(document.getElementById('aviso')) return true; if(document.querySelector('.home-grid')||document.getElementById('tela-login')) return false; const b=document.querySelector('.back-btn'); if(b){ b.click(); return true; } return false; };
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 iniciar();
 </script>
 </body>
