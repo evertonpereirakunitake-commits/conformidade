@@ -1398,6 +1398,7 @@ function renderAnalise(){
       <label>CNPJ do transportador</label><input type="text" id="an-transp-cnpj" inputmode="numeric">
       <label>Motorista</label><input type="text" id="an-mot" list="dl-mot"><datalist id="dl-mot"></datalist>
       <label>Placa do caminhão</label><input type="text" id="an-placa" style="text-transform:uppercase" placeholder="ABC1D23">
+      <label>Nº do lacre do compartimento</label><input type="text" id="an-lacre" placeholder="Número do lacre ANP">
       <label>Tanque</label><input type="text" id="an-tanque" placeholder="Ex: 1, 2, 10">
       <label>Cargo do responsável *</label><select id="an-cargo"><option value="">-- selecione --</option>${['Gerente','Supervisor','Analista de qualidade'].map(c=>`<option ${PERFIL&&PERFIL.papel===c.toLowerCase()?'selected':''}>${c}</option>`).join('')}</select>
       <label>Responsável pela análise *</label><select id="an-resp-sel" onchange="document.getElementById('an-resp').style.display=this.value==='__outro'?'block':'none'"><option value="">-- selecione --</option></select>
@@ -1410,6 +1411,7 @@ function renderAnalise(){
       <label>Temperatura da amostra (°C)</label><input type="text" id="an-temp" inputmode="decimal" placeholder="Ex: 25,5" oninput="anRes=null">
       <label>Densidade lida (g/cm³)</label><input type="text" id="an-dens" inputmode="decimal" placeholder="Ex: 0,8095" oninput="anRes=null">
       ${togSimNao('an','aspecto','Aspecto límpido e sem impurezas','Sem água e sem nada em suspensão',true,false)}
+      <label>Cor</label><input type="text" id="an-cor" placeholder="Ex: Incolor, Amarelo, Laranja">
       ${togSimNao('an','boletim','Veio o boletim de conformidade','Guardar junto com a nota',true,false)}
       <button class="btn btn-primary" onclick="anAnalisar(true)">Analisar</button>
       <div id="an-res"></div>
@@ -1417,6 +1419,7 @@ function renderAnalise(){
     <div class="card"><h3>Fotos</h3>
       ${fotoCampo('an','nota','Foto da nota fiscal (obrigatória)')}
       ${fotoCampo('an','boletim','Foto do boletim')}
+      ${fotoCampo('an','lacre','Foto do lacre')}
       ${fotoCampo('an','amostra','Foto da amostra / proveta')}
       <label>Observação</label><textarea id="an-obs" placeholder="Se tiver algo a registrar"></textarea>
     </div>
@@ -1463,12 +1466,12 @@ async function anSalvar(){
   if(!g('an-cargo')){ alert('Selecione o cargo do responsável (gerente ou supervisor).'); return; }
   if(!g('an-resp')){ alert('Selecione o responsável pela análise.'); return; }
   const tab=tabelaDoComb(r.comb);
-  const extras={chave_nfe:g('an-chave').replace(/\D/g,'')||null, amostra:g('an-amostra'), cnpj_distribuidor:g('an-dist-cnpj'), transportador:g('an-transp'), cnpj_transportador:g('an-transp-cnpj'), motorista:g('an-mot'), responsavel:g('an-resp'), cargo_responsavel:g('an-cargo'), perc_etanol:tab==='gasolina'?num(g('an-perc')):null, temperatura_considerada:r.tempRef, faixa_min:r.min, faixa_max:r.max, referencia:'tabelas do app antigo (a confirmar com a ANP)'};
+  const extras={chave_nfe:g('an-chave').replace(/\D/g,'')||null, amostra:g('an-amostra'), cnpj_distribuidor:g('an-dist-cnpj'), transportador:g('an-transp'), cnpj_transportador:g('an-transp-cnpj'), motorista:g('an-mot'), lacre:g('an-lacre'), cor:g('an-cor'), responsavel:g('an-resp'), cargo_responsavel:g('an-cargo'), perc_etanol:tab==='gasolina'?num(g('an-perc')):null, temperatura_considerada:r.tempRef, faixa_min:r.min, faixa_max:r.max, referencia:'tabelas do app antigo (a confirmar com a ANP)'};
   const linha={posto_id:config.posto_id, data:g('an-data')||hojeISO(), combustivel:r.comb, tanque:g('an-tanque')||null, volume_l:isNaN(num(g('an-litros')))?null:num(g('an-litros')), nota_numero:g('an-nf'), fornecedor:g('an-dist')||null, placa:g('an-placa').toUpperCase()||null, temperatura:r.temp, densidade:r.dens, teor:r.teor, ph:tab==='etanol'&&!isNaN(num(g('an-ph')))?num(g('an-ph')):null, aspecto:r.aspectoOk?'límpido':'com impureza', boletim_ok:!!anTog.boletim, resultado:r.resultado, observacao:g('an-obs')||null, feito_por:SESSAO.user.id, extras};
   aviso('Gravando a análise...');
   try{
     const {data:row,error}=await sb.from('recebimentos').insert(linha).select('id').single(); if(error) throw error;
-    const tipos={nota:'nota', boletim:'boletim', amostra:'geral'}; const nomes={nota:'Nota fiscal', boletim:'Boletim de conformidade', amostra:'Amostra'};
+    const tipos={nota:'nota', boletim:'boletim', lacre:'geral', amostra:'geral'}; const nomes={nota:'Nota fiscal', boletim:'Boletim de conformidade', lacre:'Lacre do tanque', amostra:'Amostra'};
     let i=0; const ks=Object.keys(anFotos).filter(k=>anFotos[k]);
     for(const k of ks){ aviso(`Enviando fotos ${++i} de ${ks.length}...`); const c=await subirFoto(anFotos[k]); await sb.from('fotos').insert({posto_id:config.posto_id, caminho:c, legenda:`${nomes[k]} — NF ${linha.nota_numero} (${r.comb})`, tipo:tipos[k], ref_id:row.id, feito_por:SESSAO.user.id}); }
     const al=[];
@@ -1495,7 +1498,7 @@ function renderRelatorioAnalise(x){
     ${L('Aspecto',r.aspectoOk?'Límpido':'<b style="color:var(--danger)">Com impureza</b>')}${L('Boletim de conformidade',x.boletim_ok?'Sim':'<b style="color:var(--danger)">Não veio</b>')}
   </table>${x.observacao?`<div class="rel-obs"><b>Observação:</b> ${esc(x.observacao)}</div>`:''}
   <div class="rel-obs">Referência: tabelas do app antigo da Rede. Limites oficiais da ANP <b>a confirmar</b>.</div>
-  <div class="rel-fotos">${Object.keys(x.fotos).filter(k=>x.fotos[k]).map(k=>`<figure><img src="${x.fotos[k]}" onclick="abrirLightbox(this.src)"><figcaption>${{nota:'Nota fiscal',boletim:'Boletim',amostra:'Amostra'}[k]}</figcaption></figure>`).join('')}</div></div>`;
+  <div class="rel-fotos">${Object.keys(x.fotos).filter(k=>x.fotos[k]).map(k=>`<figure><img src="${x.fotos[k]}" onclick="abrirLightbox(this.src)"><figcaption>${{nota:'Nota fiscal',boletim:'Boletim',lacre:'Lacre',amostra:'Amostra'}[k]}</figcaption></figure>`).join('')}</div></div>`;
   ultimoEnvio={ok:true};
   ultimoRelatorioTexto = `*ANÁLISE DE COMBUSTÍVEL — REDE BENEDETTI*\n${conforme?'✅ DENTRO DA FAIXA':(r.resultado==='pendente'?'⚠️ SEM REFERÊNCIA':'❌ FORA DA FAIXA')}\n\n📍 ${config.postoNome}\n📅 ${fmtData(x.data)}\n👤 ${x.extras.responsavel}${x.extras.cargo_responsavel?' · '+x.extras.cargo_responsavel:''}\n🔖 ${d.protocolo}\n\nNF ${x.nota_numero} · ${r.comb}${x.volume_l?' · '+fmtNum(x.volume_l,0)+' L':''}\nDistribuidor: ${x.fornecedor||'—'}\nMotorista: ${x.extras.motorista||'—'} · Placa ${x.placa||'—'}\nTemperatura ${fmtNum(r.temp,1)} °C · Densidade ${fmtNum(r.dens,4)}\nFaixa: ${r.min!==null?fmtNum(r.min,4)+' a '+fmtNum(r.max,4):'—'}${r.teor!==null?'\nTeor: '+fmtNum(r.teor,2)+' % m/m':''}\nAspecto: ${r.aspectoOk?'límpido':'com impureza'} · Boletim: ${x.boletim_ok?'sim':'não'}`;
   app.innerHTML=`${topbar('Relatório · Análise')}<div class="wrap wrap-nav"><div class="card rel-card">${relHeader(d,'Análise de Combustível — Recebimento')}${corpo}${rodapeRelatorio(d)}</div>${botoesCompartilhar()}</div>${bottomNav('')}`;
@@ -2022,9 +2025,11 @@ async function compartilharPdf(){
   const temApk=!!window.Android;
   if(temApk && !Android.compartilharArquivo){ toast('Atualize o app (versão 3.1) para enviar o PDF. Abrindo a impressão.'); imprimirPDF(); return; }
   const r=dadosDoRelatorio();
+  const laudo=(typeof LAUDO_ATUAL!=='undefined' && LAUDO_ATUAL && document.getElementById('laudo-marca'))?LAUDO_ATUAL:null;
+  if(laudo){ r.nome=laudo.nome; r.assunto=laudo.assunto; }
   aviso('Gerando o PDF...');
   let b64;
-  try{ b64=await gerarPdfBase64(); }catch(e){ fecharAviso(); toast('Não gerou o PDF: '+(e.message||e)); return; }
+  try{ b64= laudo ? await laudoPdfBase64(laudo.html) : await gerarPdfBase64(); }catch(e){ fecharAviso(); toast('Não gerou o PDF: '+(e.message||e)); return; }
   fecharAviso();
   if(temApk){ Android.compartilharArquivo(b64, r.nome, r.assunto, r.texto); return; }
   const bin=atob(b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
@@ -2032,6 +2037,130 @@ async function compartilharPdf(){
   if(navigator.canShare && navigator.canShare({files:[arq]})){ try{ await navigator.share({files:[arq], title:r.assunto, text:r.texto}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
   const a=document.createElement('a'); a.href=URL.createObjectURL(arq); a.download=r.nome; document.body.appendChild(a); a.click(); a.remove();
   toast('PDF baixado. Anexe no e-mail ou no WhatsApp.');
+}
+
+/* ===================== LAUDO E TEXTO IGUAIS AO APP ORIGINAL ("Registro de Analise da Qualidade") =====================
+   Os textos em LAUDO_S foram copiados do app original "Benedetti Combustiveis" (mesmas palavras e o mesmo layout). */
+const LAUDO_S = {"7705": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n<meta charset=\"utf-8\"/>\n<style>\n  * { margin: 0; padding: 0; box-sizing: border-box; }\n  html, body {\n    width: 210mm;\n    height: 297mm;\n    font-family: \"Helvetica Neue\", Helvetica, Arial, sans-serif;\n    font-size: 9pt;\n    color: #1a1a2e;\n    background: #ffffff;\n  }\n  .page {\n    width: 210mm;\n    height: 297mm;\n    display: flex;\n    flex-direction: column;\n    overflow: hidden;\n  }\n\n  /* CABEÇALHO */\n  .header {\n    background: linear-gradient(135deg, #003d7a 0%, #005293 60%, #0070c0 100%);\n    padding: 14px 22px 11px;\n    color: #ffffff;\n    flex-shrink: 0;\n  }\n  .header-top { display: flex; align-items: center; gap: 14px; margin-bottom: 7px; }\n  .header-badge {\n    width: 44px; height: 44px;\n    background: #FFD700; border-radius: 50%;\n    display: flex; align-items: center; justify-content: center;\n    font-size: 20pt; font-weight: 900; color: #003d7a; flex-shrink: 0; line-height: 1;\n  }\n  .header-text h1 { font-size: 13.5pt; font-weight: 800; letter-spacing: 0.4px; text-transform: uppercase; }\n  .header-text h2 { font-size: 8.5pt; font-weight: 400; opacity: 0.9; margin-top: 2px; }\n  .header-divider { border: none; border-top: 1px solid rgba(255,255,255,0.3); margin: 6px 0 5px; }\n  .header-meta { display: flex; justify-content: space-between; font-size: 7pt; opacity: 0.85; }\n  .status-stripe { height: 5px; background: ", "7703": "; flex-shrink: 0; }\n\n  /* CORPO */\n  .body {\n    flex: 1;\n    padding: 10px 18px 8px;\n    display: flex;\n    flex-direction: column;\n    gap: 7px;\n    overflow: hidden;\n  }\n\n  /* LINHAS */\n  .row { display: flex; gap: 10px; }\n  .col { flex: 1; }\n  .col-wide  { flex: 1.1; }\n  .col-narrow{ flex: 0.9; }\n\n  /* CARD */\n  .card { border: 1px solid #cbd5e1; border-radius: 5px; overflow: hidden; }\n  .card-header {\n    background: #003d7a; color: #ffffff;\n    padding: 5px 10px;\n    font-size: 7.5pt; font-weight: 700;\n    letter-spacing: 0.3px; text-transform: uppercase;\n  }\n\n  /* TABELAS */\n  table.data { width: 100%; border-collapse: collapse; }\n  table.data td {\n    padding: 5.5px 10px;\n    font-size: 8pt;\n    border-bottom: 1px solid #e2e8f0;\n    vertical-align: middle;\n    line-height: 1.3;\n  }\n  table.data tr:last-child td { border-bottom: none; }\n  table.data td.lbl {\n    width: 42%;\n    font-weight: 600;\n    color: #374151;\n    background: #f8fafc;\n    border-right: 1px solid #e2e8f0;\n  }\n  table.data td.val { color: #111827; }\n  table.data td.warn-lbl { color: #92400e; background: #fffbeb; font-weight: 700; }\n  table.data td.warn-val { color: #78350f; background: #fffbeb; font-size: 7.5pt; line-height: 1.3; }\n\n  /* CONCLUSÃO */\n  .conclusion {\n    border: 2px solid ", "1364": ";\n    border-radius: 5px;\n    background: ", "902": ";\n    padding: 11px 16px;\n    display: flex;\n    gap: 12px;\n    align-items: flex-start;\n    flex-shrink: 0;\n  }\n  .conclusion-icon { font-size: 24pt; font-weight: 900; color: ", "1061": "; line-height: 1; flex-shrink: 0; margin-top: 1px; }\n  .conclusion-content { flex: 1; }\n  .conclusion-title { font-size: 10.5pt; font-weight: 800; color: ", "1366": "; text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 3px; }\n  .conclusion-sub { font-size: 7.5pt; color: ", "7704": "; opacity: 0.85; margin-bottom: 7px; line-height: 1.4; }\n  table.chk-table { width: 100%; border-collapse: collapse; }\n  .chk-icon { width: 16px; font-size: 8pt; padding: 2px 4px 2px 0; vertical-align: top; }\n  .chk-text { font-size: 8pt; padding: 2px 0; line-height: 1.4; }\n  .ok-icon, .ok-text { color: #065f46; }\n  .fail-icon, .fail-text { color: #7f1d1d; }\n\n  /* ASSINATURA */\n  .signature-section {\n    border: 1px solid #cbd5e1;\n    border-radius: 5px;\n    padding: 11px 20px 12px;\n    background: #f8fafc;\n    flex-shrink: 0;\n  }\n  .signature-title {\n    font-size: 7.5pt; font-weight: 700; color: #003d7a;\n    text-transform: uppercase; letter-spacing: 0.3px;\n    margin-bottom: 20px;\n    border-bottom: 1px solid #cbd5e1; padding-bottom: 5px;\n  }\n  .signature-row { display: flex; justify-content: space-between; gap: 28px; }\n  .sig-block { flex: 1; text-align: center; }\n  .sig-line { border-top: 1.5px solid #374151; margin-bottom: 6px; }\n  .sig-label { font-size: 7.5pt; color: #4b5563; font-weight: 600; }\n  .sig-sub { font-size: 7pt; color: #9ca3af; margin-top: 2px; }\n\n  /* OBSERVAÇÕES */\n  .obs-section {\n    border: 1px solid #cbd5e1;\n    border-radius: 5px;\n    padding: 10px 14px;\n    background: #ffffff;\n    flex: 1;\n    min-height: 40px;\n  }\n  .obs-title {\n    font-size: 7.5pt; font-weight: 700; color: #003d7a;\n    text-transform: uppercase; letter-spacing: 0.3px;\n    margin-bottom: 6px;\n    border-bottom: 1px solid #e2e8f0; padding-bottom: 4px;\n  }\n  .obs-lines { display: flex; flex-direction: column; gap: 8px; }\n  .obs-line { border-bottom: 1px solid #e2e8f0; height: 16px; }\n\n  /* FOTOS — Página 2 dedicada */\n  .page-photos {\n    width: 210mm;\n    min-height: 297mm;\n    display: flex;\n    flex-direction: column;\n    page-break-before: always;\n  }\n  .photos-body {\n    flex: 1;\n    padding: 16px 20px 12px;\n    display: flex;\n    flex-direction: column;\n    gap: 16px;\n  }\n  .photos-page-title {\n    font-size: 11pt;\n    font-weight: 800;\n    color: #003d7a;\n    text-transform: uppercase;\n    letter-spacing: 0.5px;\n    border-bottom: 2px solid #003d7a;\n    padding-bottom: 6px;\n    margin-bottom: 4px;\n  }\n  .photos-page-sub {\n    font-size: 8pt;\n    color: #64748b;\n    margin-bottom: 8px;\n  }\n  .photos-grid {\n    display: flex;\n    flex-direction: row;\n    gap: 16px;\n    flex: 1;\n  }\n  .photo-item {\n    flex: 1;\n    display: flex;\n    flex-direction: column;\n    align-items: center;\n    gap: 8px;\n    border: 1px solid #cbd5e1;\n    border-radius: 8px;\n    padding: 12px;\n    background: #f8fafc;\n  }\n  .photo-img {\n    width: 100%;\n    max-height: 320px;\n    object-fit: contain;\n    border-radius: 6px;\n    border: 1px solid #cbd5e1;\n    background: #ffffff;\n  }\n  .photo-caption {\n    font-size: 9pt;\n    color: #003d7a;\n    font-weight: 700;\n    text-align: center;\n    padding: 4px 8px;\n    background: #e0f2fe;\n    border-radius: 4px;\n    width: 100%;\n  }\n  .photo-placeholder {\n    width: 100%;\n    height: 280px;\n    background: #f1f5f9;\n    border: 2px dashed #94a3b8;\n    border-radius: 6px;\n    display: flex;\n    align-items: center;\n    justify-content: center;\n    font-size: 9pt;\n    color: #64748b;\n    text-align: center;\n    padding: 16px;\n  }\n  .photo-ref {\n    font-size: 7.5pt;\n    color: #94a3b8;\n    text-align: center;\n    margin-top: 2px;\n  }\n\n  /* RODAPÉ */\n  .footer {\n    background: #003d7a; color: rgba(255,255,255,0.85);\n    padding: 7px 18px;\n    display: flex; justify-content: space-between; align-items: center;\n    font-size: 7pt;\n    flex-shrink: 0;\n  }\n  .footer strong { color: #FFD700; }\n\n  @page { size: A4 portrait; margin: 0; }\n</style>\n</head>\n<body>\n<div class=\"page\">\n\n  <!-- CABEÇALHO -->\n  <div class=\"header\">\n    <div class=\"header-top\">\n      <div class=\"header-badge\">B</div>\n      <div class=\"header-text\">\n        <h1>Registro de Análise da Qualidade</h1>\n        <h2>Rede Benedetti – Postos Revendedores de Combustíveis</h2>\n      </div>\n    </div>\n    <hr class=\"header-divider\"/>\n    <div class=\"header-meta\">\n      <span>Resolução ANP nº 9/2007 (alterada) – Controle de Qualidade no Recebimento</span>\n      <span>Emitido em: ", "7687": "</span>\n    </div>\n  </div>\n  <div class=\"status-stripe\"></div>\n\n  <!-- CORPO -->\n  <div class=\"body\">\n\n    <!-- LINHA 1: Identificação + Distribuidor -->\n    <div class=\"row\">\n      <div class=\"col\">\n        <div class=\"card\">\n          <div class=\"card-header\">1. Identificação do Recebimento</div>\n          <table class=\"data\">\n            <tr><td class=\"lbl\">Nota Fiscal</td><td class=\"val\">", "2610": "</td></tr>\n            <tr><td class=\"lbl\">Data de Recebimento</td><td class=\"val\">", "7710": "</td></tr>\n            <tr><td class=\"lbl\">Identificação da Amostra</td><td class=\"val\">", "2620": "</td></tr>\n            <tr><td class=\"lbl\">Volume Recebido</td><td class=\"val\">", "7643": " litros</td></tr>\n          </table>\n        </div>\n      </div>\n      <div class=\"col\">\n        <div class=\"card\">\n          <div class=\"card-header\">2. Distribuidor</div>\n          <table class=\"data\">\n            <tr><td class=\"lbl\">Razão Social</td><td class=\"val\">", "2606": "</td></tr>\n            <tr><td class=\"lbl\">CNPJ</td><td class=\"val\">", "7640": "</td></tr>\n            <tr><td class=\"lbl\">Autorização ANP</td><td class=\"val\">–</td></tr>\n            <tr><td class=\"lbl\">Tipo de Fornecimento</td><td class=\"val\">Distribuidor Autorizado</td></tr>\n          </table>\n        </div>\n      </div>\n    </div>\n\n    <!-- LINHA 2: Transportador + Posto -->\n    <div class=\"row\">\n      <div class=\"col\">\n        <div class=\"card\">\n          <div class=\"card-header\">3. Transportador</div>\n          <table class=\"data\">\n            <tr><td class=\"lbl\">Razão Social</td><td class=\"val\">", "2614": "</td></tr>\n            <tr><td class=\"lbl\">Motorista</td><td class=\"val\">", "7714": "</td></tr>\n            <tr><td class=\"lbl\">Placa do Caminhão-Tanque</td><td class=\"val\">", "7712": "</td></tr>\n            <tr><td class=\"lbl\">Nº do Lacre</td><td class=\"val\">", "7716": "</td></tr>\n          </table>\n        </div>\n      </div>\n      <div class=\"col\">\n        <div class=\"card\">\n          <div class=\"card-header\">4. Posto Revendedor Destinatário</div>\n          <table class=\"data\">\n            <tr><td class=\"lbl\">Razão Social</td><td class=\"val\">", "1148": "</td></tr>\n            ", "7720": "<tr><td class=\"lbl\">Endereço</td><td class=\"val\">", "2622": "</td></tr>\n       <tr><td class=\"lbl\">CEP</td><td class=\"val\">", "1147": "</td></tr>", "7576": "\n            <tr><td class=\"lbl\">Autorização ANP</td><td class=\"val\">–</td></tr>\n          </table>\n        </div>\n      </div>\n    </div>\n\n    <!-- LINHA 3: Resultados + Responsáveis -->\n    <div class=\"row\">\n      <div class=\"col col-wide\">\n        <div class=\"card\">\n          <div class=\"card-header\">5. Resultados das Análises de Qualidade</div>\n          <table class=\"data\">\n            <tr><td class=\"lbl\">Tipo de Produto</td><td class=\"val\">", "1149": "</td></tr>\n            <tr><td class=\"lbl\">Aspecto Visual</td><td class=\"val\">", "2607": "</td></tr>\n            <tr><td class=\"lbl\">Cor Visual</td><td class=\"val\">", "2615": "</td></tr>\n            <tr><td class=\"lbl\">Temperatura da Amostra</td><td class=\"val\">", "7623": " °C</td></tr>\n            <tr><td class=\"lbl\">Densidade Observada</td><td class=\"val\">", "7622": " g/cm³ @ ", "7646": " °C</td></tr>\n            <tr><td class=\"lbl\">Densidade a 20 °C (ASTM D1250)</td><td class=\"val\">", "7633": "</td></tr>\n            <tr><td class=\"lbl\">Faixa de Referência ANP</td><td class=\"val\">", "991": " a ", "7639": " g/cm³</td></tr>\n            ", "1153": "\n            ", "7581": "\n          </table>\n        </div>\n      </div>\n      <div class=\"col col-narrow\">\n        <div class=\"card\">\n          <div class=\"card-header\">6. Responsáveis pelo Recebimento</div>\n          <table class=\"data\">\n            <tr><td class=\"lbl\">Responsável</td><td class=\"val\">", "2612": "</td></tr>\n            <tr><td class=\"lbl\">Lacre do Compartimento</td><td class=\"val\">", "7653": "</td></tr>\n            <tr><td class=\"lbl\">Data / Hora da Análise</td><td class=\"val\">", "7711": "</td></tr>\n            <tr><td class=\"lbl\">Método de Análise</td><td class=\"val\">Densímetro / Termômetro</td></tr>\n            <tr><td class=\"lbl\">Norma Aplicada</td><td class=\"val\">ABNT NBR 7148</td></tr>\n            <tr><td class=\"lbl\">Equipamento Calibrado</td><td class=\"val\">Sim</td></tr>\n            <tr><td class=\"lbl\">Condições Ambientais</td><td class=\"val\">Normais</td></tr>\n          </table>\n        </div>\n      </div>\n    </div>\n\n    <!-- CONCLUSÃO -->\n    <div class=\"conclusion\">\n      <div class=\"conclusion-icon\">", "2605": "</div>\n      <div class=\"conclusion-content\">\n        <div class=\"conclusion-title\">", "2604": "</div>\n        <div class=\"conclusion-sub\">", "796": "</div>\n        ", "7605": "\n      </div>\n    </div>\n\n    <!-- ASSINATURA -->\n    <div class=\"signature-section\">\n      <div class=\"signature-title\">Declaração e Assinaturas dos Responsáveis</div>\n      <div class=\"signature-row\">\n        <div class=\"sig-block\">\n          <div class=\"sig-line\"></div>\n          <div class=\"sig-label\">Responsável pelo Recebimento</div>\n          <div class=\"sig-sub\">", "794": "</div>\n        </div>\n        <div class=\"sig-block\">\n          <div class=\"sig-line\"></div>\n          <div class=\"sig-label\">Gerente / Supervisor do Posto</div>\n          <div class=\"sig-sub\">Carimbo e Assinatura</div>\n        </div>\n        <div class=\"sig-block\">\n          <div class=\"sig-line\"></div>\n          <div class=\"sig-label\">Motorista / Transportador</div>\n          <div class=\"sig-sub\">", "7586": "</div>\n        </div>\n      </div>\n    </div>\n\n    <!-- OBSERVAÇÕES -->\n    <div class=\"obs-section\">\n      <div class=\"obs-title\">Observações / Ocorrências</div>\n      <div class=\"obs-lines\">\n        <div class=\"obs-line\"></div>\n        <div class=\"obs-line\"></div>\n        <div class=\"obs-line\"></div>\n      </div>\n    </div>\n\n  </div><!-- /body -->\n\n  <!-- RODAPÉ -->\n  <div class=\"footer\">\n    <div>\n      <strong>Rede Benedetti</strong> – Sistema de Controle de Qualidade de Combustíveis &nbsp;|&nbsp;\n      Documento gerado eletronicamente em ", "7575": "\n    </div>\n    <div style=\"text-align:right;\">\n      Resolução ANP nº 9/2007 (alterada) &nbsp;|&nbsp; Registro de Análise da Qualidade – RAQ\n    </div>\n  </div>\n\n</div>\n\n", "883": "\n</body>\n</html>", "7607": "\n  <!-- PÁGINA 2: REGISTRO FOTOGRÁFICO -->\n  <div class=\"page-photos\">\n\n    <!-- CABEÇALHO (igual ao da página 1) -->\n    <div class=\"header\">\n      <div class=\"header-top\">\n        <div class=\"header-badge\">B</div>\n        <div class=\"header-text\">\n          <h1>Registro Fotográfico</h1>\n          <h2>Rede Benedetti – Postos Revendedores de Combustíveis</h2>\n        </div>\n      </div>\n      <hr class=\"header-divider\"/>\n      <div class=\"header-meta\">\n        <span>NF: ", "7616": " — ", "1370": "</span>\n        <span>Emitido em: ", "7707": "</span>\n      </div>\n    </div>\n    <div class=\"status-stripe\"></div>\n\n    <!-- FOTOS -->\n    <div class=\"photos-body\">\n      <div class=\"photos-page-title\">📸 Registro Fotográfico da Análise</div>\n      <div class=\"photos-page-sub\">Imagens capturadas no momento do recebimento do combustível — NF ", "995": "</div>\n      <div class=\"photos-grid\">\n        ", "1152": "\n        ", "7587": "\n      </div>\n    </div>\n\n    <!-- RODÁPÉ -->\n    <div class=\"footer\">\n      <div>\n        <strong>Rede Benedetti</strong> – Sistema de Controle de Qualidade de Combustíveis &nbsp;|&nbsp;\n        Documento gerado eletronicamente em ", "7602": "\n      </div>\n      <div style=\"text-align:right;\">\n        Resolução ANP nº 9/2007 (alterada) &nbsp;|&nbsp; Página 2 de 2\n      </div>\n    </div>\n\n  </div>", "7593": "\n        <div class=\"photo-item\">\n          <div class=\"photo-caption\">🔒 Lacre do Tanque / Compartimento</div>\n          <img src=\"data:image/jpeg;base64,", "7654": "\" class=\"photo-img\" />\n          <div class=\"photo-ref\">Foto do lacre — verificar integridade antes do recebimento</div>\n        </div>", "7600": "\n        <div class=\"photo-item\">\n          <div class=\"photo-caption\">🧪 Aspecto Visual do Produto</div>\n          <img src=\"data:image/jpeg;base64,", "7655": "\" class=\"photo-img\" />\n          <div class=\"photo-ref\">Foto do produto — verificar cor, limpidez e ausência de impurezas</div>\n        </div>", "7585": "\n        <div class=\"photo-item\">\n          <div class=\"photo-caption\">🔒 Lacre do Tanque / Compartimento</div>\n          <div class=\"photo-placeholder\">🔒<br/>Lacre do Tanque<br/><small>Imagem capturada no dispositivo</small></div>\n        </div>", "7597": "\n        <div class=\"photo-item\">\n          <div class=\"photo-caption\">🧪 Aspecto Visual do Produto</div>\n          <div class=\"photo-placeholder\">🧪<br/>Aspecto do Produto<br/><small>Imagem capturada no dispositivo</small></div>\n        </div>", "7718": "<tr><td class=\"chk-icon ok-icon\">✓</td><td class=\"chk-text ok-text\">", "7652": " — CONFORME</td></tr>", "7717": "<tr><td class=\"chk-icon fail-icon\">✖</td><td class=\"chk-text fail-text\">", "7632": " — NÃO CONFORME</td></tr>", "7719": "<tr><td class=\"lbl warn-lbl\">⚠️ Alerta</td><td class=\"val warn-val\">", "7708": "<tr><td class=\"lbl\">Teor Alcoólico (Tabela ANP)</td><td class=\"val\">", "7709": "<tr><td class=\"lbl\">Teor Alcoólico (Tabela ANP)</td><td class=\"val\"><span style=\"color:#dc2626\">Densidade fora do range da tabela ANP</span></td></tr>", "7667": "% m/m — Faixa: ", "7682": "%–", "7665": "% m/m — ", "7706": "<span style=\"color:#dc2626;font-weight:700\">NÃO CONFORME</span>", "1369": "<span style=\"color:#059669;font-weight:700\">CONFORME</span>", "2638": "<tr><td class=\"lbl\">Teor de Etanol (declarado)</td><td class=\"val\">", "2641": "<tr><td class=\"lbl\">pH do Etanol</td><td class=\"val\">", "7630": " — Faixa ANP: 6,0–8,0 — ", "7596": "*REGISTRO DE ANÁLISE DE QUALIDADE - REDE BENEDETTI*\n\n", "2242": "*Status:* ", "7847": "✓ PRODUTO CONFORME ANP", "7784": "✖ PRODUTO NÃO CONFORME", "1187": "*DADOS DO RECEBIMENTO:*\n", "3779": "NF: ", "3327": "Data: ", "1398": "Amostra: ", "485": "Distribuidor: ", "1497": "Volume: ", "2512": "Transportador: ", "2044": "Motorista: ", "4383": "Placa: ", "4054": "Lacre: ", "4392": "Posto: ", "7867": "Responsável: ", "4915": "Tipo: ", "4790": "Temperatura: ", "7604": "°C\n", "1255": "Densidade: ", "7591": " g/cm³\n", "1214": "Aspecto: ", "1472": "Cor: ", "4797": "Teor/pH: ", "7584": "\n*REFERÊNCIAS ANP:*\n", "7599": "Resolução: ANP nº 9/2007\n", "7769": "Densidade Mín: ", "7768": "Densidade Máx: ", "691": "\n*Conformidades:*\n", "7579": "\n*Não Conformidades:*\n", "7610": "\n_Documento gerado automaticamente conforme Resolução ANP nº 9/2007_", "7844": "✓ ", "7850": "✖ ", "2893": "Produto Aprovado para Recebimento", "7854": "Produto Reprovado – Não Receber", "7895": "Todas as características analisadas estão dentro das especificações da Resolução ANP nº 9/2007.", "7685": "Produto fora das especificações. Notificar a ANP em até 24 horas conforme Resolução ANP nº 9/2007.", "7843": "✓", "7849": "✖", "7679": "ETANOL HIDRATADO COMBUSTÍVEL (EHC)", "7915": "ÓLEO DIESEL S10", "1099": "GASOLINA C COMUM ("};
+
+const LZ = k => LAUDO_S[String(k)];
+let LAUDO_ATUAL = null;
+function laudoAgora(){ return new Date().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
+function laudoDados(x){
+  const r=x.r, e=x.extras||{}, tab=tabelaDoComb(r.comb), ok=r.resultado==='conforme';
+  const v=t=>(t===null||t===undefined||t==='')?'–':esc(String(t));
+  const tipo = tab==='etanol'?LZ(7679):(tab==='gasolina'?LZ(1099)+esc(r.comb)+')':(String(r.comb).toUpperCase().includes('S10')?LZ(7915):esc(String(r.comb).toUpperCase())));
+  const ph = (x.ph!==null&&x.ph!==undefined&&!isNaN(x.ph))?Number(x.ph):null;
+  const phOk = ph===null?null:(ph>=6&&ph<=8);
+  const itensOk=[], itensFalha=[];
+  (r.aspectoOk?itensOk:itensFalha).push('Aspecto visual: '+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas'));
+  if(r.densOk!==null) (r.densOk?itensOk:itensFalha).push('Massa específica: '+fmtNum(r.dens,4)+' g/cm³ (faixa '+fmtNum(r.min,4)+'–'+fmtNum(r.max,4)+')');
+  if(tab==='etanol' && r.teor!==null) (r.teorOk!==false?itensOk:itensFalha).push('Teor alcoólico: '+fmtNum(r.teor,2)+'% m/m');
+  if(phOk!==null) (phOk?itensOk:itensFalha).push('pH: '+fmtNum(ph,1));
+  return {r,e,tab,ok,v,tipo,ph,phOk,itensOk,itensFalha};
+}
+function laudoTextoWhats(x){
+  const {r,e,tab,ok,ph,itensOk,itensFalha}=laudoDados(x);
+  let t=LZ(7596)+LZ(2242)+(ok?LZ(7847):LZ(7784))+'\n\n';
+  t+=LZ(1187);
+  t+=LZ(3779)+(x.nota_numero||'–')+'\n';
+  t+=LZ(3327)+fmtData(x.data)+'\n';
+  t+=LZ(1398)+(e.amostra||'–')+'\n';
+  t+=LZ(485)+(x.fornecedor||'–')+(e.cnpj_distribuidor?' ('+e.cnpj_distribuidor+')\n':'\n');
+  t+=LZ(1497)+(x.volume_l?fmtNum(x.volume_l,0):'–')+' L\n';
+  t+=LZ(2512)+(e.transportador||'–')+'\n';
+  t+=LZ(2044)+(e.motorista||'–')+'\n';
+  t+=LZ(4383)+(x.placa||'–')+'\n';
+  t+=LZ(4054)+(e.lacre||'–')+'\n';
+  t+=LZ(4392)+(config.postoNome||'')+'\n';
+  t+=LZ(7867)+(e.responsavel||'–')+(e.cargo_responsavel?' ('+e.cargo_responsavel+')':'')+'\n';
+  t+=LZ(4915)+r.comb+'\n';
+  t+=LZ(4790)+fmtNum(r.temp,1)+LZ(7604);
+  t+=LZ(1255)+fmtNum(r.dens,4)+LZ(7591);
+  t+=LZ(1214)+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas')+'\n';
+  t+=LZ(1472)+(e.cor||'–')+'\n';
+  if(tab==='etanol') t+=LZ(4797)+(r.teor!==null?fmtNum(r.teor,2)+'% m/m':'–')+' / '+(ph!==null?fmtNum(ph,1):'–')+'\n';
+  if(tab==='gasolina' && e.perc_etanol!==null && !isNaN(e.perc_etanol)) t+='Teor de etanol: '+fmtNum(e.perc_etanol,0)+'%\n';
+  t+=LZ(7584)+LZ(7599);
+  if(r.min!==null){ t+=LZ(7769)+fmtNum(r.min,4)+'\n'+LZ(7768)+fmtNum(r.max,4)+'\n'; }
+  if(itensOk.length) t+=LZ(691)+itensOk.map(i=>LZ(7844)+i).join('\n')+'\n';
+  if(itensFalha.length) t+=LZ(7579)+itensFalha.map(i=>LZ(7850)+i).join('\n')+'\n';
+  if(x.observacao) t+='\nObservação: '+x.observacao+'\n';
+  t+=LZ(7610);
+  return t;
+}
+function laudoFoto(src, legenda, ref){
+  return `\n        <div class="photo-item">\n          <div class="photo-caption">${legenda}</div>\n          <img src="${src}" class="photo-img" />\n          <div class="photo-ref">${ref}</div>\n        </div>`;
+}
+function laudoHtml(x){
+  const {r,e,tab,ok,v,tipo,ph,phOk,itensOk,itensFalha}=laudoDados(x);
+  const emit=laudoAgora();
+  const cor= ok?{stripe:'#10b981',borda:'#10b981',fundo:'#ecfdf5',ic:'#065f46'}:{stripe:'#ef4444',borda:'#ef4444',fundo:'#fef2f2',ic:'#7f1d1d'};
+  const span=b=>b?LZ(1369):LZ(7706);
+  let extra='';
+  if(tab==='etanol'){
+    extra += r.teor===null?LZ(7709):LZ(7708)+fmtNum(r.teor,2)+LZ(7667)+fmtNum(TEOR_ETANOL.min,1)+LZ(7682)+fmtNum(TEOR_ETANOL.max,1)+LZ(7665)+span(r.teorOk!==false)+LZ(1147);
+    if(ph!==null) extra += LZ(2641)+fmtNum(ph,1)+LZ(7630)+span(phOk)+LZ(1147);
+  }
+  if(tab==='gasolina' && e.perc_etanol!==null && e.perc_etanol!==undefined && !isNaN(e.perc_etanol)) extra += LZ(2638)+fmtNum(e.perc_etanol,0)+'% v/v'+LZ(1147);
+  let alerta='';
+  if(!x.boletim_ok) alerta += LZ(7719)+'Boletim de conformidade do distribuidor não foi entregue.'+LZ(1147);
+  if(r.resultado==='pendente') alerta += LZ(7719)+'Sem faixa de referência para esta temperatura — conferir.'+LZ(1147);
+  const chk = '\n    <table class="chk-table">\n      '+itensOk.map(i=>LZ(7718)+esc(i)+LZ(7652)).join('')+itensFalha.map(i=>LZ(7717)+esc(i)+LZ(7632)).join('')+'\n    </table>';
+  const f=x.fotos||{};
+  let fotos='';
+  fotos += f.lacre? laudoFoto(f.lacre,'🔒 Lacre do Tanque / Compartimento','Foto do lacre — verificar integridade antes do recebimento') : LZ(7585);
+  fotos += f.amostra? laudoFoto(f.amostra,'🧪 Aspecto Visual do Produto','Foto do produto — verificar cor, limpidez e ausência de impurezas') : LZ(7597);
+  if(f.nota) fotos += laudoFoto(f.nota,'📄 Nota Fiscal','NF '+esc(x.nota_numero||''));
+  if(f.boletim) fotos += laudoFoto(f.boletim,'📋 Boletim de Conformidade','Boletim do distribuidor');
+  const pag2 = LZ(7607)+v(x.nota_numero)+LZ(7616)+esc(r.comb)+LZ(1370)+emit+LZ(7707)+v(x.nota_numero)+LZ(995)+fotos+LZ(1152)+LZ(7587)+emit+LZ(7602);
+  let h = LZ(7705)+cor.stripe+LZ(7703)+cor.borda+LZ(1364)+cor.fundo+LZ(902)+cor.ic+LZ(1061)+cor.ic+LZ(1366)+cor.ic+LZ(7704)
+    +emit+LZ(7687)+v(x.nota_numero)+LZ(2610)+fmtData(x.data)+LZ(7710)+v(e.amostra)+LZ(2620)+(x.volume_l?fmtNum(x.volume_l,0):'–')+LZ(7643)
+    +v(x.fornecedor)+LZ(2606)+v(e.cnpj_distribuidor)+LZ(7640)
+    +v(e.transportador)+LZ(2614)+v(e.motorista)+LZ(7714)+v(x.placa)+LZ(7712)+v(e.lacre)+LZ(7716)
+    +esc(config.postoNome||'')+LZ(1148)+LZ(7576)
+    +tipo+LZ(1149)+(r.aspectoOk?'Límpido e isento de impurezas':'Turvo / com impurezas')+LZ(2607)+v(e.cor)+LZ(2615)+fmtNum(r.temp,1)+LZ(7623)
+    +fmtNum(r.dens,4)+LZ(7622)+fmtNum(r.temp,1)+LZ(7646)+'–'+LZ(7633)+(r.min!==null?fmtNum(r.min,4):'–')+LZ(991)+(r.max!==null?fmtNum(r.max,4):'–')+LZ(7639)
+    +extra+LZ(1153)+alerta+LZ(7581)
+    +v((e.responsavel||'')+(e.cargo_responsavel?' ('+e.cargo_responsavel+')':''))+LZ(2612)+v(e.lacre)+LZ(7653)+emit+LZ(7711)
+    +(ok?LZ(7843):LZ(7849))+LZ(2605)+(ok?LZ(2893):LZ(7854))+LZ(2604)+(ok?LZ(7895):LZ(7685))+LZ(796)+chk+LZ(7605)
+    +v(e.responsavel)+LZ(794)+v(e.motorista)+LZ(7586)+emit+LZ(7575)+pag2+LZ(883);
+  if(x.observacao) h=h.replace('<div class="obs-lines">','<div style="font-size:8pt;margin-bottom:6px">'+esc(x.observacao)+'</div>\n      <div class="obs-lines">');
+  return h;
+}
+// relatorio da analise: tela igual, mas o texto do WhatsApp e o PDF seguem o app original
+const _renderRelAnaliseOrig = renderRelatorioAnalise;
+renderRelatorioAnalise = function(x){
+  _renderRelAnaliseOrig(x);
+  try{
+    ultimoRelatorioTexto = laudoTextoWhats(x);
+    LAUDO_ATUAL = {html: laudoHtml(x), nome: 'RAQ_'+(x.nota_numero||'sem_nf')+'_'+(x.data||'sem_data')+'_'+String(x.r.comb).replace(/\s+/g,'_')+'.pdf', assunto:'Registro de Análise da Qualidade — NF '+(x.nota_numero||'')+' — '+(config.postoNome||'')};
+    const m=document.createElement('i'); m.id='laudo-marca'; m.style.display='none'; app.appendChild(m);
+  }catch(err){ LAUDO_ATUAL=null; }
+};
+async function laudoPdfBase64(html){
+  await carregarHtml2pdf();
+  const fr=document.createElement('iframe');
+  fr.style.cssText='position:fixed;left:-10000px;top:0;width:794px;height:1123px;border:0;';
+  document.body.appendChild(fr);
+  try{
+    const d=fr.contentDocument; d.open(); d.write(html.replace('</style>','  html, body { height:auto !important; }\n  .page-photos { height:297mm; overflow:hidden; }\n</style>')); d.close();
+    await new Promise(ok=>setTimeout(ok,60));
+    await Promise.all([...d.images].map(im=>im.complete?0:new Promise(ok=>{im.onload=im.onerror=ok;})));
+    const paginas=[d.querySelector('.page'), d.querySelector('.page-photos')].filter(Boolean);
+    // pega um PDF A4 vazio do proprio gerador (ele nao expõe o jsPDF solto) e escreve as paginas nele
+    const vazio=document.createElement('div'); vazio.innerHTML='&nbsp;';
+    const pdf=await window.html2pdf().set({margin:0,jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}}).from(vazio).toPdf().get('pdf');
+    while(pdf.internal.getNumberOfPages()>1) pdf.deletePage(pdf.internal.getNumberOfPages());
+    for(let i=0;i<paginas.length;i++){
+      const cv=await window.html2pdf().set({html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff',windowWidth:794}}).from(paginas[i]).toCanvas().get('canvas');
+      if(i>0) pdf.addPage(); else { pdf.setPage(1); pdf.setFillColor(255,255,255); pdf.rect(0,0,210,297,'F'); }
+      const alt=Math.min(297, 210*cv.height/cv.width);
+      pdf.addImage(cv.toDataURL('image/jpeg',0.85),'JPEG',0,0,210,alt);
+    }
+    const uri=pdf.output('datauristring');
+    return uri.slice(uri.indexOf(',')+1);
+  } finally { fr.remove(); }
 }
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
