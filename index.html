@@ -1525,52 +1525,191 @@ window.notaLida = function(json){
   document.getElementById('an-lido').innerHTML=`<div class="msg-box ${ok>=5?'ok':''}"><b>Li da nota (${ok} de ${itens.length} campos):</b><br>${itens.map(([a,b])=>`${a}: ${b?'<b>'+esc(b)+'</b>':'<span style="color:var(--danger)">não achei, preencha</span>'}`).join('<br>')}<br><span style="font-size:12px">Os campos em amarelo foram preenchidos pela leitura. <b>Confira antes de salvar.</b></span></div>`;
 };
 
-/* ---------- DRENAGEM ---------- */
+/* ---------- DRENAGEM (igual ao app "ANP Drenagem": tanques com prazo, status, registros e relatório) ---------- */
+const PERIODOS_DREN = [[1,'Diária (todo dia)'],[7,'Semanal (a cada 7 dias)'],[14,'Quinzenal (a cada 14 dias)'],[30,'Mensal (a cada 30 dias)'],[90,'Trimestral (a cada 90 dias)']];
+function nomePeriodo(d){ const p=PERIODOS_DREN.find(x=>x[0]===Number(d)); return p?p[1]:`A cada ${d} dias`; }
+let DR = {aba:'tanques', tanques:[], regs:[], carregado:false};
 let drFotos = {}, drTog = {};
-function renderDrenagem(){
+function drQuando(r){ return r.data_hora ? new Date(r.data_hora) : new Date((r.data||hojeISO())+'T12:00:00'); }
+function drFmtQuando(r){ const d=drQuando(r); return r.data_hora ? d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}) : d.toLocaleDateString('pt-BR'); }
+function drRegsDoTanque(t){ return DR.regs.filter(r=>r.tanque_id===t.id || (!r.tanque_id && String(r.tanque||'').trim().toLowerCase()===String(t.nome).trim().toLowerCase())); }
+function statusTanque(t){
+  const regs=drRegsDoTanque(t); const ult=regs.length?regs.map(drQuando).sort((a,b)=>b-a)[0]:null;
+  if(!ult) return {cod:'pendente', txt:'PENDENTE', cls:'warn', ult:null, prox:null, dias:null, desc:'Nunca foi drenado'};
+  const prox=new Date(ult); prox.setDate(prox.getDate()+Number(t.periodicidade_dias||7));
+  const h=new Date(); h.setHours(0,0,0,0); const p0=new Date(prox); p0.setHours(0,0,0,0);
+  const dias=Math.round((p0-h)/86400000);
+  if(dias<0) return {cod:'atrasada', txt:'ATRASADA', cls:'bad', ult, prox, dias, desc:`Atrasada há ${-dias} dia${dias===-1?'':'s'}`};
+  if(dias===0) return {cod:'hoje', txt:'VENCE HOJE', cls:'warn', ult, prox, dias, desc:'Drenar hoje'};
+  return {cod:'emdia', txt:'EM DIA', cls:'ok', ult, prox, dias, desc:`Faltam ${dias} dia${dias===1?'':'s'}`};
+}
+async function drCarregarTudo(){
+  const [t,r]=await Promise.all([
+    sb.from('tanques').select('*').eq('posto_id',config.posto_id).order('nome'),
+    sb.from('drenagens').select('id,data,data_hora,tanque,tanque_id,combustivel,agua,sedimento,volume_ml,volume_drenado_l,responsavel,observacao,criado_em').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(500)
+  ]);
+  if(t.error||r.error) throw (t.error||r.error);
+  DR.tanques=(t.data||[]).sort((a,b)=>porNomeTanque(a.nome,b.nome)); DR.regs=r.data||[]; DR.carregado=true;
+}
+function porNomeTanque(a,b){ const na=parseInt(String(a).replace(/\D+/g,' ').trim()), nb=parseInt(String(b).replace(/\D+/g,' ').trim()); if(!isNaN(na)&&!isNaN(nb)&&na!==nb) return na-nb; return String(a).localeCompare(String(b),'pt-BR'); }
+function drAbas(){
+  const ab=[['tanques','Tanques'],['registros','Registros'],['relatorio','Relatório']];
+  return `<div style="display:flex;gap:6px;margin:4px 0 12px">${ab.map(([k,n])=>`<button class="btn ${DR.aba===k?'btn-primary':''}" style="margin:0;flex:1;padding:10px 4px;${DR.aba===k?'':'background:var(--card);border:1px solid var(--line);color:var(--ink)'}" onclick="DR.aba='${k}';renderDrenagem()">${n}</button>`).join('')}</div>`;
+}
+async function renderDrenagem(){
+  app.innerHTML=`${topbar('Drenagem dos tanques')}<div class="wrap wrap-nav">${drAbas()}<div id="dr-corpo"><div class="empty">Carregando...</div></div></div>${bottomNav('drenagem')}`;
+  try{ await drCarregarTudo(); }catch(e){ document.getElementById('dr-corpo').innerHTML='<div class="empty">Sem conexão para carregar. Toque em Drenagem de novo.</div>'; return; }
+  const box=document.getElementById('dr-corpo'); if(!box) return;
+  if(DR.aba==='registros') box.innerHTML=drHtmlRegistros();
+  else if(DR.aba==='relatorio') box.innerHTML=drHtmlRelatorioOpcoes();
+  else box.innerHTML=drHtmlTanques();
+  if(DR.aba==='registros') drFotosLista();
+}
+function drHtmlTanques(){
+  const ativos=DR.tanques.filter(t=>t.ativo), inativos=DR.tanques.filter(t=>!t.ativo);
+  if(!ativos.length) return `<div class="card center"><p><b>Nenhum tanque cadastrado.</b></p><p class="muted">Cadastre cada tanque com a periodicidade de drenagem. O app avisa quando a drenagem estiver atrasada.</p>${podeGerir()?`<button class="btn btn-accent" onclick="drFormTanque()">+ Adicionar primeiro tanque</button>`:'<p class="muted">Peça ao gerente para cadastrar os tanques.</p>'}</div>`+drListaInativos(inativos);
+  const st=ativos.map(t=>[t,statusTanque(t)]);
+  const atras=st.filter(x=>x[1].cod==='atrasada').length, pend=st.filter(x=>x[1].cod==='pendente'||x[1].cod==='hoje').length;
+  let h='';
+  if(atras) h+=`<div class="msg-box" style="border-color:var(--danger);color:var(--danger)"><b>⚠ ${atras} tanque${atras>1?'s':''} com drenagem atrasada!</b></div>`;
+  else if(pend) h+=`<div class="msg-box"><b>${pend} tanque${pend>1?'s':''} para drenar hoje ou nunca drenado${pend>1?'s':''}.</b></div>`;
+  else h+=`<div class="msg-box ok">✓ Todos os tanques com a drenagem em dia.</div>`;
+  h+=st.map(([t,s])=>`<div class="card">
+    <div class="list-item" style="padding:0"><div class="meta"><strong>${esc(t.nome)}</strong><div class="muted">${esc(t.combustivel||'')}${t.capacidade_l?' · '+fmtNum(t.capacidade_l,0)+' L':''}</div></div><span class="pill ${s.cls}">${s.txt}</span></div>
+    <div class="muted" style="margin-top:8px;font-size:13px;line-height:1.6">Periodicidade: <b>${nomePeriodo(t.periodicidade_dias)}</b><br>Última drenagem: <b>${s.ult?s.ult.toLocaleDateString('pt-BR'):'—'}</b><br>Próxima drenagem: <b>${s.prox?s.prox.toLocaleDateString('pt-BR'):'agora'}</b> · ${s.desc}</div>
+    <div style="display:flex;gap:6px;margin-top:10px"><button class="btn btn-accent" style="margin:0;flex:2" onclick="drFormRegistro('${t.id}')">Registrar drenagem agora</button>${podeGerir()?`<button class="btn" style="margin:0;flex:1;background:var(--card);border:1px solid var(--line);color:var(--ink)" onclick="drFormTanque('${t.id}')">Editar</button>`:''}</div>
+  </div>`).join('');
+  if(podeGerir()) h+=`<button class="btn" style="background:var(--card);border:1px dashed var(--line);color:var(--ink)" onclick="drFormTanque()">+ Adicionar tanque</button>`;
+  return h+drListaInativos(inativos);
+}
+function drListaInativos(lst){
+  if(!lst.length||!podeGerir()) return '';
+  return `<h2 class="section-title">Tanques inativos</h2>`+lst.map(t=>`<div class="card"><div class="list-item" style="padding:0"><div class="meta"><strong>${esc(t.nome)}</strong><div class="muted">${esc(t.combustivel||'')} · inativo</div></div><button class="mini-btn" onclick="drFormTanque('${t.id}')">Editar</button></div></div>`).join('');
+}
+function drFormTanque(id){
+  const t=id?DR.tanques.find(x=>x.id===id):{nome:'',combustivel:'',capacidade_l:'',periodicidade_dias:7,ativo:true};
+  const custom=!PERIODOS_DREN.some(p=>p[0]===Number(t.periodicidade_dias));
+  app.innerHTML=`${topbar(id?'Editar tanque':'Novo tanque')}<div class="wrap wrap-nav"><div class="card">
+    <label>Nome do tanque *</label><input type="text" id="tq-nome" value="${esc(t.nome)}" placeholder="Ex: Tanque 1 - Diesel S10">
+    <label>Combustível</label><select id="tq-comb"><option value="">-- selecione --</option>${COMBUSTIVEIS.map(c=>`<option ${t.combustivel===c?'selected':''}>${c}</option>`).join('')}</select>
+    <label>Capacidade (litros) *</label><input type="text" id="tq-cap" inputmode="numeric" value="${t.capacidade_l||''}" placeholder="Ex: 15000">
+    <label>Periodicidade de drenagem *</label><select id="tq-per" onchange="document.getElementById('tq-outro-box').style.display=this.value==='outro'?'block':'none'">${PERIODOS_DREN.map(p=>`<option value="${p[0]}" ${!custom&&Number(t.periodicidade_dias)===p[0]?'selected':''}>${p[1]}</option>`).join('')}<option value="outro" ${custom?'selected':''}>Outro (dias)</option></select>
+    <div id="tq-outro-box" style="display:${custom?'block':'none'}"><label>A cada quantos dias?</label><input type="text" id="tq-outro" inputmode="numeric" value="${custom?t.periodicidade_dias:''}"></div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="tq-ativo" ${t.ativo?'checked':''} style="width:auto"> Tanque ativo</label>
+    <button class="btn btn-accent" onclick="drSalvarTanque(${id?`'${id}'`:'null'})">Salvar tanque</button>
+    ${id?`<button class="btn" style="background:var(--danger-bg);color:var(--danger)" onclick="drRemoverTanque('${id}')">Remover tanque</button>`:''}
+    <button class="btn" style="background:var(--card);border:1px solid var(--line);color:var(--ink)" onclick="renderDrenagem()">Cancelar</button>
+  </div></div>${bottomNav('drenagem')}`;
+}
+async function drSalvarTanque(id){
+  const g=k=>document.getElementById(k).value.trim();
+  const nome=g('tq-nome'), cap=num(g('tq-cap')); let per=g('tq-per'); per=per==='outro'?parseInt(g('tq-outro')):parseInt(per);
+  if(!nome){ alert('Informe o nome do tanque.'); return; }
+  if(isNaN(cap)||cap<=0){ alert('Informe a capacidade em litros.'); return; }
+  if(!(per>=1&&per<=365)){ alert('Informe a periodicidade em dias (1 a 365).'); return; }
+  const linha={posto_id:config.posto_id, nome, combustivel:g('tq-comb')||null, capacidade_l:cap, periodicidade_dias:per, ativo:document.getElementById('tq-ativo').checked};
+  aviso('Gravando o tanque...');
+  const {error}= id ? await sb.from('tanques').update(linha).eq('id',id) : await sb.from('tanques').insert(linha);
+  fecharAviso(); if(error){ alert('Não gravou: '+error.message); return; }
+  DR.aba='tanques'; renderDrenagem();
+}
+async function drRemoverTanque(id){
+  const t=DR.tanques.find(x=>x.id===id);
+  if(!confirm(`Deseja remover o tanque "${t.nome}"? As drenagens já gravadas continuam no histórico.`)) return;
+  aviso('Removendo...'); const {error}=await sb.from('tanques').delete().eq('id',id); fecharAviso();
+  if(error){ alert('Não removeu: '+error.message); return; } renderDrenagem();
+}
+function agoraLocal(){ const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,16); }
+function drFormRegistro(tid){
   drFotos={}; drTog={agua:false, sedimento:false};
-  app.innerHTML=`${topbar('Drenagem dos tanques')}<div class="wrap wrap-nav">
-    <div class="card"><h3>Registrar drenagem</h3>
-      <label>Data</label><input type="date" id="dr-data" value="${hojeISO()}">
-      <label>Tanque</label><input type="text" id="dr-tanque" placeholder="Ex: 1, 2, 10">
-      <label>Combustível</label><select id="dr-comb"><option value="">-- selecione --</option>${COMBUSTIVEIS.map(c=>`<option>${c}</option>`).join('')}</select>
-      <label>Volume drenado (L)</label><input type="text" id="dr-vol" inputmode="decimal" placeholder="Ex: 2">
-      ${togSimNao('dr','agua','Encontrou água?','Se sim, abre alerta crítico',false,true)}
-      ${togSimNao('dr','sedimento','Encontrou borra ou sedimento?','',false,true)}
-      <label>Observação</label><textarea id="dr-obs" placeholder="Obrigatória se encontrou água ou borra"></textarea>
-      ${fotoCampo('dr','foto','Foto do que saiu (obrigatória)')}
-      <button class="btn btn-accent" onclick="drSalvar()">Salvar drenagem</button>
-    </div>
-    <h2 class="section-title">Últimas drenagens</h2><div id="dr-lista"><div class="empty">Carregando...</div></div>
-  </div>${bottomNav('drenagem')}`;
-  drCarregar();
+  const ativos=DR.tanques.filter(t=>t.ativo);
+  app.innerHTML=`${topbar('Registrar drenagem')}<div class="wrap wrap-nav"><div class="card">
+    <label>Tanque *</label><select id="dr-tq"><option value="">-- selecione um tanque --</option>${ativos.map(t=>`<option value="${t.id}" ${t.id===tid?'selected':''}>${esc(t.nome)}${t.combustivel?' · '+esc(t.combustivel):''}</option>`).join('')}</select>
+    <label>Data e hora *</label><input type="datetime-local" id="dr-quando" value="${agoraLocal()}">
+    <label>Volume drenado (mL) *</label><input type="text" id="dr-ml" inputmode="numeric" placeholder="Ex: 500">
+    <label>Responsável</label><input type="text" id="dr-resp" value="${esc((PERFIL&&PERFIL.nome)||'')}">
+    ${togSimNao('dr','agua','Encontrou água?','Se sim, abre alerta crítico',false,true)}
+    ${togSimNao('dr','sedimento','Encontrou borra ou sedimento?','Se sim, abre alerta de atenção',false,true)}
+    <label>Observação</label><textarea id="dr-obs" placeholder="Obrigatória se encontrou água ou borra"></textarea>
+    ${fotoCampo('dr','foto','Foto do frasco/produto drenado (obrigatória)')}
+    <button class="btn btn-accent" onclick="drSalvar()">Salvar drenagem</button>
+    <button class="btn" style="background:var(--card);border:1px solid var(--line);color:var(--ink)" onclick="renderDrenagem()">Cancelar</button>
+  </div></div>${bottomNav('drenagem')}`;
 }
 async function drSalvar(){
   const g=id=>document.getElementById(id).value.trim();
-  if(!g('dr-tanque')||!g('dr-comb')){ alert('Informe o tanque e o combustível.'); return; }
+  const t=DR.tanques.find(x=>x.id===g('dr-tq'));
+  if(!t){ alert('Selecione um tanque.'); return; }
+  const ml=num(g('dr-ml')); if(isNaN(ml)||ml<0){ alert('Informe o volume drenado em mL.'); return; }
+  if(!g('dr-quando')){ alert('Informe a data e a hora.'); return; }
   if(!drFotos.foto){ alert('Tire a foto do que saiu na drenagem.'); return; }
   if((drTog.agua||drTog.sedimento)&&!g('dr-obs')){ alert('Descreva o que encontrou (água ou borra).'); return; }
   aviso('Gravando a drenagem...');
   try{
-    const linha={posto_id:config.posto_id, data:g('dr-data')||hojeISO(), tanque:g('dr-tanque'), combustivel:g('dr-comb'), agua:!!drTog.agua, sedimento:!!drTog.sedimento, volume_drenado_l:isNaN(num(g('dr-vol')))?null:num(g('dr-vol')), observacao:g('dr-obs')||null, feito_por:SESSAO.user.id};
+    const quando=new Date(g('dr-quando'));
+    const linha={posto_id:config.posto_id, tanque_id:t.id, tanque:t.nome, combustivel:t.combustivel||'—', data:g('dr-quando').slice(0,10), data_hora:quando.toISOString(), volume_ml:ml, volume_drenado_l:ml/1000, responsavel:g('dr-resp')||null, agua:!!drTog.agua, sedimento:!!drTog.sedimento, observacao:g('dr-obs')||null, feito_por:SESSAO.user.id};
     const {data:row,error}=await sb.from('drenagens').insert(linha).select('id').single(); if(error) throw error;
     const c=await subirFoto(drFotos.foto);
-    await sb.from('fotos').insert({posto_id:config.posto_id, caminho:c, legenda:`Drenagem — tanque ${linha.tanque} (${linha.combustivel})`, tipo:'drenagem', ref_id:row.id, feito_por:SESSAO.user.id});
+    await sb.from('fotos').insert({posto_id:config.posto_id, caminho:c, legenda:`Drenagem — ${t.nome}`, tipo:'drenagem', ref_id:row.id, feito_por:SESSAO.user.id});
     const al=[];
-    if(linha.agua) al.push({gravidade:'critico', titulo:`Água na drenagem — tanque ${linha.tanque} (${linha.combustivel})`, detalhe:linha.observacao||''});
-    else if(linha.sedimento) al.push({gravidade:'atencao', titulo:`Borra/sedimento na drenagem — tanque ${linha.tanque} (${linha.combustivel})`, detalhe:linha.observacao||''});
+    if(linha.agua) al.push({gravidade:'critico', titulo:`Água na drenagem — ${t.nome}`, detalhe:linha.observacao||''});
+    else if(linha.sedimento) al.push({gravidade:'atencao', titulo:`Borra/sedimento na drenagem — ${t.nome}`, detalhe:linha.observacao||''});
     if(al.length){ await sb.from('alertas').insert(al.map(a=>Object.assign({posto_id:config.posto_id, origem:'checklist', status:'aberto'},a))); ALERTAS_ABERTOS+=al.length; }
-    fecharAviso(); alert('Drenagem gravada.'); renderDrenagem();
+    fecharAviso(); alert('Drenagem registrada com sucesso!'); DR.aba='tanques'; renderDrenagem();
   }catch(e){ fecharAviso(); alert('Não gravou ('+(e.message||e)+'). Confira a internet e tente de novo.'); }
 }
-async function drCarregar(){
-  const box=document.getElementById('dr-lista'); if(!box) return;
-  const {data,error}=await sb.from('drenagens').select('id,data,tanque,combustivel,agua,sedimento,volume_drenado_l,observacao').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(15);
-  if(error){ box.innerHTML='<div class="empty">Sem conexão para mostrar.</div>'; return; }
-  if(!data.length){ box.innerHTML='<div class="empty">Nenhuma drenagem gravada ainda.</div>'; return; }
-  const f=await sb.from('fotos').select('ref_id,caminho').in('ref_id',data.map(x=>x.id)).eq('tipo','drenagem'); const fotos=f.data||[];
-  box.innerHTML=data.map(x=>{ const ft=fotos.find(k=>k.ref_id===x.id); const pill=x.agua?'<span class="pill bad">ÁGUA</span>':(x.sedimento?'<span class="pill warn">BORRA</span>':'<span class="pill ok">LIMPO</span>');
-    return `<div class="card"><div class="list-item"><div class="meta"><strong>Tanque ${esc(x.tanque)} · ${esc(x.combustivel)}</strong><div class="muted">${fmtData(x.data)}${x.volume_drenado_l?' · '+fmtNum(x.volume_drenado_l,1)+' L':''}${x.observacao?' · '+esc(x.observacao):''}</div>${ft?`<button class="mini-btn" style="margin-top:6px" onclick="verFoto('${ft.caminho}')">Ver foto</button>`:''}</div>${pill}</div></div>`; }).join('');
+function drResultado(r){ return r.agua?'<span class="pill bad">ÁGUA</span>':(r.sedimento?'<span class="pill warn">BORRA</span>':'<span class="pill ok">LIMPO</span>'); }
+function drVolume(r){ return r.volume_ml!=null?fmtNum(r.volume_ml,0)+' mL':(r.volume_drenado_l!=null?fmtNum(r.volume_drenado_l*1000,0)+' mL':'—'); }
+function drHtmlRegistros(){
+  const f=DR.filtro||'';
+  const lst=DR.regs.filter(r=>!f||r.tanque_id===f||(!r.tanque_id&&DR.tanques.some(t=>t.id===f&&t.nome===r.tanque)));
+  let h=`<label>Filtrar por tanque</label><select onchange="DR.filtro=this.value;renderDrenagem()"><option value="">Todos os tanques</option>${DR.tanques.map(t=>`<option value="${t.id}" ${f===t.id?'selected':''}>${esc(t.nome)}</option>`).join('')}</select><div style="height:10px"></div>`;
+  if(!lst.length) return h+'<div class="empty">Nenhuma drenagem registrada.</div>';
+  return h+lst.slice(0,60).map(r=>`<div class="card"><div class="list-item" style="padding:0"><div class="meta"><strong>${esc(r.tanque)}${r.combustivel&&r.combustivel!=='—'&&!String(r.tanque).toLowerCase().includes(String(r.combustivel).toLowerCase())?' · '+esc(r.combustivel):''}</strong><div class="muted">${drFmtQuando(r)} · ${drVolume(r)}${r.responsavel?' · '+esc(r.responsavel):''}${r.observacao?'<br>'+esc(r.observacao):''}</div>
+    <div style="display:flex;gap:6px;margin-top:6px"><span id="drf-${r.id}"></span>${podeGerir()?`<button class="mini-btn" style="color:var(--danger)" onclick="drExcluir('${r.id}')">Excluir</button>`:''}</div></div>${drResultado(r)}</div></div>`).join('');
+}
+async function drFotosLista(){
+  const ids=DR.regs.slice(0,60).map(r=>r.id); if(!ids.length) return;
+  const {data}=await sb.from('fotos').select('ref_id,caminho').in('ref_id',ids).eq('tipo','drenagem');
+  (data||[]).forEach(f=>{ const el=document.getElementById('drf-'+f.ref_id); if(el) el.innerHTML=`<button class="mini-btn" onclick="verFoto('${f.caminho}')">Ver foto</button>`; });
+}
+async function drExcluir(id){
+  if(!confirm('Deseja excluir este registro de drenagem?')) return;
+  aviso('Excluindo...'); const {error}=await sb.from('drenagens').delete().eq('id',id); fecharAviso();
+  if(error){ alert('Não excluiu: '+error.message); return; } renderDrenagem();
+}
+function drHtmlRelatorioOpcoes(){
+  return `<div class="card"><h3>Relatório de drenagem</h3><p class="muted">Relatório para fiscalização (ANP): resumo, conformidade por tanque e todas as drenagens do período, com fotos.</p>
+    <label>Período</label><select id="dr-per"><option value="30">Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="365">Últimos 365 dias</option></select>
+    <button class="btn btn-accent" onclick="drGerarRelatorio()">Gerar relatório</button></div>`;
+}
+async function drGerarRelatorio(){
+  const dias=parseInt(document.getElementById('dr-per').value)||30;
+  const ini=new Date(); ini.setHours(0,0,0,0); ini.setDate(ini.getDate()-dias+1);
+  const regs=DR.regs.filter(r=>drQuando(r)>=ini).sort((a,b)=>drQuando(a)-drQuando(b));
+  aviso('Montando o relatório...');
+  let fotos={};
+  try{ if(regs.length){ const {data}=await sb.from('fotos').select('ref_id,caminho').in('ref_id',regs.map(r=>r.id)).eq('tipo','drenagem');
+    if(data&&data.length){ const s=await sb.storage.from('fotos').createSignedUrls(data.map(f=>f.caminho),3600); (s.data||[]).forEach((u,i)=>{ if(u.signedUrl) fotos[data[i].ref_id]=u.signedUrl; }); } } }catch(e){}
+  fecharAviso();
+  const ativos=DR.tanques.filter(t=>t.ativo);
+  const linhasT=ativos.map(t=>{ const s=statusTanque(t); const n=regs.filter(r=>drRegsDoTanque(t).includes(r)).length; const esperado=Math.max(1,Math.floor(dias/Number(t.periodicidade_dias||7))); const conf=(s.cod==='emdia'||s.cod==='hoje')&&n>=Math.min(esperado,1); return {t,s,n,esperado,conf}; });
+  const emdia=linhasT.filter(x=>x.conf).length, agua=regs.filter(r=>r.agua).length, borra=regs.filter(r=>!r.agua&&r.sedimento).length;
+  const conforme=linhasT.length>0&&emdia===linhasT.length&&agua===0;
+  const d={data:hojeISO(), turno:turnoAtual(), responsavel:(PERFIL&&PERFIL.nome)||'', conforme, veredictoDesc:conforme?'Todos os tanques com drenagem em dia e sem água':'Há tanque atrasado ou drenagem com água/borra'};
+  d.protocolo=gerarProtocolo(d);
+  const card=(n,l,c)=>`<div style="flex:1;min-width:90px;border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center"><div style="font-size:22px;font-weight:700;color:${c||'var(--ink)'}">${n}</div><div class="muted" style="font-size:11px">${l}</div></div>`;
+  const sim=v=>v?'<b style="color:var(--accent)">SIM</b>':'<b style="color:var(--danger)">NÃO</b>';
+  const corpo=`<div class="rel-sec"><div class="rel-sec-hd"><span class="rel-sec-num">1</span><h3>Resumo executivo · últimos ${dias} dias</h3></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px">${card(ativos.length,'Tanques ativos')}${card(regs.length,'Drenagens no período')}${card(emdia+'/'+linhasT.length,'Tanques em dia','var(--accent)')}${card(agua,'Com água',agua?'var(--danger)':'')}${card(borra,'Com borra',borra?'var(--warn)':'')}</div></div>
+  <div class="rel-sec"><div class="rel-sec-hd"><span class="rel-sec-num">2</span><h3>Conformidade por tanque</h3></div>
+    <table class="rel-check-table"><tr><td class="ck-item"><b>Tanque</b></td><td class="ck-st"><b>Situação</b></td></tr>
+    ${linhasT.map(x=>`<tr><td class="ck-item">${esc(x.t.nome)}<br><span class="muted" style="font-size:11px">${nomePeriodo(x.t.periodicidade_dias)} · ${x.n} drenagem(ns) no período · última ${x.s.ult?x.s.ult.toLocaleDateString('pt-BR'):'—'}</span></td><td class="ck-st">${x.s.txt}<br>Conforme: ${sim(x.conf)}</td></tr>`).join('')||'<tr><td class="ck-item">Nenhum tanque cadastrado</td><td class="ck-st">—</td></tr>'}</table></div>
+  <div class="rel-sec"><div class="rel-sec-hd"><span class="rel-sec-num">3</span><h3>Registro de drenagens (${regs.length})</h3></div>
+    <table class="rel-check-table">${regs.map(r=>`<tr><td class="ck-item"><b>${drFmtQuando(r)}</b> · ${esc(r.tanque)}<br><span class="muted" style="font-size:11px">${drVolume(r)}${r.responsavel?' · '+esc(r.responsavel):''}${r.observacao?' · '+esc(r.observacao):''}</span></td><td class="ck-st">${drResultado(r)}</td></tr>${fotos[r.id]?`<tr><td colspan="2"><img src="${fotos[r.id]}" style="max-width:160px;max-height:160px;border-radius:6px" onclick="abrirLightbox(this.src)"></td></tr>`:''}`).join('')||'<tr><td class="ck-item">Nenhuma drenagem no período</td><td class="ck-st">—</td></tr>'}</table></div>`;
+  ultimoEnvio=null;
+  ultimoRelatorioTexto=`*RELATÓRIO DE DRENAGEM — REDE BENEDETTI*\n${conforme?'✅ CONFORME':'⚠️ ATENÇÃO'}\n\n📍 ${config.postoNome}\n📅 Últimos ${dias} dias (até ${fmtData(hojeISO())})\n🔖 ${d.protocolo}\n\nTanques ativos: ${ativos.length} · em dia: ${emdia}\nDrenagens no período: ${regs.length} · com água: ${agua} · com borra: ${borra}\n\n${linhasT.map(x=>`• ${x.t.nome}: ${x.s.txt} (última ${x.s.ult?x.s.ult.toLocaleDateString('pt-BR'):'—'})`).join('\n')}`;
+  app.innerHTML=`${topbar('Relatório · Drenagem')}<div class="wrap wrap-nav"><div class="card rel-card">${relHeader(d,'Relatório de Drenagem dos Tanques')}${corpo}${rodapeRelatorio(d)}</div>${botoesCompartilhar()}</div>${bottomNav('drenagem')}`;
 }
 
 /* ---------- NORMAS ANP · IPEM · CETESB · BOMBEIROS ---------- */
