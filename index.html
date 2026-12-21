@@ -6,6 +6,8 @@
 <title>Conformidade — Rede Benedetti</title>
 <meta name="theme-color" content="#0e0e0e">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#0e0e0e;--card:#1a1a1a;--card2:#232323;--line:#333;--tx:#f2f2f2;--mut:#9a9a9a;--ac:#F5B800;--ok:#22c55e;--warn:#f59e0b;--bad:#ef4444;--r:14px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -349,6 +351,7 @@ async function vFotos(){
 async function subirFoto(){const f=$('#nf').files[0];if(!f){alert('Escolha uma foto.');return;}$('#bf').disabled=true;await enviarFoto(f,null,$('#nl').value.trim());await carregarDados();vFotos();}
 function lb(src){const d=document.createElement('div');d.className='lb';d.onclick=()=>d.remove();d.innerHTML=`<img src="${src}">`;document.body.appendChild(d);}
 sb.auth.onAuthStateChange((e)=>{if(e==='SIGNED_OUT')telaLogin();});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 iniciar();
 </script>
 </body>
