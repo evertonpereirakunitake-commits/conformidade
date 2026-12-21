@@ -384,6 +384,8 @@
   .hero-drop{background:var(--yellow);} .hero-drop svg{color:var(--black);}
   .hero-title{color:#fff;font-size:26px;} .hero-sub{color:#AEB4BF;}
   .hero-gear{background:rgba(255,255,255,.12);color:#fff;}
+  body.pdf-modo .rel-card{width:780px !important;max-width:none !important;box-shadow:none !important;}
+  body.pdf-modo .rel-card .no-print{display:none !important;}
 
 </style>
 </head>
@@ -1978,6 +1980,58 @@ function drHtmlTanques(){
       <div style="display:flex;gap:8px"><button class="btn ${s.cls==='ok'?'btn-secondary':'btn-primary'}" style="flex:2;display:flex;align-items:center;justify-content:center;gap:8px" onclick="drFormRegistro('${t.id}')"><span style="width:20px;height:20px;display:inline-flex;color:${s.cls==='ok'?'inherit':'var(--yellow)'}">${ICON2.cam}</span>${s.cls==='ok'?'Registrar':'Drenar agora'}</button>${podeGerir()?`<button class="btn btn-secondary" style="flex:1" onclick="drFormTanque('${t.id}')">Editar</button>`:''}</div></div>`; }).join('');
   if(podeGerir()) h+=`<button class="btn btn-secondary" onclick="drFormTanque()">+ Adicionar tanque</button>`;
   return h+drListaInativos(inativos);
+}
+
+/* ---- Relatorio: WhatsApp manda o texto; PDF gera o arquivo e abre a lista do celular (Gmail, WhatsApp...) como no app original ---- */
+function botoesCompartilhar(){
+  return `${blocoEnvio()}<div class="share-row no-print" style="grid-template-columns:1fr 1fr">
+    <button class="share-btn wa" onclick="compartilharWhatsApp()">${ICON.whatsapp}<span>WhatsApp</span></button>
+    <button class="share-btn pr" onclick="compartilharPdf()">${ICON.doc}<span>PDF</span></button>
+  </div>
+  <p class="muted center no-print" style="font-size:12px;margin:2px 0 0;">WhatsApp manda o resumo em texto. PDF gera o relatório com as fotos e abre as opções do celular para enviar (e-mail, WhatsApp, Drive...).</p>
+  <button class="btn btn-secondary no-print" onclick="renderHome()">Voltar ao início</button>`;
+}
+let _html2pdf=null;
+function carregarHtml2pdf(){
+  if(window.html2pdf) return Promise.resolve();
+  if(_html2pdf) return _html2pdf;
+  _html2pdf=new Promise((ok,erro)=>{ const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js'; s.onload=()=>ok(); s.onerror=()=>{ _html2pdf=null; erro(new Error('sem internet para gerar o PDF')); }; document.head.appendChild(s); });
+  return _html2pdf;
+}
+function dadosDoRelatorio(){
+  const t=String(ultimoRelatorioTexto||'');
+  const titulo=(t.split('\n')[0]||'Relatório').replace(/[*_]/g,'').trim();
+  const prot=(t.match(/🔖\s*([^\n]+)/)||[])[1]||'';
+  const nome=(titulo.split('—')[0].trim()+' '+(config&&config.postoNome||'')+' '+hojeISO()+(prot?' '+prot:'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9-]+/g,'_').replace(/_+/g,'_').slice(0,90)+'.pdf';
+  const t1=titulo.split('—')[0].trim();
+  const assunto=t1.charAt(0)+t1.slice(1).toLowerCase()+' — '+(config&&config.postoNome||'')+' — '+fmtData(hojeISO());
+  return {nome, assunto, texto:t.replace(/[*_]/g,'')};
+}
+async function gerarPdfBase64(){
+  await carregarHtml2pdf();
+  const el=document.querySelector('.rel-card'); if(!el) throw new Error('relatório não encontrado');
+  document.body.classList.add('pdf-modo');
+  // o gerador de PDF nao entende "currentColor" nos icones: troca pela cor de verdade
+  el.querySelectorAll('svg').forEach(sv=>{ const cor=getComputedStyle(sv).color; [sv,...sv.querySelectorAll('*')].forEach(n=>{ const cs=getComputedStyle(n); ['stroke','fill','stroke-width'].forEach(at=>{ let v=n.getAttribute(at); if(!v||v==='currentColor') v=cs.getPropertyValue(at); if(v==='currentColor') v=cor; if(v) n.setAttribute(at,v); }); }); if(!sv.getAttribute('width')){ const r=sv.getBoundingClientRect(); sv.setAttribute('width',r.width); sv.setAttribute('height',r.height); } });
+  try{
+    const uri=await window.html2pdf().set({margin:[8,8,10,8], image:{type:'jpeg',quality:0.85}, html2canvas:{scale:2,useCORS:true,backgroundColor:'#ffffff'}, jsPDF:{unit:'mm',format:'a4',orientation:'portrait'}, pagebreak:{mode:['css','legacy'],avoid:['tr','figure','.rel-sec-hd','.dr-tank']}}).from(el).outputPdf('datauristring');
+    return uri.slice(uri.indexOf(',')+1);
+  } finally { document.body.classList.remove('pdf-modo'); }
+}
+async function compartilharPdf(){
+  const temApk=!!window.Android;
+  if(temApk && !Android.compartilharArquivo){ toast('Atualize o app (versão 3.1) para enviar o PDF. Abrindo a impressão.'); imprimirPDF(); return; }
+  const r=dadosDoRelatorio();
+  aviso('Gerando o PDF...');
+  let b64;
+  try{ b64=await gerarPdfBase64(); }catch(e){ fecharAviso(); toast('Não gerou o PDF: '+(e.message||e)); return; }
+  fecharAviso();
+  if(temApk){ Android.compartilharArquivo(b64, r.nome, r.assunto, r.texto); return; }
+  const bin=atob(b64), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+  const arq=new File([u8], r.nome, {type:'application/pdf'});
+  if(navigator.canShare && navigator.canShare({files:[arq]})){ try{ await navigator.share({files:[arq], title:r.assunto, text:r.texto}); return; }catch(e){ if(e&&e.name==='AbortError') return; } }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(arq); a.download=r.nome; document.body.appendChild(a); a.click(); a.remove();
+  toast('PDF baixado. Anexe no e-mail ou no WhatsApp.');
 }
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
