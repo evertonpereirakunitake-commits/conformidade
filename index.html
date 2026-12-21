@@ -1377,10 +1377,14 @@ function togSimNao(grupo, campo, label, sub, val, ruimSeSim){
 }
 function setTog(grupo, campo, val, el){ (grupo==='an'?anTog:drTog)[campo]=val; el.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('active')); el.classList.add('active'); if(grupo==='an') anRes=null; }
 function renderAnalise(){
-  anFotos={}; anTog={aspecto:true, boletim:true}; anRes=null;
+  anFotos={}; anTog={aspecto:true, boletim:true}; anRes=null; NOTA_XML=null; AN_XML=[];
   app.innerHTML = `${topbar('Análise de combustível')}<div class="wrap wrap-nav">
+    <div class="card"><h3>Escolha a nota da descarga</h3>
+      <div id="an-xml"><div class="muted">Procurando as notas que chegaram por e-mail...</div></div>
+    </div>
     <div class="card"><h3>Recebimento</h3>
       <div class="nf-leitor">
+        <p class="muted" style="font-size:13px;margin:0 0 6px">A nota não está na lista? Use a foto:</p>
         <button class="btn btn-primary" style="margin:0" onclick="anPreencherNota()"><span style="display:inline-flex;width:20px;height:20px;vertical-align:-4px;margin-right:8px;color:var(--yellow)">${ICON2.cam}</span>Preencher pela Nota Fiscal</button>
         <input type="file" accept="image/*" capture="environment" id="an-cod" style="display:none" onchange="anLerCodigo(this)">
         <p class="muted" style="font-size:12px;margin:6px 0 0">${(window.Android&&Android.temLeitorNota)?'Fotografe a <b>DANFE inteira</b>, reta e com luz. O app lê e preenche os campos; depois é só conferir.':'Tire a foto <b>de perto do código de barras</b> da DANFE (a chave de 44 números). No APK, a nota inteira é lida.'}</p>
@@ -1424,7 +1428,7 @@ function renderAnalise(){
     <h2 class="section-title">Notas guardadas · 3 últimas de cada combustível</h2>
     <div id="an-notas"><div class="empty">Carregando...</div></div>
   </div>${bottomNav('analise')}`;
-  anCarregarNotas();
+  anCarregarNotas(); anCarregarXml();
 }
 function anCnpj(q){ const v=document.getElementById('an-'+q).value; const t=q==='dist'?FORNECEDORES:TRANSPORTADORES; const c=document.getElementById('an-'+q+'-cnpj'); if(t[v]) c.value=t[v]; }
 function anCampos(){ const t=tabelaDoComb(document.getElementById('an-comb').value); document.getElementById('an-f-perc').style.display=t==='gasolina'?'':'none'; document.getElementById('an-f-ph').style.display=t==='etanol'?'':'none'; anRes=null; document.getElementById('an-res').innerHTML=''; }
@@ -1457,10 +1461,11 @@ async function anSalvar(){
   const r=anRes||anAnalisar(false);
   if(!g('an-nf')){ alert('Informe o número da nota fiscal.'); return; }
   if(!r){ alert('Preencha combustível, temperatura e densidade e toque em Analisar.'); return; }
-  if(!anFotos.nota){ alert('Tire a foto da nota fiscal (obrigatória).'); return; }
+  const veioDoXml=anNotaDoXml();
+  if(!anFotos.nota && !veioDoXml){ alert('Escolha a nota na lista ou tire a foto da nota fiscal.'); return; }
   if(!g('an-cargo')){ alert('Selecione o responsável pela análise (gerente ou supervisor).'); return; }
   const tab=tabelaDoComb(r.comb);
-  const extras={chave_nfe:g('an-chave').replace(/\D/g,'')||null, amostra:g('an-amostra'), cnpj_distribuidor:g('an-dist-cnpj'), transportador:g('an-transp'), cnpj_transportador:g('an-transp-cnpj'), motorista:g('an-mot'), lacre:g('an-lacre'), cor:g('an-cor'), responsavel:g('an-cargo'), cargo_responsavel:g('an-cargo'), perc_etanol:tab==='gasolina'?num(g('an-perc')):null, temperatura_considerada:r.tempRef, faixa_min:r.min, faixa_max:r.max, referencia:'tabelas do app antigo (a confirmar com a ANP)'};
+  const extras={origem_nota:veioDoXml?'xml':'foto', chave_nfe:g('an-chave').replace(/\D/g,'')||null, amostra:g('an-amostra'), cnpj_distribuidor:g('an-dist-cnpj'), transportador:g('an-transp'), cnpj_transportador:g('an-transp-cnpj'), motorista:g('an-mot'), lacre:g('an-lacre'), cor:g('an-cor'), responsavel:g('an-cargo'), cargo_responsavel:g('an-cargo'), perc_etanol:tab==='gasolina'?num(g('an-perc')):null, temperatura_considerada:r.tempRef, faixa_min:r.min, faixa_max:r.max, referencia:'tabelas do app antigo (a confirmar com a ANP)'};
   const linha={posto_id:config.posto_id, data:g('an-data')||hojeISO(), combustivel:r.comb, tanque:g('an-tanque')||null, volume_l:isNaN(num(g('an-litros')))?null:num(g('an-litros')), nota_numero:g('an-nf'), fornecedor:g('an-dist')||null, placa:g('an-placa').toUpperCase()||null, temperatura:r.temp, densidade:r.dens, teor:r.teor, ph:tab==='etanol'&&!isNaN(num(g('an-ph')))?num(g('an-ph')):null, aspecto:r.aspectoOk?'límpido':'com impureza', boletim_ok:!!anTog.boletim, resultado:r.resultado, observacao:g('an-obs')||null, feito_por:SESSAO.user.id, extras};
   aviso('Gravando a análise...');
   try{
@@ -1646,19 +1651,58 @@ function interpretarDanfe(d){
 }
 function anMarcar(id, v){ const el=document.getElementById(id); if(!el||v===undefined||v===null||v==='') return false; el.value=v; el.style.background='#fff7df'; return true; }
 /* ---------- nota que chegou por e-mail (XML lido pelo James) -> preenche a analise com dados exatos ---------- */
-async function anBuscarNotaEmail(){
-  const nf=String((document.getElementById('an-nf')||{}).value||'').replace(/\D/g,'').replace(/^0+/,'');
-  const box=document.getElementById('an-lido'); if(!nf||!box) return;
-  const {data,error}=await sb.from('notas_email').select('*').eq('posto_id',config.posto_id).eq('numero',nf).order('emissao',{ascending:false}).limit(1);
-  if(error||!data||!data.length) return;                    // sem nota no e-mail: segue como antes (foto/codigo de barras)
-  const n=data[0], it=(n.itens||[]).find(i=>/ETANOL|ALCOOL|GASOLINA|DIESEL/i.test(i.produto))||(n.itens||[])[0]||{};
-  const prod=String(it.produto||'').toUpperCase();
-  const comb=/ETANOL|ALCOOL/.test(prod)?'Etanol':(/GASOLINA/.test(prod)?'Gasolina':(/S-?500/.test(prod)?'Diesel S500':(/DIESEL/.test(prod)?'Diesel S10':'')));
-  anMarcar('an-chave',n.chave); anMarcar('an-dist',n.emitente); anMarcar('an-dist-cnpj',n.cnpj_emitente);
+let NOTA_XML=null, AN_XML=[];      // nota escolhida / notas da lista [{n, it, comb}]
+function anCombDoProduto(p){ p=String(p||'').toUpperCase(); return /ETANOL|ALCOOL/.test(p)?'Etanol':(/GASOLINA/.test(p)?'Gasolina':(/S-?500/.test(p)?'Diesel S500':(/DIESEL/.test(p)?'Diesel S10':''))); }
+/* a nota do formulario ainda e a que veio do XML? (se mudarem o numero ou a chave na mao, a foto volta a ser obrigatoria) */
+function anNotaDoXml(){
+  const so=id=>String((document.getElementById(id)||{}).value||'').replace(/\D/g,'').replace(/^0+/,'');
+  return !!NOTA_XML && so('an-nf')===String(NOTA_XML.numero).replace(/^0+/,'') && so('an-chave')===String(NOTA_XML.chave).replace(/^0+/,'');
+}
+function anRotuloFoto(){
+  const b=document.getElementById('fb-an-nota'); if(b) b.textContent='📷 Foto da nota fiscal ('+(anNotaDoXml()?'opcional: a nota veio do e-mail':'obrigatória')+')'+(anFotos.nota?' ✓':'');
+}
+async function anCarregarXml(){
+  const box=document.getElementById('an-xml'); if(!box) return;
+  const desde=new Date(Date.now()-15*86400000).toISOString().slice(0,10);
+  const [a,b]=await Promise.all([
+    sb.from('notas_email').select('*').eq('posto_id',config.posto_id).gte('emissao',desde).order('emissao',{ascending:false}).limit(40),
+    sb.from('recebimentos').select('nota_numero,combustivel').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(200)]);
+  if(!document.body.contains(box)) return;
+  if(a.error||b.error){ box.innerHTML='<div class="muted">Sem conexão para mostrar as notas. Use a foto ou digite o número.</div>'; return; }
+  const chave=(nf,c)=>String(nf||'').replace(/^0+/,'')+'|'+c, usadas=new Set((b.data||[]).map(x=>chave(x.nota_numero,x.combustivel)));
+  AN_XML=[]; (a.data||[]).forEach(n=>(n.itens||[]).forEach(it=>{ const comb=anCombDoProduto(it.produto); if(comb&&!usadas.has(chave(n.numero,comb))) AN_XML.push({n,it,comb}); }));
+  anDesenharXml();
+}
+function anDesenharXml(){
+  const box=document.getElementById('an-xml'); if(!box) return;
+  if(!AN_XML.length){ box.innerHTML='<div class="muted">Nenhuma nota nova do e-mail para este posto. Use a foto ou digite o número.</div>'; return; }
+  box.innerHTML='<p class="muted" style="font-size:12px;margin:0 0 6px">Notas que chegaram por e-mail nos últimos 15 dias e ainda não têm análise. Toque na que está descarregando.</p>'
+    +AN_XML.map((x,i)=>{ const on=NOTA_XML&&NOTA_XML.chave===x.n.chave&&NOTA_XML._comb===x.comb;
+      return `<button type="button" onclick="anEscolherXml(${i})" aria-pressed="${on?'true':'false'}" style="display:block;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;margin-top:8px;padding:11px 13px;border-radius:12px;border:2px solid ${on?'#2e9e5b':'var(--line)'};background:${on?'#eef9f2':'#fff'}"><b>${on?'✓ ':''}${esc(x.comb)} · ${fmtNum(Number(x.it.quantidade),0)} L</b><br><span class="muted" style="font-size:13px">NF ${esc(x.n.numero)} · emitida em ${fmtData(x.n.emissao)}<br>${esc(x.n.emitente)}${x.n.placa?' · placa '+esc(x.n.placa):''}${x.n.destinatario?'<br>Para: '+esc(x.n.destinatario):''}</span></button>`; }).join('');
+}
+function anEscolherXml(i){ const x=AN_XML[i]; if(x) anUsarNotaXml(x.n,x.it); }
+function anUsarNotaXml(n,it){
+  const box=document.getElementById('an-lido'); if(!box) return;
+  const comb=anCombDoProduto(it.produto);
+  // limpa o que era da nota anterior, para nao misturar uma nota com outra
+  ['an-chave','an-dist','an-dist-cnpj','an-litros','an-placa','an-transp','an-transp-cnpj','an-amostra'].forEach(id=>{ const e=document.getElementById(id); if(e){ e.value=''; e.style.background=''; } });
+  const info=document.getElementById('an-chave-info'); if(info) info.innerHTML='';
+  anMarcar('an-nf',n.numero); anMarcar('an-chave',n.chave); anMarcar('an-dist',n.emitente); anMarcar('an-dist-cnpj',n.cnpj_emitente);
   anMarcar('an-litros',it.quantidade?String(Math.round(Number(it.quantidade))):''); anMarcar('an-placa',n.placa);
   anMarcar('an-transp',n.transportador); anMarcar('an-transp-cnpj',n.cnpj_transportador); anMarcar('an-amostra',n.amostra);
   if(comb){ const sel=document.getElementById('an-comb'); if(sel){ sel.value=comb; sel.style.background='#fff7df'; anCampos(); } }
-  box.innerHTML=`<div class="msg-box ok"><b>Achei esta nota no e-mail e preenchi os campos em amarelo.</b><br>NF ${esc(n.numero)} · emitida em ${fmtData(n.emissao)}<br>${esc(n.emitente)}${it.produto?'<br>'+esc(it.produto):''}${it.quantidade?' · '+fmtNum(Number(it.quantidade),0)+' L':''}<br>Transportador: ${esc(n.transportador||'—')}${n.cnpj_transportador?' ('+esc(n.cnpj_transportador)+')':''}<br><span style="font-size:12px">Confira e preencha o que faltar (motorista, temperatura, densidade...). A data do recebimento é você que escolhe.</span></div>`;
+  NOTA_XML=Object.assign({},n,{_comb:comb});
+  const falta=[['transportador',n.transportador],['placa',n.placa],['amostra',n.amostra]].filter(x=>!x[1]).map(x=>x[0]);
+  box.innerHTML=`<div class="msg-box ok"><b>NF ${esc(n.numero)} preenchida com os dados do e-mail.</b> Não precisa de foto.${falta.length?'<br>A nota não traz: <b>'+falta.join(', ')+'</b>. Preencha na mão.':''}<br><span style="font-size:12px">Falta você colocar: motorista, lacre, tanque e a análise. Confira a data do recebimento.</span></div>`;
+  anDesenharXml(); anRotuloFoto();
+}
+async function anBuscarNotaEmail(){
+  const nf=String((document.getElementById('an-nf')||{}).value||'').replace(/\D/g,'').replace(/^0+/,'');
+  anRotuloFoto(); if(!nf||!document.getElementById('an-lido')) return;
+  const {data,error}=await sb.from('notas_email').select('*').eq('posto_id',config.posto_id).eq('numero',nf).order('emissao',{ascending:false}).limit(1);
+  if(error||!data||!data.length) return;                    // sem nota no e-mail: segue como antes (foto/codigo de barras)
+  if(String(document.getElementById('an-nf').value||'').replace(/\D/g,'').replace(/^0+/,'')!==nf) return;   // ja mudou de nota
+  const n=data[0]; anUsarNotaXml(n,(n.itens||[]).find(i=>anCombDoProduto(i.produto))||(n.itens||[])[0]||{});
 }
 window.notaLida = function(json){
   fecharAviso();
