@@ -1389,7 +1389,7 @@ function renderAnalise(){
       <label>Chave de acesso da NF-e (44 números)</label><input type="text" id="an-chave" inputmode="numeric" placeholder="Lida pelo código de barras ou digitada" onchange="anUsarChave(this.value)">
       <div id="an-chave-info"></div>
       <label>Data do recebimento (dia em que a carga chegou)</label><input type="date" id="an-data" value="${hojeISO()}">
-      <label>Nota fiscal</label><input type="text" id="an-nf" inputmode="numeric" placeholder="Nº da nota fiscal">
+      <label>Nota fiscal</label><input type="text" id="an-nf" inputmode="numeric" placeholder="Nº da nota fiscal" onchange="anBuscarNotaEmail()">
       <label>Amostra</label><input type="text" id="an-amostra" placeholder="Identificação da amostra">
       <label>Distribuidor</label><input type="text" id="an-dist" list="dl-dist" placeholder="Digite ou escolha" onchange="anCnpj('dist')"><datalist id="dl-dist">${Object.keys(FORNECEDORES).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
       <label>CNPJ do distribuidor</label><input type="text" id="an-dist-cnpj" inputmode="numeric">
@@ -1645,6 +1645,21 @@ function interpretarDanfe(d){
   return r;
 }
 function anMarcar(id, v){ const el=document.getElementById(id); if(!el||v===undefined||v===null||v==='') return false; el.value=v; el.style.background='#fff7df'; return true; }
+/* ---------- nota que chegou por e-mail (XML lido pelo James) -> preenche a analise com dados exatos ---------- */
+async function anBuscarNotaEmail(){
+  const nf=String((document.getElementById('an-nf')||{}).value||'').replace(/\D/g,'').replace(/^0+/,'');
+  const box=document.getElementById('an-lido'); if(!nf||!box) return;
+  const {data,error}=await sb.from('notas_email').select('*').eq('posto_id',config.posto_id).eq('numero',nf).order('emissao',{ascending:false}).limit(1);
+  if(error||!data||!data.length) return;                    // sem nota no e-mail: segue como antes (foto/codigo de barras)
+  const n=data[0], it=(n.itens||[]).find(i=>/ETANOL|ALCOOL|GASOLINA|DIESEL/i.test(i.produto))||(n.itens||[])[0]||{};
+  const prod=String(it.produto||'').toUpperCase();
+  const comb=/ETANOL|ALCOOL/.test(prod)?'Etanol':(/GASOLINA/.test(prod)?'Gasolina':(/S-?500/.test(prod)?'Diesel S500':(/DIESEL/.test(prod)?'Diesel S10':'')));
+  anMarcar('an-chave',n.chave); anMarcar('an-dist',n.emitente); anMarcar('an-dist-cnpj',n.cnpj_emitente);
+  anMarcar('an-litros',it.quantidade?String(Math.round(Number(it.quantidade))):''); anMarcar('an-placa',n.placa);
+  anMarcar('an-transp',n.transportador); anMarcar('an-transp-cnpj',n.cnpj_transportador); anMarcar('an-amostra',n.amostra);
+  if(comb){ const sel=document.getElementById('an-comb'); if(sel){ sel.value=comb; sel.style.background='#fff7df'; anCampos(); } }
+  box.innerHTML=`<div class="msg-box ok"><b>Achei esta nota no e-mail e preenchi os campos em amarelo.</b><br>NF ${esc(n.numero)} · emitida em ${fmtData(n.emissao)}<br>${esc(n.emitente)}${it.produto?'<br>'+esc(it.produto):''}${it.quantidade?' · '+fmtNum(Number(it.quantidade),0)+' L':''}<br>Transportador: ${esc(n.transportador||'—')}${n.cnpj_transportador?' ('+esc(n.cnpj_transportador)+')':''}<br><span style="font-size:12px">Confira e preencha o que faltar (motorista, temperatura, densidade...). A data do recebimento é você que escolhe.</span></div>`;
+}
 window.notaLida = function(json){
   fecharAviso();
   let d; try{ d=JSON.parse(json); }catch(e){ alert('Leitura veio com erro.'); return; }
@@ -1652,7 +1667,7 @@ window.notaLida = function(json){
   const r=interpretarDanfe(d);
   if(d.foto){ anFotos.nota=d.foto; const p=document.getElementById('fp-an-nota'); if(p) p.innerHTML=`<img src="${d.foto}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('fb-an-nota'); if(b){ b.classList.add('has'); if(!b.textContent.includes('✓')) b.textContent+=' ✓'; } }
   if(r.chave){ anMarcar('an-chave', r.chave); anUsarChave(r.chave); }
-  anMarcar('an-nf', r.nf); anMarcar('an-dist', r.distribuidor); if(r.cnpjEmit) anMarcar('an-dist-cnpj', fmtCnpj(r.cnpjEmit));
+  anMarcar('an-nf', r.nf); anBuscarNotaEmail(); anMarcar('an-dist', r.distribuidor); if(r.cnpjEmit) anMarcar('an-dist-cnpj', fmtCnpj(r.cnpjEmit));
   anMarcar('an-litros', r.litros?String(r.litros):''); anMarcar('an-placa', r.placa); anMarcar('an-mot', r.motorista);
   anMarcar('an-transp', r.transportador); if(r.cnpjTransp) anMarcar('an-transp-cnpj', fmtCnpj(r.cnpjTransp)); else anCnpj('transp');
   anMarcar('an-amostra', r.amostra);
