@@ -98,7 +98,7 @@ async function carregarBase(){
   const [p,i]=await Promise.all([sb.from('postos').select('*').eq('ativo',true).order('nome'),sb.from('itens_norma').select('*').eq('ativo',true).order('id')]);
   S.postos=p.data||[];S.itens=i.data||[];
   S.postoId=S.postoId&&S.postos.find(x=>x.id===S.postoId)?S.postoId:(S.postos[0]&&S.postos[0].id);
-  S.aba=(perf.papel==='dono'||perf.papel==='supervisor')?'painel':'checklist';
+  S.aba=perf.papel==='operador'?'checklist':'painel';
   await carregarDados(); desenhar();
 }
 async function carregarDados(){
@@ -137,7 +137,7 @@ const NIV={ok:['p-ok','Em dia','var(--ok)'],warn:['p-warn','Atenção','var(--wa
 /* ---------- telas ---------- */
 function desenhar(){
   const gestor=['dono','supervisor'].includes(S.perfil.papel);
-  const abas=[...(gestor?[['painel','Painel']]:[]),['checklist','Checklist'],['docs','Documentos'],['alertas','Alertas'],['fotos','Fotos']];
+  const abas=[...(S.perfil.papel!=='operador'?[['painel','Painel']]:[]),['checklist','Checklist'],['docs','Documentos'],['alertas','Alertas'],['fotos','Fotos']];
   const nA=S.alertas.filter(a=>a.status!=='resolvido').length;
   app.innerHTML=`<header class="top"><h1>CONFORMIDADE · BENEDETTI</h1>
    ${S.aba!=='painel'?`<select id="sp" onchange="S.postoId=this.value;desenhar()" style="margin:0">${S.postos.map(p=>`<option value="${p.id}" ${p.id===S.postoId?'selected':''}>${esc(p.nome)}</option>`).join('')}</select>`:''}
@@ -161,9 +161,22 @@ function vPainel(){
       <div class="grow"><div class="big" style="color:var(--mut)">${s.pend}</div><div class="muted">sem registro</div></div></div>
     <div class="muted">Documentos vencidos: <b style="color:${s.venc?'var(--bad)':'inherit'}">${s.venc}</b> · a vencer em 60 dias: <b>${s.perto}</b> · alertas abertos: <b style="color:${s.al?'var(--warn)':'inherit'}">${s.al}</b></div>
     <div class="row" style="margin-top:10px"><button class="sm" onclick="S.postoId='${p.id}';S.aba='checklist';desenhar()">Ver checklist</button><button class="sm" onclick="S.postoId='${p.id}';S.aba='alertas';desenhar()">Alertas</button><button class="sm" onclick="S.postoId='${p.id}';S.aba='fotos';desenhar()">Fotos</button></div></div>`).join('')}</div>
+  ${S.postos.length===1?listaItens(S.postos[0].id):''}
   <h3 style="margin:16px 2px 8px">Alertas abertos</h3>
   ${alAbertos.length?alAbertos.map(cardAlerta).join(''):`<div class="card muted">Nenhum alerta aberto.</div>`}
   <div class="muted" style="margin-top:10px">Situação calculada pelos registros do checklist, pelos vencimentos dos documentos e pelos alertas. “Sem registro” significa que ninguém conferiu o item ainda; não quer dizer que está errado.</div>`;
+}
+function listaItens(pid){
+  let area='',h='<h3 style="margin:16px 2px 8px">Todos os itens do posto</h3><div class="card" style="padding:6px 14px">';
+  for(const it of S.itens){
+    if(it.area!==area){area=it.area;h+=`<div class="area" style="margin:12px 0 4px">${esc(area)}</div>`}
+    const u=S.ult[pid+'|'+it.id], lim=FREQ[it.frequencia];
+    let st=['p-gray','Sem registro'];
+    if(u){st=u.resultado==='sim'?['p-ok','Conforme']:u.resultado==='nao'?['p-bad','Problema']:['p-gray','N/A'];
+      if(u.resultado!=='nao'&&lim&&(Date.now()-new Date(u.criado_em))/864e5>lim)st=['p-warn','Atrasado'];}
+    h+=`<div class="row" style="padding:7px 0;border-top:1px solid var(--line)"><span class="grow" style="font-size:13.5px">${esc(it.item)}<div class="muted">${esc(it.frequencia)} · ${u?'última: '+fmtH(u.criado_em):'nunca conferido'}</div></span><span class="pill ${st[0]}">${st[1]}</span></div>`;
+  }
+  return h+'</div>';
 }
 function vChecklist(){
   const pid=S.postoId, t=$('#tela'); let area='';
