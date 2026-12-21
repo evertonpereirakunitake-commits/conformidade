@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>Conformidade — Rede Benedetti</title>
-<meta name="theme-color" content="#f5a51c">
+<meta name="theme-color" content="#F4F5F7">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -284,6 +284,107 @@
     .rel-sec-hd{break-after:avoid;}
     .bottomnav{display:none !important;}
   }
+  /* ===== VISUAL NOVO (v3) ===== */
+  :root{--bg:#F4F5F7;--card:#fff;--ink:#0E1116;--ink-2:#3B4250;--muted:#6E7684;--line:#E7E9EE;--line-2:#F0F1F4;
+    --yellow:#F5A400;--yellow-dark:#C98500;--yellow-soft:#FFF4DC;--black:#11151C;--black-2:#1E2430;
+    --accent:#12A150;--accent-bg:#E6F6EC;--danger:#E5383B;--danger-bg:#FDECEC;--warn:#C97800;--warn-bg:#FFF3DF;--blue:#2F6FEB;--blue-bg:#EAF1FF;
+    --radius:20px;--radius-sm:14px;--shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.03);--navh:78px;}
+  body{background:var(--bg);font-size:15px;}
+  header.topbar{background:rgba(244,245,247,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:none;box-shadow:none;}
+  header.topbar .row{padding:12px 16px;}
+  header.topbar h1{font-size:19px;font-weight:800;letter-spacing:-.4px;flex:1;}
+  header.topbar .back-btn,.icon-btn{width:40px;height:40px;border-radius:13px;background:#fff;box-shadow:var(--shadow);color:var(--ink);}
+  header.topbar .back-btn svg,.icon-btn svg{width:20px;height:20px;}
+  .card{border:none;border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;}
+  .card h3{font-size:16.5px;font-weight:750;letter-spacing:-.25px;}
+  .muted{color:var(--muted);}
+  h2.section-title{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.7px;margin:24px 4px 10px;}
+  label{font-size:12.5px;font-weight:600;color:var(--muted);margin:14px 2px 6px;}
+  input[type=text],input[type=number],input[type=date],input[type=datetime-local],input[type=email],input[type=password],select,textarea{
+    background:#F7F8FA;border:1.5px solid transparent;border-radius:14px;padding:13px 14px;font-size:16px;font-weight:500;color:var(--ink);}
+  input:focus,select:focus,textarea:focus{background:#fff;border-color:var(--yellow);box-shadow:0 0 0 4px rgba(245,164,0,.15);}
+  .btn{border-radius:15px;padding:15px;font-size:15.5px;font-weight:700;margin-top:14px;}
+  .btn-primary,.btn-accent{background:var(--black);color:#fff;}
+  .btn-secondary{background:#F1F2F5;border:none;border-radius:15px;padding:14px;font-weight:650;color:var(--ink);}
+  .seg{background:#ECEEF1;border-radius:12px;padding:3px;}
+  .seg button{border-radius:10px;padding:8px 16px;font-weight:650;}
+  .seg button.ok.active{background:var(--accent);}
+  .seg button.bad.active{background:var(--danger);}
+  .pill{font-family:'Inter',sans-serif;font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;letter-spacing:0;white-space:nowrap;}
+  .msg-box{border-radius:16px;padding:12px 14px;background:var(--warn-bg);color:#6B4A00;}
+  .msg-box.ok{background:var(--accent-bg);color:#0B6B35;}
+  .msg-box.bad{background:var(--danger-bg);color:var(--danger);}
+  .foto-btn{border-radius:12px;border:none;background:var(--warn-bg);}
+  .foto-btn.has{background:var(--accent-bg);}
+  .mini-btn{border:none;background:#F1F2F5;border-radius:10px;padding:7px 12px;}
+  .tile{border:none;}
+  .list-btn{background:#fff;}
+  .toggle-row{border-bottom-color:var(--line-2);}
+  .aviso-box{border-radius:22px;}
+  /* barra de baixo clara com botão + */
+  .bottomnav{background:#fff;box-shadow:none;border-top:1px solid var(--line);}
+  .bottomnav .row{align-items:center;}
+  .bottomnav button{color:#8C93A0;font-size:11px;font-weight:650;}
+  .bottomnav button.active{color:var(--ink);}
+  .bottomnav button.active .navic{color:var(--yellow);}
+  .bottomnav button .navic svg{width:23px;height:23px;}
+  .bottomnav .fab{flex:none;width:56px;height:56px;border-radius:19px;background:var(--black);color:var(--yellow);margin-top:-26px;box-shadow:0 8px 22px rgba(17,21,28,.35);justify-content:center;}
+  .bottomnav .fab svg{width:26px;height:26px;}
+  /* inicio "Hoje" */
+  .hj-top{display:flex;justify-content:space-between;align-items:center;padding:18px 2px 12px;}
+  .hj-hello{font-size:13.5px;color:var(--muted);font-weight:500;}
+  .hj-title{font-size:27px;font-weight:800;letter-spacing:-.7px;line-height:1.15;}
+  .hj-av{width:44px;height:44px;border-radius:15px;background:var(--black);color:var(--yellow);display:grid;place-items:center;font-weight:800;border:none;font-family:inherit;font-size:15px;cursor:pointer;}
+  .hj-chip{display:inline-flex;align-items:center;gap:6px;background:#fff;border:none;box-shadow:var(--shadow);border-radius:999px;padding:8px 14px;font:inherit;font-size:13.5px;font-weight:650;color:var(--ink);cursor:pointer;margin-bottom:16px;}
+  .hj-chip svg{width:16px;height:16px;}
+  .hj-hero{background:var(--black);color:#fff;border-radius:26px;padding:20px;display:flex;gap:18px;align-items:center;margin-bottom:20px;position:relative;overflow:hidden;}
+  .hj-hero:after{content:"";position:absolute;right:-50px;top:-50px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(245,164,0,.38),transparent 70%);}
+  .hj-hero h3{font-size:18px;font-weight:750;margin:0;}
+  .hj-hero p{font-size:13px;color:#AEB4BF;margin:5px 0 0;line-height:1.4;}
+  .hj-ring{width:78px;height:78px;flex:none;}
+  .hj-sec{display:flex;justify-content:space-between;align-items:baseline;margin:6px 4px 10px;}
+  .hj-sec h4{font-size:16.5px;font-weight:750;margin:0;letter-spacing:-.2px;}
+  .hj-sec a{font-size:13px;color:var(--blue);font-weight:650;cursor:pointer;}
+  .hj-task{all:unset;box-sizing:border-box;width:100%;background:#fff;border-radius:19px;padding:14px;display:flex;gap:12px;align-items:center;margin-bottom:10px;box-shadow:var(--shadow);cursor:pointer;}
+  .hj-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:none;}
+  .hj-ic svg{width:22px;height:22px;}
+  .hj-task b{font-size:14.5px;font-weight:650;display:block;line-height:1.25;}
+  .hj-task small{font-size:12.5px;color:var(--muted);}
+  .hj-task .pill{margin-left:auto;}
+  .c-ok{background:var(--accent-bg);color:var(--accent);} .c-warn{background:var(--warn-bg);color:var(--warn);} .c-bad{background:var(--danger-bg);color:var(--danger);} .c-blue{background:var(--blue-bg);color:var(--blue);} .c-gray{background:#F1F2F5;color:var(--ink-2);}
+  .hj-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;}
+  .hj-qa{all:unset;box-sizing:border-box;background:#fff;border-radius:18px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:7px;font-size:11.5px;font-weight:650;color:var(--ink-2);box-shadow:var(--shadow);cursor:pointer;text-align:center;}
+  .hj-qa .hj-ic{width:40px;height:40px;border-radius:13px;}
+  /* folha de baixo (+) e confirmação */
+  .sheet-bg{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:900;display:flex;align-items:flex-end;justify-content:center;animation:fade .15s;}
+  .sheet{background:#fff;width:100%;max-width:600px;border-radius:26px 26px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:sobe .2s ease-out;}
+  .sheet .grab{width:42px;height:5px;border-radius:9px;background:#DADDE3;margin:0 auto 14px;}
+  .sheet h3{font-size:18px;font-weight:800;margin:0 0 12px;}
+  .sheet p{color:var(--ink-2);margin:0 0 6px;}
+  .sheet-row{display:flex;gap:10px;margin-top:16px;} .sheet-row .btn{margin:0;}
+  @keyframes sobe{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .toast{position:fixed;left:16px;right:16px;margin:0 auto;bottom:calc(var(--navh) + 18px);text-align:center;background:var(--black);color:#fff;padding:13px 18px;border-radius:16px;font-weight:600;font-size:14px;z-index:1000;max-width:520px;width:fit-content;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:sobe .2s ease-out;line-height:1.35;}
+  /* drenagem */
+  .dr-stats{display:flex;gap:10px;margin-bottom:14px;}
+  .dr-st{flex:1;background:#fff;border-radius:18px;padding:12px 14px;box-shadow:var(--shadow);}
+  .dr-st b{font-size:23px;font-weight:800;display:block;line-height:1.1;} .dr-st small{font-size:12px;color:var(--muted);}
+  .dr-tank{background:#fff;border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow);}
+  .dr-tank .top{display:flex;align-items:center;gap:12px;}
+  .dr-tank h5{font-size:15.5px;font-weight:750;margin:0;line-height:1.25;} .dr-tank .sub{font-size:12.5px;color:var(--muted);}
+  .dr-tank .top .pill{margin-left:auto;}
+  .dr-bar{height:8px;background:#EEF0F3;border-radius:99px;margin:14px 0 8px;overflow:hidden;} .dr-bar i{display:block;height:100%;border-radius:99px;}
+  .dr-meta{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--muted);} .dr-meta b{color:var(--ink-2);}
+  .dr-tabs{display:flex;background:#E9EBEF;border-radius:14px;padding:4px;margin:4px 0 14px;}
+  .dr-tabs button{all:unset;flex:1;text-align:center;padding:9px;font-size:13.5px;font-weight:650;color:var(--muted);border-radius:11px;cursor:pointer;}
+  .dr-tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08);}
+  .ref-mes{background:#F7F8FA;border-radius:14px;padding:13px 14px;font-weight:650;}
+  .hero{background:var(--black);padding:26px 20px 60px;overflow:hidden;}
+  .hero:after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(245,164,0,.35),transparent 70%);}
+  .hero-drop{background:var(--yellow);} .hero-drop svg{color:var(--black);}
+  .hero-title{color:#fff;font-size:26px;} .hero-sub{color:#AEB4BF;}
+  .hero-gear{background:rgba(255,255,255,.12);color:#fff;}
+
 </style>
 </head>
 <body>
@@ -486,7 +587,7 @@ async function cadastrarBomba(){
   if(!podeGerir()){ alert('Só gerente, supervisor ou dono cadastra bombas.'); return; }
   const ident=document.getElementById('nb-ident').value.trim();
   if(!ident){ alert('Informe a identificação da bomba.'); return; }
-  if(draftBicos.some(b=>!b.numero.trim())){ if(!confirm('Há bico(s) sem número. Cadastrar mesmo assim?')) return; }
+  if(draftBicos.some(b=>!b.numero.trim())){ if(!await confirmar('Há bico(s) sem número. Cadastrar mesmo assim?')) return; }
   aviso('Gravando a bomba...');
   const {data:bo,error}=await sb.from('bombas').insert({posto_id:config.posto_id, identificacao:ident}).select('id').single();
   if(error){ fecharAviso(); alert('Não gravou a bomba: '+error.message); return; }
@@ -497,7 +598,7 @@ async function cadastrarBomba(){
 }
 async function removerBomba(id){
   if(!podeGerir()){ alert('Só gerente, supervisor ou dono remove bombas.'); return; }
-  if(!confirm('Remover esta bomba e todos os seus bicos?')) return;
+  if(!await confirmar('Remover esta bomba e todos os seus bicos?')) return;
   aviso('Removendo...');
   let r=await sb.from('bicos').delete().eq('bomba_id',id);
   if(!r.error) r=await sb.from('bombas').delete().eq('id',id);
@@ -617,8 +718,8 @@ function renderChecklistBombas(retomar){
   }
   montarChecklistBombas();
 }
-function descartarRascunhoBombas(){
-  if(!confirm('Descartar o rascunho e começar um checklist novo?')) return;
+async function descartarRascunhoBombas(){
+  if(!await confirmar('Descartar o rascunho e começar um checklist novo?')) return;
   limparRascunhoBombas();
   renderChecklistBombas(false);
 }
@@ -631,8 +732,7 @@ function montarChecklistBombas(){
       <div class="card">
         <label>Responsável pelo preenchimento</label>
         <input type="text" id="chk-resp" placeholder="Seu nome" value="${esc(resp)}" onchange="salvarRascunhoBombas()">
-        <label>Turno</label>
-        <div class="seg full" id="turno-b">${['manhã','tarde','noite'].map(t=>`<button data-turno="${t}" class="ok ${t===tSel?'active':''}">${t}</button>`).join('')}</div>
+        <label>Referência</label><div class="ref-mes">Checklist mensal · ${refMes()}</div>
       </div>
       <h2 class="section-title">Bombas (${bombasList.length}) · ${totalBicos()} bicos</h2>
       ${bombasList.map(b=>bombaAccordion(b)).join('')}
@@ -751,7 +851,7 @@ function fotoBico(id,inp){ const f=inp.files[0]; if(!f)return; comprimirFoto(f,(
 
 async function salvarChecklistBombas(){
   const resp=document.getElementById('chk-resp').value.trim();
-  const tB=document.querySelector('#turno-b button.active'); const turno=tB?tB.dataset.turno:turnoAtual();
+  const tB=document.querySelector('#turno-b button.active'); const turno=refMes();
   if(!resp){ alert('Informe o responsável pelo preenchimento.'); return; }
   for(const b of bombasList){
     for(const bico of b.bicos){
@@ -800,8 +900,7 @@ function renderChecklistSeguranca(retomar){
       <div class="card">
         <label>Responsável pelo preenchimento</label>
         <input type="text" id="seg-resp" placeholder="Seu nome" value="${esc(respSeg)}" onchange="salvarRascunhoSeg()">
-        <label>Turno</label>
-        <div class="seg full" id="turno-s">${['manhã','tarde','noite'].map(t=>`<button data-turno="${t}" class="ok ${t===tSel?'active':''}">${t}</button>`).join('')}</div>
+        <label>Referência</label><div class="ref-mes">Checklist mensal · ${refMes()}</div>
       </div>
       <div class="card">
         <h3>Segurança do posto</h3>
@@ -824,8 +923,8 @@ function renderChecklistSeguranca(retomar){
     ${bottomNav('seguranca')}`;
   document.querySelectorAll('#turno-s button').forEach(btn=>btn.addEventListener('click',()=>{ document.querySelectorAll('#turno-s button').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); salvarRascunhoSeg(); }));
 }
-function descartarRascunhoSeg(){
-  if(!confirm('Descartar o rascunho e começar um checklist novo?')) return;
+async function descartarRascunhoSeg(){
+  if(!await confirmar('Descartar o rascunho e começar um checklist novo?')) return;
   limparRascunhoSeg();
   renderChecklistSeguranca(false);
 }
@@ -834,7 +933,7 @@ function setSTog(campo,val,el){ segCheck[campo]=val; el.parentElement.querySelec
 function fotoSeg(inp){ const f=inp.files[0]; if(!f)return; comprimirFoto(f,(dataUrl)=>{ segCheck.fotoDataUrl=dataUrl; document.getElementById('fp-seg').innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('fb-seg'); b.classList.add('has'); b.textContent='📷 Foto anexada ✓'; salvarRascunhoSeg(); }); }
 async function salvarChecklistSeguranca(){
   const resp=document.getElementById('seg-resp').value.trim();
-  const tS=document.querySelector('#turno-s button.active'); const turno=tS?tS.dataset.turno:turnoAtual();
+  const tS=document.querySelector('#turno-s button.active'); const turno=refMes();
   if(!resp){ alert('Informe o responsável pelo preenchimento.'); return; }
   const prob=!segCheck.extintores_validade_ok||!segCheck.extintores_acesso_ok||!segCheck.sinalizacao_ok||!segCheck.saida_emergencia_ok||!segCheck.kit_emergencia_ok;
   if(prob&&!segCheck.observacoes){ alert('Descreva o problema encontrado.'); return; }
@@ -860,7 +959,7 @@ function relHeader(d, subtitulo){
     <div class="rel-metabar">
       <div class="cell"><div class="lb">Posto</div><div class="vl">${esc(config.postoNome)}</div></div>
       <div class="cell"><div class="lb">Cidade</div><div class="vl">${esc(config.cidade||'—')}</div></div>
-      <div class="cell"><div class="lb">Data / Turno</div><div class="vl">${fmtData(d.data)} · ${d.turno}</div></div>
+      <div class="cell"><div class="lb">Data / Referência</div><div class="vl">${fmtData(d.data)} · ${d.turno}</div></div>
       <div class="cell"><div class="lb">Responsável</div><div class="vl">${esc(d.responsavel)}</div></div>
       <div class="cell"><div class="lb">Gerado em</div><div class="vl">${new Date().toLocaleString('pt-BR')}</div></div>
       ${resumoCells}
@@ -964,7 +1063,7 @@ function textoRelatorioBombas(d){
   let t=`*RELATÓRIO DE CONFORMIDADE — REDE BENEDETTI*\n`;
   t+=`${d.conforme?'✅ CONFORME':'⚠️ COM PENDÊNCIA'}\n\n`;
   t+=`📍 ${config.postoNome}${config.cidade?' — '+config.cidade:''}\n`;
-  t+=`📅 ${fmtData(d.data)} · turno ${d.turno}\n👤 ${d.responsavel}\n🔖 ${d.protocolo||gerarProtocolo(d)}\n\n`;
+  t+=`📅 ${fmtData(d.data)} · ${d.turno}\n👤 ${d.responsavel}\n🔖 ${d.protocolo||gerarProtocolo(d)}\n\n`;
   d.bombas.forEach(b=>{
     t+=`*${b.identificacao}*\n`;
     b.bicos.forEach(item=>{
@@ -984,7 +1083,7 @@ function textoRelatorioBombas(d){
 function textoRelatorioSeguranca(d,SEG_ITENS){
   let t=`*RELATÓRIO DE CONFORMIDADE — REDE BENEDETTI*\n*Segurança do posto*\n`;
   t+=`${d.conforme?'✅ CONFORME':'⚠️ COM PENDÊNCIA'}\n\n`;
-  t+=`📍 ${config.postoNome}${config.cidade?' — '+config.cidade:''}\n📅 ${fmtData(d.data)} · turno ${d.turno}\n👤 ${d.responsavel}\n🔖 ${d.protocolo||gerarProtocolo(d)}\n\n`;
+  t+=`📍 ${config.postoNome}${config.cidade?' — '+config.cidade:''}\n📅 ${fmtData(d.data)} · ${d.turno}\n👤 ${d.responsavel}\n🔖 ${d.protocolo||gerarProtocolo(d)}\n\n`;
   const c=d.check;
   SEG_ITENS.forEach(([campo,label])=>{ t+=`  • ${label}: ${c[campo]?'✅':'⚠️'}\n`; });
   if(c.observacoes)t+=`\nObs: ${c.observacoes}\n`;
@@ -1025,7 +1124,7 @@ async function cadastrarDocumento(){
 }
 async function removerDocumento(id){
   if(!podeGerir()){ alert('Só gerente, supervisor ou dono remove documentos.'); return; }
-  if(!confirm('Remover este documento?')) return;
+  if(!await confirmar('Remover este documento?')) return;
   aviso('Removendo...'); const {error}=await sb.from('documentos').delete().eq('id',id);
   if(error){ fecharAviso(); alert('Não removeu: '+error.message); return; }
   await carregarDadosPosto(); fecharAviso(); renderDocumentos();
@@ -1035,7 +1134,7 @@ async function removerDocumento(id){
 async function renderHistorico(){
   app.innerHTML=`${topbar('Histórico')}<div class="wrap wrap-nav"><div class="empty g22">Carregando...</div></div>${bottomNav('historico')}`;
   try{ await carregarHistorico(); }catch(e){}
-  app.querySelector('.wrap').innerHTML=`<p class="muted g22">Checklists do posto gravados no sistema. Toque para abrir o relatório com as fotos.</p>${historico.length===0?`<div class="empty">Nenhum checklist feito ainda.</div>`:historico.map(h=>`<button class="card list-btn" style="margin-top:0;margin-bottom:12px" onclick="abrirChecklist('${h.id}')"><div class="list-item" style="width:100%"><div class="meta"><strong>${h.tipo==='bombas'?'Bombas medidoras':'Segurança'}</strong><div class="muted">${fmtData(h.data)} · ${h.hora} · turno ${esc(h.turno||'')} · ${esc(h.responsavel||'')}</div></div><span class="pill ${h.conforme?'ok':'bad'}">${h.conforme?'CONFORME':'PENDÊNCIA'}</span></div></button>`).join('')}`;
+  app.querySelector('.wrap').innerHTML=`<p class="muted g22">Checklists do posto gravados no sistema. Toque para abrir o relatório com as fotos.</p>${historico.length===0?`<div class="empty">Nenhum checklist feito ainda.</div>`:historico.map(h=>`<button class="card list-btn" style="margin-top:0;margin-bottom:12px" onclick="abrirChecklist('${h.id}')"><div class="list-item" style="width:100%"><div class="meta"><strong>${h.tipo==='bombas'?'Bombas medidoras':'Segurança'}</strong><div class="muted">${fmtData(h.data)} · ${h.hora} · ${esc(h.turno||'')} · ${esc(h.responsavel||'')}</div></div><span class="pill ${h.conforme?'ok':'bad'}">${h.conforme?'CONFORME':'PENDÊNCIA'}</span></div></button>`).join('')}`;
 }
 
 /* Tabelas do app antigo "Analise de Combustivel - Rede Benedetti" (referencia; limites oficiais ANP a confirmar) */
@@ -1112,7 +1211,7 @@ async function criarConta(){
   if(error && !/already|registered/i.test(error.message)){ renderLogin(esc('Não deu para criar: '+error.message)); return; }
   renderLogin('Conta criada. <b>Avise o gerente</b> para liberar o seu acesso; depois é só entrar.');
 }
-async function sair(){ if(!confirm('Sair da conta neste aparelho?')) return; await sb.auth.signOut(); SESSAO=null; PERFIL=null; config=null; localStorage.removeItem('cl_posto'); renderLogin(); }
+async function sair(){ if(!await confirmar('Sair da conta neste aparelho?')) return; await sb.auth.signOut(); SESSAO=null; PERFIL=null; config=null; localStorage.removeItem('cl_posto'); renderLogin(); }
 async function carregarPerfil(){
   telaCarregando('Carregando seu acesso...');
   const {data:p,error} = await sb.from('perfis').select('user_id,nome,papel').eq('user_id',SESSAO.user.id).maybeSingle();
@@ -1281,7 +1380,7 @@ function renderAnalise(){
   app.innerHTML = `${topbar('Análise de combustível')}<div class="wrap wrap-nav">
     <div class="card"><h3>Recebimento</h3>
       <div class="nf-leitor">
-        <button class="btn btn-primary" style="margin:0" onclick="anPreencherNota()">📷 Preencher pela Nota Fiscal</button>
+        <button class="btn btn-primary" style="margin:0" onclick="anPreencherNota()"><span style="display:inline-flex;width:20px;height:20px;vertical-align:-4px;margin-right:8px;color:var(--yellow)">${ICON2.cam}</span>Preencher pela Nota Fiscal</button>
         <input type="file" accept="image/*" capture="environment" id="an-cod" style="display:none" onchange="anLerCodigo(this)">
         <p class="muted" style="font-size:12px;margin:6px 0 0">${(window.Android&&Android.temLeitorNota)?'Fotografe a <b>DANFE inteira</b>, reta e com luz. O app lê e preenche os campos; depois é só conferir.':'Tire a foto <b>de perto do código de barras</b> da DANFE (a chave de 44 números). No APK, a nota inteira é lida.'}</p>
         <div id="an-lido"></div>
@@ -1626,7 +1725,7 @@ async function drSalvarTanque(id){
 }
 async function drRemoverTanque(id){
   const t=DR.tanques.find(x=>x.id===id);
-  if(!confirm(`Deseja remover o tanque "${t.nome}"? As drenagens já gravadas continuam no histórico.`)) return;
+  if(!await confirmar(`Deseja remover o tanque "${t.nome}"? As drenagens já gravadas continuam no histórico.`)) return;
   aviso('Removendo...'); const {error}=await sb.from('tanques').delete().eq('id',id); fecharAviso();
   if(error){ alert('Não removeu: '+error.message); return; } renderDrenagem();
 }
@@ -1685,7 +1784,7 @@ async function drFotosLista(){
   (data||[]).forEach(f=>{ const el=document.getElementById('drf-'+f.ref_id); if(el) el.innerHTML=`<button class="mini-btn" onclick="verFoto('${f.caminho}')">Ver foto</button>`; });
 }
 async function drExcluir(id){
-  if(!confirm('Deseja excluir este registro de drenagem?')) return;
+  if(!await confirmar('Deseja excluir este registro de drenagem?')) return;
   aviso('Excluindo...'); const {error}=await sb.from('drenagens').delete().eq('id',id); fecharAviso();
   if(error){ alert('Não excluiu: '+error.message); return; } renderDrenagem();
 }
@@ -1757,6 +1856,130 @@ async function nmSalvar(){
 
 /* botão voltar do Android (o APK pergunta aqui antes de fechar) */
 window.voltarApp = function(){ if(document.getElementById('aviso')) return true; if(document.querySelector('.home-grid')||document.getElementById('tela-login')) return false; const b=document.querySelector('.back-btn'); if(b){ b.click(); return true; } return false; };
+
+/* ===================== VISUAL NOVO (v3): Inicio "Hoje", barra com +, avisos e drenagem ===================== */
+const ICON2 = {
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  pin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>',
+  cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>',
+  painel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+};
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function refMes(d){ d=d||new Date(); return MESES[d.getMonth()]+'/'+d.getFullYear(); }
+function turnoAtual(){ return refMes(); }   // checklist agora e mensal (sem turno)
+function mesAtualISO(){ return hojeISO().slice(0,7); }
+
+/* ---- avisos no lugar das janelinhas do navegador ---- */
+let _toastT=null;
+function toast(msg){ let t=document.getElementById('toast'); if(t) t.remove(); t=document.createElement('div'); t.id='toast'; t.className='toast'; t.textContent=String(msg); document.body.appendChild(t); clearTimeout(_toastT); _toastT=setTimeout(()=>{ t.remove(); }, Math.min(7000, 2600+String(msg).length*35)); }
+window.alert = function(msg){ toast(msg); };
+function confirmar(msg, sim, perigo){
+  return new Promise(res=>{
+    const bg=document.createElement('div'); bg.className='sheet-bg';
+    bg.innerHTML=`<div class="sheet"><div class="grab"></div><h3>Confirmar</h3><p>${esc(msg)}</p><div class="sheet-row"><button class="btn btn-secondary" style="flex:1">Voltar</button><button class="btn" style="flex:1;background:${perigo===false?'var(--black)':'var(--danger)'};color:#fff">${esc(sim||'Sim, confirmar')}</button></div></div>`;
+    const fim=v=>{ bg.remove(); res(v); };
+    bg.onclick=e=>{ if(e.target===bg) fim(false); };
+    const b=bg.querySelectorAll('button'); b[0].onclick=()=>fim(false); b[1].onclick=()=>fim(true);
+    document.body.appendChild(bg);
+  });
+}
+
+/* ---- topo e barra de baixo ---- */
+function topbar(title){
+  return `<header class="topbar"><div class="row"><button class="back-btn" onclick="renderHome()">${ICON2.back}</button><h1>${esc(title)}</h1><button class="icon-btn" onclick="renderConfig()">${ICON.gear}</button></div></header>`;
+}
+function bottomNav(active){
+  const it=(k,ic,l,fn)=>`<button class="${k===active?'active':''}" onclick="${fn}"><span class="navic">${ic}</span>${l}</button>`;
+  return `<nav class="bottomnav no-print"><div class="row">${it('inicio',ICON.home,'Hoje','renderHome()')}${it('analise',ICON.flask,'Análise','renderAnalise()')}<button class="fab" onclick="abrirMais()" aria-label="Registrar">${ICON2.plus}</button>${it('drenagem',ICON.drop,'Drenagem','renderDrenagem()')}${it('historico',ICON.history,'Histórico','renderHistorico()')}</div></nav>`;
+}
+function abrirMais(){
+  const bg=document.createElement('div'); bg.className='sheet-bg';
+  const op=(ic,cls,t,s,fn)=>`<button class="hj-task" onclick="this.closest('.sheet-bg').remove();${fn}"><div class="hj-ic ${cls}">${ic}</div><div><b>${t}</b><small>${s}</small></div></button>`;
+  bg.innerHTML=`<div class="sheet"><div class="grab"></div><h3>Registrar</h3>
+    ${op(ICON.drop,'c-blue','Drenagem','Tanque, volume e foto',"DR.aba='tanques';renderDrenagem()")}
+    ${op(ICON.flask,'c-ok','Análise de combustível','Ler a nota e analisar a amostra','renderAnalise()')}
+    ${op(ICON.pump,'c-gray','Checklist das bombas','Mensal · '+refMes(),'renderChecklistBombas()')}
+    ${op(ICON.fire,'c-warn','Checklist de segurança','Mensal · '+refMes(),'renderChecklistSeguranca()')}
+  </div>`;
+  bg.onclick=e=>{ if(e.target===bg) bg.remove(); };
+  document.body.appendChild(bg);
+}
+
+/* ---- Inicio "Hoje" ---- */
+let HJ = {ultAnalise:null, carregado:false};
+function saudacao(){ const h=new Date().getHours(); return h<12?'Bom dia':(h<18?'Boa tarde':'Boa noite'); }
+function iniciaisNome(n){ const p=String(n||'?').trim().split(/\s+/); return ((p[0]||'?')[0]+((p[1]||'')[0]||'')).toUpperCase(); }
+function anel(p){ const c=2*Math.PI*32, off=c*(1-p); return `<svg class="hj-ring" viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="none" stroke="#2A3140" stroke-width="9"/><circle cx="40" cy="40" r="32" fill="none" stroke="#F5A400" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 40 40)"/><text x="40" y="46" text-anchor="middle" fill="#fff" font-size="18" font-weight="800" font-family="Inter">${Math.round(p*100)}%</text></svg>`; }
+function tarefasDoMes(){
+  const mes=mesAtualISO(); const t=[];
+  const feitoB=historico.find(h=>h.tipo==='bombas'&&String(h.data).slice(0,7)===mes);
+  const feitoS=historico.find(h=>h.tipo!=='bombas'&&String(h.data).slice(0,7)===mes);
+  t.push({ok:!!feitoB, ic:ICON.pump, t:'Checklist das bombas', s:feitoB?`Feito em ${fmtData(feitoB.data)}${feitoB.conforme?'':' · com pendência'}`:'Mensal · '+refMes(), pill:feitoB?(feitoB.conforme?['ok','Feito']:['bad','Pendência']):['warn','Pendente'], fn:feitoB?`abrirChecklist('${feitoB.id}')`:'renderChecklistBombas()'});
+  t.push({ok:!!feitoS, ic:ICON.fire, t:'Checklist de segurança', s:feitoS?`Feito em ${fmtData(feitoS.data)}${feitoS.conforme?'':' · com pendência'}`:'Mensal · '+refMes(), pill:feitoS?(feitoS.conforme?['ok','Feito']:['bad','Pendência']):['warn','Pendente'], fn:feitoS?`abrirChecklist('${feitoS.id}')`:'renderChecklistSeguranca()'});
+  if(DR.carregado) DR.tanques.filter(x=>x.ativo).forEach(tq=>{ const s=statusTanque(tq); const ok=s.cod==='emdia';
+    t.push({ok, ic:ICON.drop, t:'Drenagem · '+tq.nome, s:s.desc, pill:[s.cls, s.cod==='emdia'?'Em dia':(s.cod==='hoje'?'Hoje':(s.cod==='atrasada'?'Atrasada':'Pendente'))], fn:`drFormRegistro('${tq.id}')`, peso:s.cod==='atrasada'?0:1}); });
+  return t;
+}
+function renderHome(){
+  if(!config){ renderConfigInicial(); return; }
+  const tf=tarefasDoMes(); const feitas=tf.filter(x=>x.ok).length; const p=tf.length?feitas/tf.length:0;
+  const pend=tf.filter(x=>!x.ok).sort((a,b)=>(a.peso??1)-(b.peso??1));
+  const docsAlerta=documentosList.filter(d=>{ const dd=diasAte(d.data_vencimento); return dd!==null&&dd<=30; });
+  const falta=pend.slice(0,2).map(x=>x.t.replace('Drenagem · ','drenagem do ').toLowerCase()).join(' e ');
+  const linha=(x)=>`<button class="hj-task" onclick="${x.fn}"><div class="hj-ic c-${x.pill[0]==='ok'?'ok':(x.pill[0]==='bad'?'bad':'warn')}">${x.ic}</div><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><span class="pill ${x.pill[0]}">${x.pill[1]}</span></button>`;
+  const a=HJ.ultAnalise;
+  const qa=(ic,cls,l,fn)=>`<button class="hj-qa" onclick="${fn}"><div class="hj-ic ${cls}">${ic}</div>${l}</button>`;
+  app.innerHTML=`<div class="wrap wrap-nav">
+    <div class="hj-top"><div><div class="hj-hello">${saudacao()}, ${esc(String(PERFIL&&PERFIL.nome||'').split(' ')[0])}</div><div class="hj-title">Hoje no posto</div></div><button class="hj-av" onclick="renderConfig()">${iniciaisNome(PERFIL&&PERFIL.nome)}</button></div>
+    <button class="hj-chip" onclick="${POSTOS.length>1?'renderEscolherPosto()':'renderConfig()'}">${ICON2.pin}${esc(config.postoNome)}${POSTOS.length>1?ICON2.down:''}</button>
+    <div class="hj-hero">${anel(p)}<div><h3>${feitas} de ${tf.length} tarefas em dia</h3><p>${pend.length?'Falta: '+esc(falta)+(pend.length>2?' e mais '+(pend.length-2):''):'Tudo em dia neste mês. Bom trabalho!'}</p></div></div>
+    ${ALERTAS_ABERTOS?`<button class="hj-task" onclick="abrirPainel()" style="background:var(--danger-bg)"><div class="hj-ic c-bad">${ICON2.bell}</div><div><b style="color:var(--danger)">${ALERTAS_ABERTOS} alerta${ALERTAS_ABERTOS>1?'s':''} aberto${ALERTAS_ABERTOS>1?'s':''}</b><small>Água, vazamento ou item não conforme</small></div></button>`:''}
+    <div class="hj-sec"><h4>Pendências</h4>${pend.length?'':'<a>Nenhuma</a>'}</div>
+    ${pend.map(linha).join('')||`<div class="hj-task" style="cursor:default"><div class="hj-ic c-ok">${ICON2.check}</div><div><b>Nada pendente</b><small>Checklists do mês e drenagens em dia</small></div></div>`}
+    ${docsAlerta.length?`<button class="hj-task" onclick="renderDocumentos()"><div class="hj-ic c-warn">${ICON.doc}</div><div><b>${docsAlerta.length} documento${docsAlerta.length>1?'s':''} vencendo</b><small>Vence em até 30 dias</small></div><span class="pill warn">Ver</span></button>`:''}
+    ${a?`<div class="hj-sec" style="margin-top:16px"><h4>Último recebimento</h4><a onclick="renderAnalise()">Nova análise</a></div>
+    <button class="hj-task" onclick="renderAnalise()"><div class="hj-ic ${a.resultado==='conforme'?'c-ok':'c-bad'}">${ICON.flask}</div><div><b>${esc(a.combustivel||'')}${a.volume_l?' · '+fmtNum(a.volume_l,0)+' L':''}</b><small>NF ${esc(a.nota_numero||'—')} · ${esc(a.fornecedor||'')} · ${fmtData(a.data)}</small></div><span class="pill ${a.resultado==='conforme'?'ok':(a.resultado==='pendente'?'warn':'bad')}">${a.resultado==='conforme'?'Conforme':(a.resultado==='pendente'?'Conferir':'Fora')}</span></button>`:''}
+    <div class="hj-sec" style="margin-top:16px"><h4>Atalhos</h4></div>
+    <div class="hj-grid">
+      ${qa(ICON.pump,'c-blue','Bombas','renderChecklistBombas()')}${qa(ICON.fire,'c-warn','Segurança','renderChecklistSeguranca()')}${qa(ICON.doc,'c-ok','Documentos','renderDocumentos()')}${qa(ICON.shield,'c-gray','Normas','renderNormas()')}
+      ${qa(ICON.wrench,'c-gray','Cadastro','renderCadastroBombas()')}${qa(ICON.flask,'c-ok','Análise','renderAnalise()')}${qa(ICON.drop,'c-blue','Drenagem','renderDrenagem()')}${PERFIL&&PERFIL.papel!=='operador'?qa(ICON2.painel,'c-gray','Painel','abrirPainel()'):qa(ICON.history,'c-gray','Histórico','renderHistorico()')}
+    </div>
+  </div>${bottomNav('inicio')}`;
+  if(!HJ.carregado){ HJ.carregado=true; hjCarregar(); }
+}
+async function hjCarregar(){
+  try{ await drCarregarTudo(); }catch(e){}
+  try{ const {data}=await sb.from('recebimentos').select('id,data,combustivel,nota_numero,fornecedor,volume_l,resultado').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(1); HJ.ultAnalise=(data&&data[0])||null; }catch(e){}
+  if(document.querySelector('.hj-top')) renderHome();
+}
+const _abrirPostoOrig = abrirPosto;
+abrirPosto = async function(id){ HJ={ultAnalise:null,carregado:false}; DR.carregado=false; return _abrirPostoOrig(id); };
+
+/* ---- Drenagem no estilo novo ---- */
+function drAbas(){
+  const ab=[['tanques','Tanques'],['registros','Registros'],['relatorio','Relatório']];
+  return `<div class="dr-tabs">${ab.map(([k,n])=>`<button class="${DR.aba===k?'on':''}" onclick="DR.aba='${k}';renderDrenagem()">${n}</button>`).join('')}</div>`;
+}
+function drHtmlTanques(){
+  const ativos=DR.tanques.filter(t=>t.ativo), inativos=DR.tanques.filter(t=>!t.ativo);
+  if(!ativos.length) return `<div class="card center"><h3>Nenhum tanque cadastrado</h3><p class="muted">Cadastre cada tanque com a periodicidade de drenagem. O app mostra quando a drenagem atrasar.</p>${podeGerir()?`<button class="btn btn-primary" onclick="drFormTanque()">Adicionar primeiro tanque</button>`:'<p class="muted">Peça ao gerente para cadastrar os tanques.</p>'}</div>`+drListaInativos(inativos);
+  const st=ativos.map(t=>[t,statusTanque(t)]);
+  const emdia=st.filter(x=>x[1].cod==='emdia').length, atras=st.filter(x=>x[1].cod==='atrasada').length;
+  const cor={ok:'var(--accent)',warn:'var(--warn)',bad:'var(--danger)'};
+  let h=`<div class="dr-stats"><div class="dr-st"><b>${ativos.length}</b><small>Tanques</small></div><div class="dr-st"><b style="color:var(--accent)">${emdia}</b><small>Em dia</small></div><div class="dr-st"><b style="color:${atras?'var(--danger)':'var(--ink)'}">${atras}</b><small>Atrasado${atras===1?'':'s'}</small></div></div>`;
+  h+=st.map(([t,s])=>{ const per=Number(t.periodicidade_dias||7); const pct=s.ult?Math.min(100,Math.max(4,Math.round((1-(s.dias/per))*100))):100;
+    const ultReg=drRegsDoTanque(t).sort((a,b)=>drQuando(b)-drQuando(a))[0];
+    return `<div class="dr-tank"><div class="top"><div class="hj-ic c-${s.cls==='ok'?'ok':(s.cls==='bad'?'bad':'warn')}">${ICON.drop}</div><div><h5>${esc(t.nome)}</h5><div class="sub">${t.capacidade_l?fmtNum(t.capacidade_l,0)+' L · ':''}${nomePeriodo(per).split(' (')[0]}</div></div><span class="pill ${s.cls}">${s.cod==='atrasada'?'Atrasada '+(-s.dias)+'d':(s.cod==='hoje'?'Vence hoje':(s.cod==='emdia'?'Em dia':'Pendente'))}</span></div>
+      <div class="dr-bar"><i style="width:${pct}%;background:${cor[s.cls]}"></i></div>
+      <div class="dr-meta"><span>Última <b>${s.ult?s.ult.toLocaleDateString('pt-BR').slice(0,5):'—'}</b>${ultReg?' · '+drVolume(ultReg)+(ultReg.agua?' água':(ultReg.sedimento?' borra':' limpo')):''}</span><span>${s.cod==='atrasada'?'Venceu':'Próxima'} <b>${s.prox?(s.cod==='hoje'?'hoje':s.prox.toLocaleDateString('pt-BR').slice(0,5)):'agora'}</b></span></div>
+      <div style="display:flex;gap:8px"><button class="btn ${s.cls==='ok'?'btn-secondary':'btn-primary'}" style="flex:2;display:flex;align-items:center;justify-content:center;gap:8px" onclick="drFormRegistro('${t.id}')"><span style="width:20px;height:20px;display:inline-flex;color:${s.cls==='ok'?'inherit':'var(--yellow)'}">${ICON2.cam}</span>${s.cls==='ok'?'Registrar':'Drenar agora'}</button>${podeGerir()?`<button class="btn btn-secondary" style="flex:1" onclick="drFormTanque('${t.id}')">Editar</button>`:''}</div></div>`; }).join('');
+  if(podeGerir()) h+=`<button class="btn btn-secondary" onclick="drFormTanque()">+ Adicionar tanque</button>`;
+  return h+drListaInativos(inativos);
+}
 
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 iniciar();
