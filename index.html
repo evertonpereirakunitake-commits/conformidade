@@ -1280,6 +1280,13 @@ function renderAnalise(){
   anFotos={}; anTog={aspecto:true, boletim:true}; anRes=null;
   app.innerHTML = `${topbar('Análise de combustível')}<div class="wrap wrap-nav">
     <div class="card"><h3>Recebimento</h3>
+      <div class="nf-leitor">
+        <label class="btn btn-primary" for="an-cod" style="display:block;text-align:center;margin:0">📷 Preencher pela Nota Fiscal</label>
+        <input type="file" accept="image/*" capture="environment" id="an-cod" style="display:none" onchange="anLerCodigo(this)">
+        <p class="muted" style="font-size:12px;margin:6px 0 0">Tire a foto <b>de perto do código de barras</b> da DANFE (a chave de 44 números).</p>
+      </div>
+      <label>Chave de acesso da NF-e (44 números)</label><input type="text" id="an-chave" inputmode="numeric" placeholder="Lida pelo código de barras ou digitada" onchange="anUsarChave(this.value)">
+      <div id="an-chave-info"></div>
       <label>Data</label><input type="date" id="an-data" value="${hojeISO()}">
       <label>Nota fiscal</label><input type="text" id="an-nf" inputmode="numeric" placeholder="Nº da nota fiscal">
       <label>Amostra</label><input type="text" id="an-amostra" placeholder="Identificação da amostra">
@@ -1350,7 +1357,7 @@ async function anSalvar(){
   if(!anFotos.nota){ alert('Tire a foto da nota fiscal (obrigatória).'); return; }
   if(!g('an-resp')){ alert('Informe o responsável.'); return; }
   const tab=tabelaDoComb(r.comb);
-  const extras={amostra:g('an-amostra'), cnpj_distribuidor:g('an-dist-cnpj'), transportador:g('an-transp'), cnpj_transportador:g('an-transp-cnpj'), motorista:g('an-mot'), responsavel:g('an-resp'), perc_etanol:tab==='gasolina'?num(g('an-perc')):null, temperatura_considerada:r.tempRef, faixa_min:r.min, faixa_max:r.max, referencia:'tabelas do app antigo (a confirmar com a ANP)'};
+  const extras={chave_nfe:g('an-chave').replace(/\D/g,'')||null, amostra:g('an-amostra'), cnpj_distribuidor:g('an-dist-cnpj'), transportador:g('an-transp'), cnpj_transportador:g('an-transp-cnpj'), motorista:g('an-mot'), responsavel:g('an-resp'), perc_etanol:tab==='gasolina'?num(g('an-perc')):null, temperatura_considerada:r.tempRef, faixa_min:r.min, faixa_max:r.max, referencia:'tabelas do app antigo (a confirmar com a ANP)'};
   const linha={posto_id:config.posto_id, data:g('an-data')||hojeISO(), combustivel:r.comb, tanque:g('an-tanque')||null, volume_l:isNaN(num(g('an-litros')))?null:num(g('an-litros')), nota_numero:g('an-nf'), fornecedor:g('an-dist')||null, placa:g('an-placa').toUpperCase()||null, temperatura:r.temp, densidade:r.dens, teor:r.teor, ph:tab==='etanol'&&!isNaN(num(g('an-ph')))?num(g('an-ph')):null, aspecto:r.aspectoOk?'límpido':'com impureza', boletim_ok:!!anTog.boletim, resultado:r.resultado, observacao:g('an-obs')||null, feito_por:SESSAO.user.id, extras};
   aviso('Gravando a análise...');
   try{
@@ -1400,6 +1407,49 @@ async function anCarregarNotas(){
   box.innerHTML=grupos.map(c=>`<div class="card"><h3>${esc(c)}</h3>${porComb[c].map(x=>{ const fn=fotos.find(f=>f.ref_id===x.id&&f.tipo==='nota'), fb=fotos.find(f=>f.ref_id===x.id&&f.tipo==='boletim'); const pill=x.resultado==='conforme'?'<span class="pill ok">OK</span>':(x.resultado==='pendente'?'<span class="pill warn">VER</span>':'<span class="pill bad">FORA</span>');
     return `<div class="list-item"><div class="meta"><strong>NF ${esc(x.nota_numero||'—')}</strong><div class="muted">${fmtData(x.data)} · ${esc(x.fornecedor||'')}${x.volume_l?' · '+fmtNum(x.volume_l,0)+' L':''}</div><div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">${fn?`<button class="mini-btn" onclick="verFoto('${fn.caminho}')">Ver nota</button>`:''}${fb?`<button class="mini-btn" onclick="verFoto('${fb.caminho}')">Ver boletim</button>`:''}</div></div>${pill}</div>`; }).join('')}</div>`).join('')
     + '<p class="muted center" style="font-size:12px">Todas as notas continuam guardadas no sistema; aqui aparecem as 3 últimas de cada combustível.</p>';
+}
+
+/* ---------- LER A NF PELO CÓDIGO DE BARRAS DA DANFE (como o app antigo "Benedetti Combustíveis") ----------
+   A chave tem 44 números: UF(2) AAMM(2+2) CNPJ do emitente(14) modelo(2) série(3) número(9) tipo(1) código(8) dígito(1). */
+const UF_IBGE={11:'RO',12:'AC',13:'AM',14:'RR',15:'PA',16:'AP',17:'TO',21:'MA',22:'PI',23:'CE',24:'RN',25:'PB',26:'PE',27:'AL',28:'SE',29:'BA',31:'MG',32:'ES',33:'RJ',35:'SP',41:'PR',42:'SC',43:'RS',50:'MS',51:'MT',52:'GO',53:'DF'};
+function validarChaveNFe(ch){ if(!/^\d{44}$/.test(ch)) return false; let soma=0, peso=2; for(let i=42;i>=0;i--){ soma+=Number(ch[i])*peso; peso=peso===9?2:peso+1; } const r=soma%11; const dv=(r===0||r===1)?0:11-r; return dv===Number(ch[43]); }
+function interpretarChave(ch){ return {uf:UF_IBGE[ch.slice(0,2)]||ch.slice(0,2), ano:'20'+ch.slice(2,4), mes:ch.slice(4,6), cnpj:ch.slice(6,20), modelo:ch.slice(20,22), serie:String(parseInt(ch.slice(22,25),10)), numero:String(parseInt(ch.slice(25,34),10))}; }
+function fmtCnpj(c){ return c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,'$1.$2.$3/$4-$5'); }
+function acharFornecedor(cnpj){ const so=x=>String(x||'').replace(/\D/g,''); let nome=Object.keys(FORNECEDORES).find(n=>so(FORNECEDORES[n])===cnpj); if(!nome) nome=Object.keys(FORNECEDORES).find(n=>so(FORNECEDORES[n]).slice(0,8)===cnpj.slice(0,8)); return nome||''; }
+function anUsarChave(txt){
+  const ch=String(txt||'').replace(/\D/g,''); const box=document.getElementById('an-chave-info'); if(!box) return false;
+  if(!ch){ box.innerHTML=''; return false; }
+  if(!validarChaveNFe(ch)){ box.innerHTML='<div class="msg-box">Essa chave não confere (precisa ter 44 números e o dígito certo). Leia de novo ou confira.</div>'; return false; }
+  const k=interpretarChave(ch); const nome=acharFornecedor(k.cnpj);
+  document.getElementById('an-chave').value=ch;
+  document.getElementById('an-nf').value=k.numero;
+  document.getElementById('an-dist-cnpj').value=fmtCnpj(k.cnpj);
+  if(nome) document.getElementById('an-dist').value=nome;
+  box.innerHTML=`<div class="msg-box ok">✓ NF ${esc(k.numero)} · série ${esc(k.serie)} · emitida em ${k.mes}/${k.ano} (${esc(k.uf)})<br>Emitente: ${nome?esc(nome):'CNPJ '+fmtCnpj(k.cnpj)+' (não está na lista: digite o nome)'}</div>`;
+  return true;
+}
+let _zxing=null;
+function carregarZXing(){ if(_zxing) return _zxing; _zxing=new Promise((ok,erro)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'; sc.onload=()=>ok(window.ZXing); sc.onerror=()=>{ _zxing=null; erro(new Error('sem internet para o leitor')); }; document.head.appendChild(sc); }); return _zxing; }
+async function lerCodigoDaImagem(file){
+  const url=URL.createObjectURL(file);
+  try{
+    if('BarcodeDetector' in window){
+      try{ const det=new BarcodeDetector({formats:['code_128','qr_code']}); const img=await createImageBitmap(file); const r=await det.detect(img); const ach=r.map(x=>x.rawValue.replace(/\D/g,'')).find(v=>v.length===44); if(ach) return ach; }catch(e){}
+    }
+    const Z=await carregarZXing();
+    const dicas=new Map(); dicas.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.CODE_128, Z.BarcodeFormat.QR_CODE]); dicas.set(Z.DecodeHintType.TRY_HARDER,true);
+    const leitor=new Z.BrowserMultiFormatReader(dicas);
+    const res=await leitor.decodeFromImageUrl(url);
+    return String(res.getText()).replace(/\D/g,'');
+  } finally { URL.revokeObjectURL(url); }
+}
+async function anLerCodigo(inp){
+  const f=inp.files[0]; inp.value=''; if(!f) return;
+  aviso('Lendo o código de barras...');
+  let ch=''; try{ ch=await lerCodigoDaImagem(f); }catch(e){ ch=''; }
+  fecharAviso();
+  if(ch.length!==44 || !anUsarChave(ch)){ alert('Não consegui ler o código de barras. Tire a foto mais de perto, reta e com luz, só do código de barras. Ou digite os 44 números da chave.'); return; }
+  comprimirFoto(f,(dataUrl)=>{ if(!anFotos.nota){ anFotos.nota=dataUrl; const p=document.getElementById('fp-an-nota'); if(p) p.innerHTML=`<img src="${dataUrl}" onclick="abrirLightbox(this.src)">`; const b=document.getElementById('fb-an-nota'); if(b){ b.classList.add('has'); if(!b.textContent.includes('✓')) b.textContent+=' ✓'; } } });
 }
 
 /* ---------- DRENAGEM ---------- */
