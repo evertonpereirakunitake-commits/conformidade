@@ -1266,7 +1266,6 @@ function renderConfig(){
   app.innerHTML=`${topbar('Configurações')}<div class="wrap wrap-nav">
     <div class="card g22"><h3>Você</h3><p style="margin:0"><b>${esc(PERFIL.nome||'')}</b><br><span class="muted">${esc(SESSAO.user.email)} · ${esc(PAPEIS[PERFIL.papel]||PERFIL.papel)}</span></p></div>
     <div class="card"><h3>Posto</h3><p style="margin:0 0 6px"><b>${esc(config.postoNome)}</b>${config.cidade?' · '+esc(config.cidade):''}</p>${POSTOS.length>1?'<button class="btn-secondary" onclick="renderEscolherPosto()">Trocar de posto</button>':''}</div>
-    ${PERFIL.papel!=='operador'?`<div class="card"><h3>Painel do dono</h3><p class="muted">Situação dos postos, alertas e fotos.</p><button class="btn btn-primary" onclick="abrirPainel()">Abrir o painel</button></div>`:''}
     <div class="card"><button class="btn-secondary" onclick="atualizarTudo()">Atualizar dados</button><button class="btn-secondary" style="color:var(--danger);border-color:var(--danger-bg);" onclick="sair()">Sair da conta</button></div>
     <p class="muted center" style="font-size:12px">App do Posto · versão ${VERSAO}</p>
   </div>${bottomNav('')}`;
@@ -1937,7 +1936,7 @@ function renderHome(){
     <div class="hj-top"><div><div class="hj-hello">${saudacao()}, ${esc(String(PERFIL&&PERFIL.nome||'').split(' ')[0])}</div><div class="hj-title">Hoje no posto</div></div><button class="hj-av" onclick="renderConfig()">${iniciaisNome(PERFIL&&PERFIL.nome)}</button></div>
     <button class="hj-chip" onclick="${POSTOS.length>1?'renderEscolherPosto()':'renderConfig()'}">${ICON2.pin}${esc(config.postoNome)}${POSTOS.length>1?ICON2.down:''}</button>
     <div class="hj-hero">${anel(p)}<div><h3>${feitas} de ${tf.length} tarefas em dia</h3><p>${pend.length?'Falta: '+esc(falta)+(pend.length>2?' e mais '+(pend.length-2):''):'Tudo em dia neste mês. Bom trabalho!'}</p></div></div>
-    ${ALERTAS_ABERTOS?`<button class="hj-task" onclick="abrirPainel()" style="background:var(--danger-bg)"><div class="hj-ic c-bad">${ICON2.bell}</div><div><b style="color:var(--danger)">${ALERTAS_ABERTOS} alerta${ALERTAS_ABERTOS>1?'s':''} aberto${ALERTAS_ABERTOS>1?'s':''}</b><small>Água, vazamento ou item não conforme</small></div></button>`:''}
+    ${ALERTAS_ABERTOS?`<div class="hj-task" style="background:var(--danger-bg);cursor:default"><div class="hj-ic c-bad">${ICON2.bell}</div><div><b style="color:var(--danger)">${ALERTAS_ABERTOS} alerta${ALERTAS_ABERTOS>1?'s':''} aberto${ALERTAS_ABERTOS>1?'s':''}</b><small>Água, vazamento ou item não conforme</small></div></div>`:''}
     <div class="hj-sec"><h4>Pendências</h4>${pend.length?'':'<a>Nenhuma</a>'}</div>
     ${pend.map(linha).join('')||`<div class="hj-task" style="cursor:default"><div class="hj-ic c-ok">${ICON2.check}</div><div><b>Nada pendente</b><small>Checklists do mês e drenagens em dia</small></div></div>`}
     ${docsAlerta.length?`<button class="hj-task" onclick="renderDocumentos()"><div class="hj-ic c-warn">${ICON.doc}</div><div><b>${docsAlerta.length} documento${docsAlerta.length>1?'s':''} vencendo</b><small>Vence em até 30 dias</small></div><span class="pill warn">Ver</span></button>`:''}
@@ -1946,7 +1945,7 @@ function renderHome(){
     <div class="hj-sec" style="margin-top:16px"><h4>Atalhos</h4></div>
     <div class="hj-grid">
       ${qa(ICON.pump,'c-blue','Bombas','renderChecklistBombas()')}${qa(ICON.fire,'c-warn','Segurança','renderChecklistSeguranca()')}${qa(ICON.doc,'c-ok','Documentos','renderDocumentos()')}${qa(ICON.shield,'c-gray','Normas','renderNormas()')}
-      ${qa(ICON.wrench,'c-gray','Cadastro','renderCadastroBombas()')}${qa(ICON.flask,'c-ok','Análise','renderAnalise()')}${qa(ICON.drop,'c-blue','Drenagem','renderDrenagem()')}${PERFIL&&PERFIL.papel!=='operador'?qa(ICON2.painel,'c-gray','Painel','abrirPainel()'):qa(ICON.history,'c-gray','Histórico','renderHistorico()')}
+      ${qa(ICON.wrench,'c-gray','Cadastro','renderCadastroBombas()')}${qa(ICON.flask,'c-ok','Análise','renderAnalise()')}${qa(ICON.drop,'c-blue','Drenagem','renderDrenagem()')}${qa(ICON.history,'c-gray','Histórico','renderHistorico()')}
     </div>
   </div>${bottomNav('inicio')}`;
   if(!HJ.carregado){ HJ.carregado=true; hjCarregar(); }
