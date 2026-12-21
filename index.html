@@ -1419,7 +1419,6 @@ function renderAnalise(){
     <div class="card"><h3>Fotos</h3>
       ${fotoCampo('an','nota','Foto da nota fiscal (obrigatória)')}
       ${fotoCampo('an','boletim','Foto do boletim')}
-      ${fotoCampo('an','lacre','Foto do lacre')}
       ${fotoCampo('an','amostra','Foto da amostra / proveta')}
       <label>Observação</label><textarea id="an-obs" placeholder="Se tiver algo a registrar"></textarea>
     </div>
@@ -2144,7 +2143,7 @@ function laudoHtml(x){
   const chk = '\n    <table class="chk-table">\n      '+itensOk.map(i=>LZ(7718)+esc(i)+LZ(7652)).join('')+itensFalha.map(i=>LZ(7717)+esc(i)+LZ(7632)).join('')+'\n    </table>';
   const f=x.fotos||{};
   let fotos='';
-  fotos += f.lacre? laudoFoto(f.lacre,'🔒 Lacre do Tanque / Compartimento','Foto do lacre — verificar integridade antes do recebimento') : LZ(7585);
+  if(f.lacre) fotos += laudoFoto(f.lacre,'🔒 Lacre do Tanque / Compartimento','Foto do lacre — verificar integridade antes do recebimento');  // foto do lacre saiu do app (21/12); so mostra se houver de registro antigo
   fotos += f.amostra? laudoFoto(f.amostra,'🧪 Aspecto Visual do Produto','Foto do produto — verificar cor, limpidez e ausência de impurezas') : LZ(7597);
   if(f.nota) fotos += laudoFoto(f.nota,'📄 Nota Fiscal','NF '+esc(x.nota_numero||''));
   if(f.boletim) fotos += laudoFoto(f.boletim,'📋 Boletim de Conformidade','Boletim do distribuidor');
