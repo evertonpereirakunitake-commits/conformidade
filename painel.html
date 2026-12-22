@@ -147,7 +147,7 @@ async function carregarBase(){
   S.perfil=perf;
   const [p,i]=await Promise.all([sb.from('postos').select('*').eq('ativo',true).order('nome'),sb.from('itens_norma').select('*').eq('ativo',true).order('id')]);
   S.postos=p.data||[];S.itens=i.data||[];
-  await carregarDados(); desenhar();
+  await carregarDados(); desenhar(); vigiaPasta();
 }
 async function carregarDados(){
   const ids=S.postos.map(p=>p.id);
@@ -274,11 +274,41 @@ async function criarPastas(){
   b.disabled=true;b.textContent='Criando…';let novas=0,erro=false;
   const tem=async(d,n)=>{try{await d.getDirectoryHandle(n);return true;}catch(e){if(e.name==='NotFoundError')return false;throw e;}},cria=(d,n)=>d.getDirectoryHandle(n,{create:true});
   try{const raiz='DOCUMENTOS '+nomePasta(curto(nomePosto(po)).replace(/^(Posto|Benedetti de) /i,'')),d=r.name===raiz?r:await cria(r,raiz),at=await cria(d,'FUNCIONARIOS ATIVOS'),sa=await cria(d,'FUNCIONARIOS QUE SAIRAM');await cria(d,'DOCUMENTOS DO POSTO');
+    await guardaPasta(po,d);
     for(const f of F){const n=nomePasta(f.nome);if(!n)continue;const noAt=await tem(at,n);const onde=noAt||!f.desligado_em?at:sa,ja=onde===at?noAt:await tem(sa,n),p=await cria(onde,n);for(const x of PASTAS)await cria(p,x);if(!ja)novas++;}
   }catch(e){erro=true;}
-  b.disabled=false;b.textContent='Criar as pastas neste computador';
+  b.disabled=false;b.textContent='Criar as pastas neste computador';vigiaPasta();
   toast(erro?'Não terminou de criar. Toque de novo e permita o acesso à pasta.':novas?(novas>1?novas+' pastas criadas.':'1 pasta criada.'):'Todos já tinham pasta. Nada mudou.');
 }
+// a pasta criada aqui fica lembrada neste navegador: com o painel aberto, o que entrar nela vai sozinho para a central
+const banco=()=>new Promise((r,x)=>{const q=indexedDB.open('painel-pastas',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>r(q.result);q.onerror=()=>x(q.error);});
+const noBanco=async(modo,fn)=>{const b=await banco();try{return await new Promise((r,x)=>{const q=fn(b.transaction('p',modo).objectStore('p'));q.onsuccess=()=>r(q.result);q.onerror=()=>x(q.error);});}finally{b.close();}};
+const guardaPasta=(po,h)=>noBanco('readwrite',p=>p.put(h,po)),pegaPasta=po=>noBanco('readonly',p=>p.get(po));
+const PASTA_VISTA={};let PASTA_AVISO='';
+const avisoPasta=t=>{PASTA_AVISO=t;const e=$('#xpa');if(e){e.textContent=t;e.hidden=!t;}};
+async function lerPasta(h){
+  const F=[],le=async(d,c)=>{for await(const e of d.values()){if(e.kind==='directory'){await le(e,c+e.name+'/');continue;}const f=await e.getFile();Object.defineProperty(f,'webkitRelativePath',{value:c+e.name});F.push(f);}};
+  await le(h,h.name+'/');return F;
+}
+function barraPasta(po,h){
+  let b=$('#bpasta');if(!h){if(b&&b.dataset.po===po)b.remove();return;}if(b)return;
+  b=document.createElement('div');b.id='bpasta';b.dataset.po=po;b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:88px;z-index:60;background:#11151C;color:#fff;border-radius:16px;padding:12px 14px 12px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw';
+  b.innerHTML='<span>O envio da pasta dos documentos está parado.</span><button class="btn" type="button">Ligar</button>';document.body.append(b);
+  b.querySelector('button').onclick=async()=>{try{if(await h.requestPermission({mode:'readwrite'})==='granted'){b.remove();vigiaPasta();}}catch(e){toast('O navegador não deixou. Crie as pastas de novo em Enviar documentos.');}};
+}
+async function vigiaPasta(){
+  if(!window.showDirectoryPicker||ENVIANDO||!navigator.onLine||!S.perfil||!S.postos||!podeFunc()||S.funcErro)return;
+  for(const p of S.postos){let h;
+    try{h=await pegaPasta(p.id);if(!h)continue;
+      if(await h.queryPermission({mode:'readwrite'})!=='granted'){barraPasta(p.id,h);avisoPasta('O envio da pasta está parado. Toque em Ligar.');continue;}
+      barraPasta(p.id,null);const F=await lerPasta(h),agora=Date.now(),prontos=F.filter(f=>agora-f.lastModified>20000||f.lastModified>agora);   // o que ainda esta sendo gravado fica para a proxima
+      const v=F.map(f=>f.webkitRelativePath+'|'+f.size+'|'+f.lastModified).sort().join('\n');if(PASTA_VISTA[p.id]===v)continue;
+      const vai=async()=>{if(await enviarPasta(prontos,p.id)&&prontos.length===F.length)PASTA_VISTA[p.id]=v;};
+      if(navigator.locks)await navigator.locks.request('pasta-'+p.id,{ifAvailable:true},l=>l?vai():null);else await vai();
+    }catch(e){avisoPasta(e.name==='NotFoundError'?'Não achei mais a pasta neste computador. Crie as pastas de novo.':'Não consegui ler a pasta agora. Tento de novo em 1 minuto.');}
+  }
+}
+setInterval(vigiaPasta,60000);
 const LIMITE_ARQ=52428800;
 const nomeArq=n=>{const p=String(n).lastIndexOf('.'),x=p>0?String(n).slice(p).toLowerCase():'';return (p>0?String(n).slice(0,p):String(n)).replace(/[\/\\:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120)+x;};
 const TIPOS={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'};
@@ -290,7 +320,7 @@ function classificar(f,pessoas){
   const seg=String(f.webkitRelativePath||f.name).split('/').slice(0,-1).map(s=>s.replace(/[\\:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').replace(/^[. ]+|[. ]+$/g,'').slice(0,95)).filter(Boolean);
   const pasta=seg.slice(-4).join('/');
   for(let i=seg.length-1;i>=0;i--){const p=pessoas.get(nomePasta(seg[i]));if(!p)continue;const a=PASTAS.findIndex(x=>x.toUpperCase()===nomePasta(seg[i+1]||''));if(a>=0)return{pasta,funcionario_id:p,assunto:ASSUNTOS[a]};break;}
-  return{pasta,funcionario_id:null,assunto:'Conferir'};
+  return{pasta,funcionario_id:null,assunto:seg.some(x=>nomePasta(x)==='DOCUMENTOS DO POSTO')?'Documento do posto':'Conferir'};
 }
 // pasta arrastada: le tudo o que tem dentro (o navegador entrega de 100 em 100)
 async function lerSoltos(L){
@@ -300,30 +330,32 @@ async function lerSoltos(L){
 }
 // solto fora do quadro: nao deixa o navegador abrir o arquivo no lugar do painel
 for(const n of ['dragover','drop'])addEventListener(n,e=>{if(!(e.target.matches&&e.target.matches('input[type=file]')))e.preventDefault();});
-async function enviarPasta(todos){
-  if(ENVIANDO)return;if(!todos.length){const e=$('#xps');if(e)e.textContent='Essa pasta está vazia.';return;}const po=$('#xp').value,st=t=>{const e=$('#xps');if(e)e.textContent=t;},b=$('#xpb');
+// auto = posto da pasta lembrada: vai sem perguntar e devolve true quando nao faltou nada
+async function enviarPasta(todos,auto){
+  if(ENVIANDO)return;if(!todos.length&&auto){avisoPasta('Pasta ligada. O que você colocar nela vai sozinho.');return true;}if(!todos.length){const e=$('#xps');if(e)e.textContent='Essa pasta está vazia.';return;}const po=auto||$('#xp').value,st=auto?avisoPasta:t=>{const e=$('#xps');if(e)e.textContent=t;};let tudo=false;
   const lixo=f=>/^(desktop\.ini|thumbs\.db|\.|~\$)/i.test(f.name),tipo=f=>TIPOS[f.name.split('.').pop().toLowerCase()],F=todos.filter(f=>!lixo(f));
   const fora=F.filter(f=>!tipo(f)||!f.size||f.size>LIMITE_ARQ),bons=F.filter(f=>!fora.includes(f));
   const pes=new Map(),rep=new Set();S.func.filter(f=>f.posto_id===po).forEach(f=>{const n=nomePasta(f.nome);pes.has(n)?rep.add(n):pes.set(n,f.id);});rep.forEach(n=>pes.delete(n));
-  b.disabled=true;ENVIANDO=true;const falhou=[];let feitos=0,pulados=0;
+  if($('#xpb'))$('#xpb').disabled=true;ENVIANDO=true;const falhou=[];let feitos=0,pulados=0;const naoVai=fora.length?` ${fora.length} não ${fora.length>1?'vão':'vai'}: só PDF e foto de até 50 MB.`:'';
   try{
-    st('Vendo o que já foi enviado…');const ja=new Set(),ch=(p,n,t)=>p+'|'+n+'|'+t;
-    for(let i=0;;i+=1000){const r=await sb.from('documentos_central').select('pasta,nome,tamanho').eq('posto_id',po).is('problema',null).order('id').range(i,i+999);if(r.error)throw r.error;r.data.forEach(d=>ja.add(ch(d.pasta||'',d.nome,d.tamanho)));if(r.data.length<1000)break;}
-    const fila=bons.map(f=>({f,nome:nomeArq(f.name),...classificar(f,pes)})).filter(x=>{const k=ch(x.pasta,x.nome,x.f.size);if(ja.has(k)){pulados++;return false;}return true;});
+    st('Vendo o que já foi enviado…');const ja=new Set(),ch=(p,n,t)=>p+'|'+n+'|'+t,cp=x=>x.funcionario_id+'/'+x.assunto;   // documento de pessoa: vale pela pessoa e assunto, venha de que pasta vier
+    for(let i=0;;i+=1000){const r=await sb.from('documentos_central').select('pasta,nome,tamanho,funcionario_id,assunto').eq('posto_id',po).is('problema',null).order('id').range(i,i+999);if(r.error)throw r.error;r.data.forEach(d=>{ja.add(ch(d.pasta||'',d.nome,d.tamanho));if(d.funcionario_id)ja.add(ch(cp(d),d.nome,d.tamanho));});if(r.data.length<1000)break;}
+    const fila=bons.map(f=>({f,nome:nomeArq(f.name),...classificar(f,pes)})).filter(x=>{const k=ch(x.funcionario_id?cp(x):x.pasta,x.nome,x.f.size);if(ja.has(k)){pulados++;return false;}return true;});
     const mb=Math.ceil(fila.reduce((s,x)=>s+x.f.size,0)/1048576),n=fila.length;
-    if(!n){st(pulados?'Tudo dessa pasta já tinha sido enviado.':'Não achei PDF nem foto nessa pasta.');}
-    else if(await confirmar(`Enviar ${n} arquivo${n>1?'s':''} (${mb} MB) para a central de ${curto(nomePosto(po))}?${pulados?' '+pulados+' já foram antes.':''}${fora.length?' '+fora.length+' não vão, porque não são PDF nem foto ou passam de 50 MB.':''}`,'Enviar')){
+    if(!n&&auto){tudo=true;st('Pasta ligada. O que você colocar nela vai sozinho.'+(pulados?` ${pulados} já enviado${pulados>1?'s':''}.`:'')+naoVai);}
+    else if(!n){st(pulados?'Tudo dessa pasta já tinha sido enviado.':'Não achei PDF nem foto nessa pasta.');}
+    else if(auto||await confirmar(`Enviar ${n} arquivo${n>1?'s':''} (${mb} MB) para a central de ${curto(nomePosto(po))}?${pulados?' '+pulados+' já foram antes.':''}${fora.length?' '+fora.length+' não vão, porque não são PDF nem foto ou passam de 50 MB.':''}`,'Enviar')){
       const uma=async x=>{for(let t=0;t<3;t++){try{const c=po+'/'+crypto.randomUUID();let r=await sb.storage.from('central').upload(c,x.f,{contentType:tipo(x.f)});if(!r.error)r=await sb.from('documentos_central').insert({posto_id:po,funcionario_id:x.funcionario_id,assunto:x.assunto,nome:x.nome,pasta:x.pasta||null,caminho:c,tamanho:x.f.size});if(!r.error)return true;}catch(e){}await espera(1500*(t+1));}return false;};
       // o servidor guarda pouco: se o James ainda nao levou, espera antes de mandar mais
       let vaga=Promise.resolve();const folga=()=>vaga=vaga.then(async()=>{for(;;){const r=await sb.from('documentos_central').select('tamanho').is('guardado_em',null).is('problema',null).limit(1000);if(!r.error&&r.data.reduce((s,d)=>s+d.tamanho,0)<419430400)return;if(!r.error)st(`Enviados ${feitos} de ${n}. Esperando o James guardar os primeiros…`);await espera(20000);}});
       let i=0;const trab=async()=>{while(i<fila.length){const k=i++,x=fila[k];if(k%10===0)await folga();if(await uma(x))feitos++;else falhou.push(x.f.webkitRelativePath||x.f.name);st(`Enviados ${feitos} de ${n}. Não feche esta tela.`);}};
       await Promise.all([trab(),trab(),trab()]);
-      if(S.aba==='enviar')await vEnviar();
-      st(falhou.length?`Enviados ${feitos} de ${n}. Faltou ${falhou.length}: escolha a mesma pasta de novo que só vai o que faltou.`:`Pronto: ${feitos} de ${n} enviados. O James guarda na central em alguns minutos.`);
+      if(S.aba==='enviar'&&!(auto&&$('#xf')&&($('#xf').value||$('#xq').files.length)))await vEnviar();
+      tudo=!falhou.length;if(auto)st(falhou.length?`Enviados ${feitos} de ${n}. O resto eu tento de novo em 1 minuto.`:`Enviado sozinho: ${feitos} documento${feitos>1?'s':''} novo${feitos>1?'s':''}.`+naoVai);else st(falhou.length?`Enviados ${feitos} de ${n}. Faltou ${falhou.length}: escolha a mesma pasta de novo que só vai o que faltou.`:`Pronto: ${feitos} de ${n} enviados. O James guarda na central em alguns minutos.`);
     }else st('Nada foi enviado.');
-    const m=fora.map(f=>f.webkitRelativePath||f.name);if(n&&m.length)folha(`<h3>Estes não vão</h3><p class="mut">Não são PDF nem foto, estão vazios ou passam de 50 MB:</p><div style="max-height:50vh;overflow:auto;font-size:13px">${m.slice(0,200).map(esc).join('<br>')}</div>`);
-  }catch(e){st('Não consegui continuar. Confira a internet e escolha a mesma pasta de novo.');}
-  ENVIANDO=false;if($('#xpb'))$('#xpb').disabled=false;
+    const m=fora.map(f=>f.webkitRelativePath||f.name);if(!auto&&n&&m.length)folha(`<h3>Estes não vão</h3><p class="mut">Não são PDF nem foto, estão vazios ou passam de 50 MB:</p><div style="max-height:50vh;overflow:auto;font-size:13px">${m.slice(0,200).map(esc).join('<br>')}</div>`);
+  }catch(e){st(auto?'Sem internet agora. Tento de novo em 1 minuto.':'Não consegui continuar. Confira a internet e escolha a mesma pasta de novo.');}
+  ENVIANDO=false;if($('#xpb'))$('#xpb').disabled=false;return tudo;
 }
 async function vEnviar(){
   const t=$('#tela');t.innerHTML='<div class="card empty">Carregando…</div>';
@@ -338,10 +370,10 @@ async function vEnviar(){
    <button class="btn dark full" style="margin-top:14px">Enviar para a central</button>
    <p class="mut" style="margin:12px 2px 0">Vai para a pasta do posto no Drive, já na pasta da pessoa. O original continua com você. Só o gerente do posto e o dono veem esta lista.</p></form>
    <div><div class="card" style="margin-bottom:14px"><h3>Enviar a pasta inteira</h3>${matchMedia('(pointer:fine)').matches?`<p class="mut" style="margin:0 0 12px">Já tem tudo separado no computador? Vai tudo de uma vez, com as pastas de dentro.</p><div id="xpd" style="border:2px dashed #C9CED8;border-radius:16px;padding:26px 14px;text-align:center;margin-bottom:12px"><b>Arraste a pasta e solte aqui</b><div class="mut">Pode ser a pasta de todos os funcionários ou várias de uma vez</div></div><input type="file" id="xpi" webkitdirectory multiple hidden><button class="btn dark full" type="button" id="xpb">Ou escolher a pasta</button><p class="mut" style="margin:12px 2px 0">Na janela, clique na pasta <b>uma vez só</b>, sem abrir, e depois no botão de confirmar, embaixo (<b>Carregar</b> ou <b>Upload</b>).</p><p class="mut" id="xps" style="margin:8px 2px 0">Só PDF e foto, até 50 MB cada. Deixe esta tela aberta até acabar. Se cair, escolha a mesma pasta de novo: só vai o que faltou.</p>`:'<p class="mut" style="margin:0">Para enviar a pasta inteira, abra o Painel no computador.</p>'}</div>
-   <div class="card" style="margin-bottom:14px"><h3>Pastas neste computador</h3>${window.showDirectoryPicker?`<p class="mut" style="margin:0 0 12px">Cria uma pasta para cada funcionário cadastrado, já com os assuntos dentro. Não apaga nem muda nada do que já existe.</p><button class="btn full" type="button" id="xpc">Criar as pastas neste computador</button>
-   <p class="mut" style="margin:12px 2px 0">Na janela que abrir, entre em Documentos, crie uma pasta nova (ou escolha a que já usa) e toque em Selecionar. O navegador pede permissão: toque em Permitir. Cadastrou gente nova? Toque aqui de novo.</p>`:'<p class="mut" style="margin:0">Para criar as pastas dos funcionários, abra o Painel no computador, pelo Chrome ou Edge.</p>'}</div><div class="sec" style="margin-top:0"><h4>Enviados</h4></div>${error?'<div class="card empty">Não carregou. Toque em Atualizar.</div>':L?`<div class="card" style="padding:4px 18px">${L}</div>`:'<div class="card mut">Nenhum documento enviado ainda.</div>'}</div></div>`;
+   <div class="card" style="margin-bottom:14px"><h3>Pastas neste computador</h3>${window.showDirectoryPicker?`<p class="mut" style="margin:0 0 12px">Cria uma pasta para cada funcionário cadastrado, já com os assuntos dentro. Depois é só colocar o documento na pasta certa: com o Painel aberto, <b>ele vai sozinho para a central</b>.</p><p id="xpa" hidden style="margin:0 0 12px;padding:12px 14px;border-radius:12px;background:#F2F4F7;color:#1D2939;font-weight:600"></p><button class="btn full" type="button" id="xpc">Criar as pastas neste computador</button>
+   <p class="mut" style="margin:12px 2px 0">Na janela que abrir, entre em Documentos, crie uma pasta nova (ou escolha a que já usa) e toque em Selecionar. O navegador pede permissão: toque em Permitir. Cadastrou gente nova? Toque aqui de novo. Nada é apagado, nem aqui nem na central.</p>`:'<p class="mut" style="margin:0">Para criar as pastas dos funcionários, abra o Painel no computador, pelo Chrome ou Edge.</p>'}</div><div class="sec" style="margin-top:0"><h4>Enviados</h4></div>${error?'<div class="card empty">Não carregou. Toque em Atualizar.</div>':L?`<div class="card" style="padding:4px 18px">${L}</div>`:'<div class="card mut">Nenhum documento enviado ainda.</div>'}</div></div>`;
   const pes=()=>{const A=S.func.filter(f=>f.posto_id===$('#xp').value);$('#xf').innerHTML=`<option value="">Escolha</option><option value="posto">Documento do posto</option>${A.map(f=>`<option value="${f.id}">${esc(f.nome)}${f.desligado_em?' (saiu)':''}</option>`).join('')}<option value="outro">Pessoa que não está na lista</option>`;$('#xad').hidden=true;};
-  if($('#xpc'))$('#xpc').onclick=criarPastas;
+  if($('#xpc')){$('#xpc').onclick=criarPastas;avisoPasta(PASTA_AVISO);}
   if($('#xpi')){$('#xpb').onclick=()=>{if(!$('#xp').value){toast('Escolha o posto primeiro.');return;}$('#xpi').value='';$('#xpi').click();};$('#xpi').onchange=()=>enviarPasta([...$('#xpi').files]);
     const z=$('#xpd'),cor=c=>{z.style.borderColor=c?'var(--brand)':'#C9CED8';z.style.background=c?'#FFF8E8':'';};z.ondragover=e=>{e.preventDefault();cor(1);};z.ondragleave=()=>cor(0);
     z.ondrop=async e=>{e.preventDefault();cor(0);const L=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);if(ENVIANDO)return;if(!$('#xp').value){toast('Escolha o posto primeiro.');return;}
