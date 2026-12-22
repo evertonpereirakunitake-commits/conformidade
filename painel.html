@@ -201,19 +201,32 @@ const ABAS=[['geral','Visão geral',I.home],['alertas','Alertas',I.bell],['check
 function desenhar(){
   const nA=S.alertas.filter(a=>a.status!=='resolvido').length;
   const cnt=k=>k==='alertas'&&nA?`<span class="cnt">${nA}</span>`:'';
-  const tit=(ABAS.find(a=>a[0]===S.aba)||ABAS[0])[1];
+  const tit=S.aba==='acessos'?'Acesso dos gerentes':(ABAS.find(a=>a[0]===S.aba)||ABAS[0])[1];
   const h=new Date().getHours(), sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   app.innerHTML=`<div class="layout"><aside class="side"><div class="brand"><div class="logo">${I.drop}</div><div><b>REDE BENEDETTI</b><small>Painel de conformidade</small></div></div>
-    ${ABAS.map(([k,t,ic])=>`<button class="${S.aba===k?'on':''}" onclick="ir('${k}')">${ic}${t}${cnt(k)}</button>`).join('')}
+    ${ABAS.concat(S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="${S.aba===k?'on':''}" onclick="ir('${k}')">${ic}${t}${cnt(k)}</button>`).join('')}
     <div class="foot"><b>${esc(S.perfil.nome)}</b>${PAPEIS[S.perfil.papel]}<div style="display:flex;gap:6px;margin-top:10px"><a class="btn sm" style="background:#232A36;color:#fff" href="index.html">${I.app} App</a><button class="btn sm" style="background:#232A36;color:#fff" onclick="sair()">${I.out} Sair</button></div></div></aside>
   <main class="main"><div class="wrap"><div class="top"><div style="flex:1"><div class="hello">${sd}, ${esc(String(S.perfil.nome||'').split(' ')[0])} · ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</div><h1>${tit}</h1></div><button class="btn sm" onclick="atualizar()">${I.refresh} Atualizar</button></div>
   ${S.aba!=='geral'&&S.postos.length>1?`<div class="chips"><button class="chip ${!S.filtro?'on':''}" onclick="S.filtro='';desenhar()">Todos os postos</button>${S.postos.map(p=>`<button class="chip ${S.filtro===p.id?'on':''}" onclick="S.filtro='${p.id}';desenhar()">${esc(curto(p.nome))}</button>`).join('')}</div>`:''}
   <div id="tela"></div></div></main></div>
-  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','normas','fotos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
-  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,normas:vNormas,fotos:vFotos})[S.aba]();
+  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','normas','fotos','acessos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
+  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,normas:vNormas,fotos:vFotos,acessos:vAcessos})[S.aba]();
 }
 function ir(k,pid){S.aba=k;if(pid!==undefined)S.filtro=pid;desenhar();window.scrollTo(0,0);}
-function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['normas','Normas',I.shield],['fotos','Fotos',I.cam]].map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
+function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['normas','Normas',I.shield],['fotos','Fotos',I.cam]].concat(S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
+
+/* ---------- acesso dos gerentes (so o dono): codigo de cada posto e nome do gerente ---------- */
+async function vAcessos(){
+  const t=$('#tela'); t.innerHTML='<div class="card empty">Carregando…</div>';
+  const {data,error}=await sb.rpc('dono_acessos'); if(error){t.innerHTML=`<div class="card empty">Não carregou (${esc(error.message)}).</div>`;return;}
+  t.innerHTML=`<div class="card"><p class="mut" style="margin:0">Mande para o gerente: o link do app, o <b>CNPJ do posto</b> e o <b>código de acesso</b>. No app ele toca em <b>Primeiro acesso do posto</b>, põe o nome dele e cria a senha. O código vale uma vez. Para trocar de gerente ou se ele esquecer a senha, gere um código novo.</p></div>`
+  +(data||[]).map(a=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><div><b>${esc(a.posto)}</b><div class="mut">${a.gerente?'Gerente: <b>'+esc(a.gerente)+'</b>':'Nenhum gerente entrou ainda'}</div></div></div>
+    ${!a.tem_cnpj?'<p style="color:var(--bad,#c62828);margin:10px 0 0"><b>Posto sem CNPJ no cadastro:</b> o gerente não consegue entrar até o CNPJ ser cadastrado.</p>':''}
+    <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="mut">Código de acesso:</span> <b style="font-family:monospace;font-size:20px;letter-spacing:3px">${a.codigo?esc(a.codigo):'—'}</b> ${a.codigo_usado?'<span class="mut">(já usado)</span>':''}${a.travado?'<span style="color:#c62828">(travado por erros)</span>':''}</div>
+    <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm" onclick="novoCodigo('${a.posto_id}')">Gerar código novo</button>${a.gerente?`<button class="btn sm" onclick="nomeGerente('${a.posto_id}','${esc(a.gerente).replace(/'/g,'&#39;')}')">Mudar nome do gerente</button>`:''}</div></div>`).join('');
+}
+async function novoCodigo(pid){ if(!await confirmar('Gerar um código novo? O código antigo deixa de valer. A senha atual do gerente continua valendo até ele usar o código novo.','Gerar')) return; const {error}=await sb.rpc('dono_gerar_codigo',{p_posto:pid}); if(error){toast('Não gerou: '+error.message);return;} toast('Código novo gerado'); vAcessos(); }
+function nomeGerente(pid,atual){ const bg=folha(`<h3>Nome do gerente</h3><input id="ng" value="${atual}" style="width:100%;padding:10px;font:inherit;margin-bottom:12px"><button class="btn dark full" id="ngok">Salvar</button>`); bg.querySelector('#ngok').onclick=async()=>{ const n=bg.querySelector('#ng').value.trim(); if(!n) return; const {error}=await sb.rpc('dono_nome_gerente',{p_posto:pid,p_nome:n}); if(error){toast('Não salvou: '+error.message);return;} bg.remove(); toast('Nome salvo'); vAcessos(); }; }
 
 /* ---------- visão geral ---------- */
 function vGeral(){

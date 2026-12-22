@@ -1184,35 +1184,51 @@ function renderErroRede(e){
 }
 function heroSimples(sub){ return `<div class="hero" style="padding-bottom:34px;"><div class="hero-inner"><div class="hero-top"><div class="hero-drop">${ICON.drop}</div></div><div class="hero-title">Conformidade do Posto</div><div class="hero-sub">Rede Benedetti${sub?' · '+esc(sub):''}</div></div></div>`; }
 let modoCadastro = false;
+/* Login: o gerente entra com o CNPJ do posto (vira <cnpj>@posto.conformidade); o dono continua com o e-mail.
+   Primeiro acesso: CNPJ + nome do gerente + codigo do posto (o dono ve no painel) + senha -> funcao primeiro_acesso. */
+const DOMINIO_POSTO = 'posto.conformidade';
+function soDigitos(t){ return String(t||'').replace(/\D/g,''); }
+function loginParaEmail(t){ t=String(t||'').trim(); if(t.includes('@')) return t; const d=soDigitos(t); return d.length===14 ? d+'@'+DOMINIO_POSTO : ''; }
+function mascaraCnpj(el){ const d=soDigitos(el.value).slice(0,14); if(/[a-z@]/i.test(el.value)) return; el.value=d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2'); }
 function renderLogin(msg){
   app.innerHTML = `${heroSimples('')}
     <div class="wrap" id="tela-login"><div class="card g22" style="margin-top:-14px;">
-      <h3>${modoCadastro?'Primeiro acesso':'Entrar'}</h3>
-      <p class="muted">${modoCadastro?'Crie sua conta. Depois o gerente libera o seu posto.':'Use o e-mail e a senha da sua conta.'}</p>
+      <h3>${modoCadastro?'Primeiro acesso do posto':'Entrar'}</h3>
+      <p class="muted">${modoCadastro?'Use o código de acesso do posto que você recebeu do dono.':'Gerente: entre com o CNPJ do posto e a sua senha.'}</p>
       ${msg?`<div class="msg-box">${msg}</div>`:''}
-      ${modoCadastro?'<label>Seu nome</label><input type="text" id="lg-nome" autocomplete="name">':''}
-      <label>E-mail</label><input type="email" id="lg-email" autocomplete="username" inputmode="email">
+      <label>${modoCadastro?'CNPJ do posto':'CNPJ do posto (ou e-mail)'}</label><input type="text" id="lg-login" autocomplete="username" inputmode="${modoCadastro?'numeric':'text'}" placeholder="00.000.000/0000-00" oninput="mascaraCnpj(this)">
+      ${modoCadastro?'<label>Nome do gerente</label><input type="text" id="lg-nome" autocomplete="name"><label>Código de acesso do posto</label><input type="text" id="lg-codigo" autocomplete="off" style="text-transform:uppercase;letter-spacing:2px" placeholder="8 letras e números">':''}
       <label>Senha${modoCadastro?' (mínimo 6 letras ou números)':''}</label><input type="password" id="lg-senha" autocomplete="${modoCadastro?'new-password':'current-password'}">
-      <button class="btn btn-accent" id="lg-btn" onclick="${modoCadastro?'criarConta()':'entrar()'}">${modoCadastro?'Criar conta':'Entrar'}</button>
-      <button class="btn-secondary" onclick="modoCadastro=!modoCadastro; renderLogin()">${modoCadastro?'Já tenho conta':'Primeiro acesso? Criar conta'}</button>
+      <button class="btn btn-accent" id="lg-btn" onclick="${modoCadastro?'criarConta()':'entrar()'}">${modoCadastro?'Criar a senha e entrar':'Entrar'}</button>
+      <button class="btn-secondary" onclick="modoCadastro=!modoCadastro; renderLogin()">${modoCadastro?'Já tenho senha':'Primeiro acesso do posto'}</button>
     </div></div>`;
 }
 async function entrar(){
-  const b=document.getElementById('lg-btn'); if(b.disabled) return; b.disabled=true; b.textContent='Entrando...';
-  const {data,error} = await sb.auth.signInWithPassword({email:document.getElementById('lg-email').value.trim(), password:document.getElementById('lg-senha').value});
-  if(error){ const m=/confirm/i.test(error.message)?'Sua conta ainda não foi liberada. Avise o gerente.':(/invalid/i.test(error.message)?'E-mail ou senha não conferem.':error.message); renderLogin(esc(m)); return; }
+  const b=document.getElementById('lg-btn'); if(b.disabled) return;
+  const email=loginParaEmail(document.getElementById('lg-login').value);
+  if(!email){ renderLogin('Digite o CNPJ do posto (14 números) ou o seu e-mail.'); return; }
+  b.disabled=true; b.textContent='Entrando...';
+  const {data,error} = await sb.auth.signInWithPassword({email, password:document.getElementById('lg-senha').value});
+  if(error){ const m=/confirm/i.test(error.message)?'Sua conta ainda não foi liberada. Avise o dono.':(/invalid/i.test(error.message)?'CNPJ (ou e-mail) ou senha não conferem.':error.message); renderLogin(esc(m)); return; }
   SESSAO = data.session; await carregarPerfil();
 }
 async function criarConta(){
   const b=document.getElementById('lg-btn'); if(b.disabled) return;
-  const nome=document.getElementById('lg-nome').value.trim(), email=document.getElementById('lg-email').value.trim(), senha=document.getElementById('lg-senha').value;
-  if(!nome||!email||senha.length<6){ alert('Preencha nome, e-mail e uma senha com pelo menos 6 caracteres.'); return; }
+  const g=id=>document.getElementById(id).value;
+  const cnpj=soDigitos(g('lg-login')), nome=g('lg-nome').trim(), codigo=g('lg-codigo').toUpperCase().replace(/[^A-Z0-9]/g,''), senha=g('lg-senha');
+  if(cnpj.length!==14||nome.length<2||!codigo||senha.length<6){ alert('Preencha o CNPJ do posto (14 números), o nome do gerente, o código de acesso e uma senha com pelo menos 6 caracteres.'); return; }
   b.disabled=true; b.textContent='Criando...';
-  const {error} = await sb.auth.signUp({email, password:senha, options:{data:{nome}}});
+  let r={}; try{ const x=await fetch(SB_URL+'/functions/v1/primeiro_acesso',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({cnpj,nome,codigo,senha})}); r=await x.json().catch(()=>({erro:'resposta'})); }catch(e){ r={erro:'internet'}; }
+  if(!r.ok){
+    const m={posto:'Esse CNPJ não é de um posto cadastrado na rede. Confira os números ou fale com o dono.', codigo_invalido:'Código de acesso errado ou já usado. Peça um código novo ao dono.', internet:'Sem internet. Tente de novo.'}[r.erro]||('Não deu para criar a senha ('+(r.erro||'erro')+'). Fale com o dono.');
+    renderLogin(esc(m)); document.getElementById('lg-login').value=g2(cnpj); return;
+  }
   modoCadastro=false;
-  if(error && !/already|registered/i.test(error.message)){ renderLogin(esc('Não deu para criar: '+error.message)); return; }
-  renderLogin('Conta criada. <b>Avise o gerente</b> para liberar o seu acesso; depois é só entrar.');
+  const {data,error}=await sb.auth.signInWithPassword({email:r.email, password:senha});
+  if(error){ renderLogin('Senha criada. Agora entre com o CNPJ e a senha.'); return; }
+  SESSAO=data.session; await carregarPerfil();
 }
+function g2(cnpj){ const el={value:cnpj}; mascaraCnpj(el); return el.value; }
 async function sair(){ if(!await confirmar('Sair da conta neste aparelho?')) return; await sb.auth.signOut(); SESSAO=null; PERFIL=null; config=null; localStorage.removeItem('cl_posto'); renderLogin(); }
 async function carregarPerfil(){
   telaCarregando('Carregando seu acesso...');
@@ -1229,7 +1245,7 @@ async function carregarPerfil(){
   await abrirPosto(p1.id);
 }
 function renderSemAcesso(){
-  app.innerHTML=`${heroSimples('')}<div class="wrap"><div class="card g22 center" style="margin-top:-14px;"><h3>Acesso ainda não liberado</h3><p class="muted">Sua conta (${esc(SESSAO.user.email)}) existe, mas ainda não tem posto liberado. Avise o gerente ou o dono.</p><button class="btn btn-accent" onclick="carregarPerfil()">Já liberaram, tentar de novo</button><button class="btn-secondary" onclick="sair()">Sair</button></div></div>`;
+  app.innerHTML=`${heroSimples('')}<div class="wrap"><div class="card g22 center" style="margin-top:-14px;"><h3>Acesso ainda não liberado</h3><p class="muted">Sua conta existe, mas ainda não tem posto liberado. Avise o dono.</p><button class="btn btn-accent" onclick="carregarPerfil()">Já liberaram, tentar de novo</button><button class="btn-secondary" onclick="sair()">Sair</button></div></div>`;
 }
 function renderEscolherPosto(){
   app.innerHTML=`${heroSimples('Escolha o posto')}<div class="wrap">${POSTOS.map(p=>`<button class="card list-btn" onclick="abrirPosto('${p.id}')"><strong>${esc(p.nome)}</strong><span class="muted">${esc(p.cidade||'')}</span></button>`).join('')}</div>`;
