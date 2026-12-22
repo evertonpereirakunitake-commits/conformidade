@@ -1436,7 +1436,8 @@ function renderAnalise(){
     </div>
     <div class="card"><h3>Fotos</h3>
       ${fotoCampo('an','nota','Foto da nota fiscal (obrigatória)')}
-      ${fotoCampo('an','amostra','Foto do saco da amostra (guardado com a nota)')}
+      ${fotoCampo('an','saco','Foto do saco da amostra (guardado com a nota)')}
+      ${fotoCampo('an','amostra','Foto da amostra / proveta')}
       <label>Observação</label><textarea id="an-obs" placeholder="Se tiver algo a registrar"></textarea>
     </div>
     <button class="btn btn-accent" onclick="anSalvar()">Salvar análise</button>
@@ -1485,7 +1486,7 @@ async function anSalvar(){
   aviso('Gravando a análise...');
   try{
     const {data:row,error}=await sb.from('recebimentos').insert(linha).select('id').single(); if(error) throw error;
-    const tipos={nota:'nota', boletim:'boletim', lacre:'geral', amostra:'geral'}; const nomes={nota:'Nota fiscal', boletim:'Boletim de conformidade', lacre:'Lacre do tanque', amostra:'Amostra'};
+    const tipos={nota:'nota', boletim:'boletim', lacre:'geral', amostra:'geral', saco:'geral'}; const nomes={nota:'Nota fiscal', boletim:'Boletim de conformidade', lacre:'Lacre do tanque', amostra:'Amostra', saco:'Saco da amostra'};
     let i=0; const ks=Object.keys(anFotos).filter(k=>anFotos[k]);
     for(const k of ks){ aviso(`Enviando fotos ${++i} de ${ks.length}...`); const c=await subirFoto(anFotos[k]); await sb.from('fotos').insert({posto_id:config.posto_id, caminho:c, legenda:`${nomes[k]} — NF ${linha.nota_numero} (${r.comb})`, tipo:tipos[k], ref_id:row.id, feito_por:SESSAO.user.id}); }
     const al=[];
@@ -1512,7 +1513,7 @@ function renderRelatorioAnalise(x){
     ${L('Aspecto',r.aspectoOk?'Límpido':'<b style="color:var(--danger)">Com impureza</b>')}${L('Boletim de conformidade',x.boletim_ok?'Sim':'<b style="color:var(--danger)">Não veio</b>')}
   </table>${x.observacao?`<div class="rel-obs"><b>Observação:</b> ${esc(x.observacao)}</div>`:''}
   <div class="rel-obs">Referência: tabelas do app antigo da Rede. Limites oficiais da ANP <b>a confirmar</b>.</div>
-  <div class="rel-fotos">${Object.keys(x.fotos).filter(k=>x.fotos[k]).map(k=>`<figure><img src="${x.fotos[k]}" onclick="abrirLightbox(this.src)"><figcaption>${{nota:'Nota fiscal',boletim:'Boletim',lacre:'Lacre',amostra:'Amostra'}[k]}</figcaption></figure>`).join('')}</div></div>`;
+  <div class="rel-fotos">${Object.keys(x.fotos).filter(k=>x.fotos[k]).map(k=>`<figure><img src="${x.fotos[k]}" onclick="abrirLightbox(this.src)"><figcaption>${{nota:'Nota fiscal',boletim:'Boletim',lacre:'Lacre',amostra:'Amostra / proveta',saco:'Saco da amostra'}[k]}</figcaption></figure>`).join('')}</div></div>`;
   ultimoEnvio={ok:true};
   ultimoRelatorioTexto = `*ANÁLISE DE COMBUSTÍVEL — REDE BENEDETTI*\n${conforme?'✅ DENTRO DA FAIXA':(r.resultado==='pendente'?'⚠️ SEM REFERÊNCIA':'❌ FORA DA FAIXA')}\n\n📍 ${config.postoNome}\n📅 ${fmtData(x.data)}\n👤 ${x.extras.responsavel}${x.extras.cargo_responsavel?' · '+x.extras.cargo_responsavel:''}\n🔖 ${d.protocolo}\n\nNF ${x.nota_numero} · ${r.comb}${x.volume_l?' · '+fmtNum(x.volume_l,0)+' L':''}\nDistribuidor: ${x.fornecedor||'—'}\nMotorista: ${x.extras.motorista||'—'} · Placa ${x.placa||'—'}\nTemperatura ${fmtNum(r.temp,1)} °C · Densidade ${fmtNum(r.dens,4)}\nFaixa: ${r.min!==null?fmtNum(r.min,4)+' a '+fmtNum(r.max,4):'—'}${r.teor!==null?'\nTeor: '+fmtNum(r.teor,2)+' % m/m':''}\nAspecto: ${r.aspectoOk?'límpido':'com impureza'} · Boletim: ${x.boletim_ok?'sim':'não'}`;
   app.innerHTML=`${topbar('Relatório · Análise')}<div class="wrap wrap-nav"><div class="card rel-card">${relHeader(d,'Análise de Combustível — Recebimento')}${corpo}${rodapeRelatorio(d)}</div>${botoesCompartilhar()}</div>${bottomNav('')}`;
@@ -1545,7 +1546,7 @@ async function anAbrirLaudo(id){
     const {data:row,error}=await sb.from('recebimentos').select('*').eq('id',id).single(); if(error) throw error;
     const {data:fs}=await sb.from('fotos').select('caminho,tipo,legenda').eq('ref_id',id);
     const fotos={};
-    for(const f of (fs||[])){ const k=f.tipo==='nota'?'nota':(f.tipo==='boletim'?'boletim':(/^Lacre/i.test(f.legenda||'')?'lacre':(/^Amostra/i.test(f.legenda||'')?'amostra':null))); if(k&&!fotos[k]) fotos[k]=await anFotoDataUrl(f.caminho); }
+    for(const f of (fs||[])){ const k=f.tipo==='nota'?'nota':(f.tipo==='boletim'?'boletim':(/^Lacre/i.test(f.legenda||'')?'lacre':/^Saco/i.test(f.legenda||'')?'saco':(/^Amostra/i.test(f.legenda||'')?'amostra':null))); if(k&&!fotos[k]) fotos[k]=await anFotoDataUrl(f.caminho); }
     const e=row.extras||{}, tab=tabelaDoComb(row.combustivel);
     const min=e.faixa_min!==undefined?e.faixa_min:null, max=e.faixa_max!==undefined?e.faixa_max:null;
     const r={comb:row.combustivel, temp:row.temperatura, tempRef:e.temperatura_considerada!==undefined?e.temperatura_considerada:row.temperatura, dens:row.densidade, min, max, teor:row.teor,
@@ -2255,7 +2256,8 @@ function laudoHtml(x, P){
   const f=x.fotos||{};
   let fotos='';
   if(f.lacre) fotos += laudoFoto(f.lacre,'🔒 Lacre do Tanque / Compartimento','Foto do lacre — verificar integridade antes do recebimento');  // foto do lacre saiu do app (21/12); so mostra se houver de registro antigo
-  fotos += f.amostra? laudoFoto(f.amostra,'🧪 Amostra da Nota','Saco da amostra'+(e.amostra?' nº '+esc(e.amostra):'')+' — guardado junto com a NF '+esc(x.nota_numero||'')) : '\n        <div class="photo-item">\n          <div class="photo-caption">🧪 Amostra da Nota</div>\n          <div class="photo-placeholder">🧪<br/>Sem foto do saco da amostra</div>\n        </div>';
+  fotos += f.amostra? laudoFoto(f.amostra,'🧪 Aspecto Visual do Produto','Foto do produto — verificar cor, limpidez e ausência de impurezas') : LZ(7597);
+  if(f.saco) fotos += laudoFoto(f.saco,'🧪 Amostra da Nota','Saco da amostra'+(e.amostra?' nº '+esc(e.amostra):'')+' — guardado junto com a NF '+esc(x.nota_numero||''));
   // carimbo da nota: so sai depois que a nota foi lancada no sistema; a data e a do RECEBIMENTO (e por ela que se lanca no estoque)
   const carimbo = x.lancada_em ? '<div style="margin:8px auto 0;width:70%;border:2px solid #1d3f8a;border-radius:4px;padding:6px 4px;text-align:center;color:#1d3f8a;font-weight:700;letter-spacing:.5px;line-height:1.3"><div style="font-size:11pt">MANIFESTADO E LANÇADO</div><div style="font-size:10pt">'+fmtData(x.data)+'</div><div style="font-size:10pt">GERENTE</div></div>' : '';
   if(f.nota) fotos += laudoFoto(f.nota,'📄 Nota Fiscal','NF '+esc(x.nota_numero||''),carimbo);
