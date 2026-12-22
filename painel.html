@@ -122,7 +122,7 @@ const I={
  check:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
  refresh:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>',
 };
-const S={user:null,perfil:null,postos:[],filtro:'',aba:'geral',itens:[],ult:{},docs:[],alertas:[],fotos:[],rec:[],dren:[],tanques:[],chk:[],func:[],funcErro:false,fref:{},vistos:false};
+const S={user:null,perfil:null,postos:[],filtro:'',aba:'geral',itens:[],ult:{},docs:[],alertas:[],fotos:[],rec:[],dren:[],tanques:[],chk:[],func:[],facesso:[],funcErro:false,fref:{},vistos:false};
 
 /* ---------- avisos ---------- */
 let _tt=null;
@@ -149,7 +149,7 @@ async function carregarBase(){
 }
 async function carregarDados(){
   const ids=S.postos.map(p=>p.id);
-  const [u,d,a,f,rc,dr,tq,ck,fr,fn]=await Promise.all([
+  const [u,d,a,f,rc,dr,tq,ck,fr,fn,fa]=await Promise.all([
     sb.from('ultima_conferencia').select('*').in('posto_id',ids),
     sb.from('documentos').select('*').in('posto_id',ids).order('vencimento'),
     sb.from('alertas').select('*').in('posto_id',ids).order('criado_em',{ascending:false}).limit(300),
@@ -159,9 +159,10 @@ async function carregarDados(){
     sb.from('tanques').select('*').in('posto_id',ids),
     sb.from('checklists').select('id,posto_id,tipo,data,turno,responsavel,conforme,protocolo,criado_em').in('posto_id',ids).order('criado_em',{ascending:false}).limit(200),
     sb.from('fotos').select('id,ref_id,caminho,legenda,tipo').in('posto_id',ids).in('tipo',['nota','boletim','drenagem','checklist']).order('criado_em',{ascending:false}).limit(1500),
-    podeFunc()?sb.from('funcionarios').select('*').in('posto_id',ids).order('nome'):{data:[]}]);
+    podeFunc()?sb.from('funcionarios').select('*').in('posto_id',ids).order('nome'):{data:[]},
+    podeFunc()?sb.from('funcionario_acesso').select('funcionario_id,liberado,codigo_expira,ativado_em'):{data:[]}]);
   S.ult={};(u.data||[]).forEach(r=>S.ult[r.posto_id+'|'+r.item_id]=r);
-  S.docs=d.data||[];S.alertas=a.data||[];S.fotos=(f.data||[]);S.rec=rc.data||[];S.dren=dr.data||[];S.tanques=(tq.data||[]).filter(t=>t.ativo);S.chk=ck.data||[];S.func=fn.data||[];S.funcErro=!!fn.error;
+  S.docs=d.data||[];S.alertas=a.data||[];S.fotos=(f.data||[]);S.rec=rc.data||[];S.dren=dr.data||[];S.tanques=(tq.data||[]).filter(t=>t.ativo);S.chk=ck.data||[];S.func=fn.data||[];S.funcErro=!!fn.error;S.facesso=fa.data||[];
   S.fref={};(fr.data||[]).forEach(x=>{if(x.ref_id)(S.fref[x.ref_id]=S.fref[x.ref_id]||[]).push(x)});
 }
 async function atualizar(){toast('Atualizando…');await carregarDados();desenhar();toast('Dados atualizados');}
@@ -367,6 +368,11 @@ function situacao(f){
 const pior=L=>Math.max(...L.map(s=>s.g));
 const ativosDe=pid=>S.func.filter(f=>!f.desligado_em&&(!pid||f.posto_id===pid));
 function resumoFunc(pid){const A=ativosDe(pid).map(situacao);return{n:A.length,ruim:A.filter(L=>pior(L)===2).length,at:A.filter(L=>pior(L)===1).length};}
+// acesso do funcionario ao app (so drenagem): '' = nunca liberado
+function stAcesso(id){const a=S.facesso.find(x=>x.funcionario_id===id);
+  if(!a)return'';if(!a.liberado)return'bloqueado';
+  if(a.codigo_expira)return new Date(a.codigo_expira)>new Date()?'código esperando uso até '+fmtH(a.codigo_expira):(a.ativado_em?'liberado':'código venceu sem uso');
+  return'liberado';}
 function vFunc(){
   if(!podeFunc()){ir('geral');return;}
   if(S.funcErro){$('#tela').innerHTML=`<div class="card empty">Não consegui carregar os funcionários. Toque em Atualizar.</div>`;return;}
@@ -374,7 +380,7 @@ function vFunc(){
   const conta=(nomes)=>A.filter(f=>sit.get(f).some(s=>nomes.includes(s.n)&&s.g>0)).length;
   const kpi=(ic,v,l)=>`<div class="kpi"><div class="ic ${v?'c-warn':'c-ok'}">${ic}</div><b>${v}</b><small>${l}</small></div>`;
   const P=['p-ok','p-warn','p-bad'],R=['Em dia','Atenção','Pendência'];
-  const linha=f=>{const L=sit.get(f),g=pior(L);return `<div class="card" style="cursor:pointer" onclick="formFunc('${f.id}')"><div style="display:flex;gap:12px;align-items:center"><div class="ic ${P[g].replace('p-','c-')}" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none">${I.user}</div><div style="flex:1;min-width:0"><b>${esc(f.nome)}</b><div class="mut">${f.funcao?esc(f.funcao)+' · ':''}admissão ${fmt(f.admissao)}</div></div><span class="pill ${P[g]}">${R[g]}</span></div>
+  const linha=f=>{const L=sit.get(f),g=pior(L);return `<div class="card" style="cursor:pointer" onclick="formFunc('${f.id}')"><div style="display:flex;gap:12px;align-items:center"><div class="ic ${P[g].replace('p-','c-')}" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none">${I.user}</div><div style="flex:1;min-width:0"><b>${esc(f.nome)}</b><div class="mut">${f.funcao?esc(f.funcao)+' · ':''}admissão ${fmt(f.admissao)}${stAcesso(f.id)?'<br>App da drenagem: '+stAcesso(f.id):''}</div></div><span class="pill ${P[g]}">${R[g]}</span></div>
     <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${L.map(s=>`<span class="pill ${P[s.g]}" style="white-space:normal">${s.n}: ${s.t}</span>`).join('')}</div></div>`;};
   const postos=S.filtro?S.postos.filter(p=>p.id===S.filtro):S.postos, fora=doFiltro(S.func).filter(f=>f.desligado_em);
   $('#tela').innerHTML=`<div class="grid g4" style="margin-bottom:14px"><div class="kpi"><div class="ic c-blue">${I.user}</div><b>${A.length}</b><small>Funcionários</small></div>${kpi(I.cal,conta(['Férias']),'Férias para resolver')}${kpi(I.list,conta(['Exame periódico','Hemograma']),'Exames para resolver')}${kpi(I.shield,conta(['NR-20','Benzeno']),'Certificados para resolver')}</div>
@@ -400,6 +406,7 @@ function formFunc(id){
    ${tit('NR-20')}<label for="f_nr20_curso">Curso</label><select id="f_nr20_curso">${Object.keys(CURSOS).map(c=>`<option ${c===f.nr20_curso?'selected':''}>${c}</option>`).join('')}</select>
    <div data-nr20>${par(dt('nr20_em','Data do curso'),ms('nr20_meses'))}${ck('nr20_cert','Tenho o certificado guardado')}</div>
    <div data-pista>${tit('Treinamento do benzeno')}${par(dt('benz_em','Data do treinamento'),ms('benz_meses'))}${ck('benz_cert','Tenho o certificado guardado')}</div>
+   ${id&&!f.desligado_em?tit('Drenagem pelo celular')+'<div id="f_acesso"></div>':''}
    ${id?tit('Saída')+dt('desligado_em','Saiu do posto em (deixe vazio se trabalha)'):''}
    <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" style="flex:1" data-b="voltar">Voltar</button><button class="btn dark" style="flex:1" data-b="salvar">Salvar</button></div>
    ${id?'<button class="btn full" style="margin-top:10px;color:var(--bad)" data-b="apagar">Apagar cadastro</button>':''}`);
@@ -413,7 +420,17 @@ function formFunc(id){
   ferias(f.ferias_quitadas);mostra();
   q('admissao').onchange=()=>ferias(q('ferias').value);q('pista').onchange=mostra;
   q('nr20_curso').onchange=()=>{q('nr20_meses').value=CURSOS[q('nr20_curso').value]??'';mostra();};
-  b('voltar').onclick=()=>bg.remove();
+  const ac=bg.querySelector('#f_acesso');
+  const desAcesso=cod=>{const st=stAcesso(id),lib=st&&st!=='bloqueado';
+    ac.innerHTML=(cod?`<div class="card" style="margin:10px 0;text-align:center"><div class="mut">Código de ${esc(f.nome)}</div><b style="font-family:monospace;font-size:26px;letter-spacing:4px">${esc(cod)}</b><div class="mut">Vale 7 dias e uma vez só. Ele não aparece de novo.</div><a class="btn dark full" style="margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent('Olá, '+f.nome.split(' ')[0]+'! Para registrar a drenagem, abra '+new URL('index.html',location.href).href+' , toque em "Sou funcionário (drenagem)" e digite o código '+cod)}">Mandar pelo WhatsApp</a></div>`
+      :`<p class="mut" style="margin:8px 0">${lib?'Situação: <b>'+st+'</b>.':(st?'Situação: <b>bloqueado</b>.':'Vê e registra só a drenagem do posto deste cadastro, com o nome dele.')}</p>`)
+      +`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-b="liberar">${lib?'Gerar código novo':'Liberar e gerar código'}</button>${lib?'<button class="btn sm" style="color:var(--bad)" data-b="bloquear">Bloquear</button>':''}</div>`;
+    b('liberar').onclick=async()=>{if(lib&&!await confirmar('Gerar um código novo? Quando ele for usado, o celular antigo sai do app.','Gerar'))return;
+      const x=await sb.rpc('funcionario_liberar',{p_id:id});if(x.error){toast('Não liberou: '+x.error.message);return;}await carregarDados();desAcesso(x.data);};
+    if(lib)b('bloquear').onclick=async()=>{if(!await confirmar('Bloquear o acesso de '+f.nome+' à drenagem?','Bloquear'))return;
+      const x=await sb.rpc('funcionario_bloquear',{p_id:id});if(x.error){toast('Não bloqueou: '+x.error.message);return;}await carregarDados();desAcesso();toast('Acesso bloqueado.');};};
+  if(ac)desAcesso();
+  b('voltar').onclick=()=>{bg.remove();if(ac)desenhar();};
   b('salvar').onclick=async()=>{
     const r={atualizado_em:new Date().toISOString()},D={admissao:'admissão',exame_em:'exame',hemo_em:'hemograma',nr20_em:'NR-20',benz_em:'benzeno',desligado_em:'saída'};
     r.nome=q('nome').value.trim();r.funcao=q('funcao').value.trim()||null;r.posto_id=q('posto_id').value;

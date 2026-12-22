@@ -1157,9 +1157,11 @@ const SB_URL = 'https://bzdtqihumnqiwyecgout.supabase.co';
 const SB_KEY = 'sb_publishable_u1FEUVgocT7I6i8etY9ukw_7FXbY1J8';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 const NO_APK = /AppConformidadeBenedetti/.test(navigator.userAgent);
-const PAPEIS = {dono:'Dono', supervisor:'Supervisor', gerente:'Gerente', operador:'Operador'};
+const PAPEIS = {dono:'Dono', supervisor:'Supervisor', gerente:'Gerente', operador:'Operador', drenagem:'Funcionário'};
 
 let SESSAO = null, PERFIL = null, POSTOS = [], ALERTAS_ABERTOS = 0;
+/* Funcionario: entra so na drenagem do posto do cadastro dele. Quem limita de verdade e o banco (supabase/acesso_funcionario.sql). */
+function soDrenagem(){ return !!PERFIL && PERFIL.papel==='drenagem'; }
 function podeGerir(){ return PERFIL && ['dono','supervisor','gerente'].includes(PERFIL.papel); }
 function num(v){ if(v===null||v===undefined) return NaN; return parseFloat(String(v).replace(/\s/g,'').replace(',','.')); }
 function fmtNum(v,c){ return (v===null||v===undefined||isNaN(v))?'—':Number(v).toLocaleString('pt-BR',{minimumFractionDigits:c||0,maximumFractionDigits:c||0}); }
@@ -1190,6 +1192,28 @@ const DOMINIO_POSTO = 'posto.conformidade';
 function soDigitos(t){ return String(t||'').replace(/\D/g,''); }
 function loginParaEmail(t){ t=String(t||'').trim(); if(t.includes('@')) return t; const d=soDigitos(t); return d.length===14 ? d+'@'+DOMINIO_POSTO : ''; }
 function mascaraCnpj(el){ const d=soDigitos(el.value).slice(0,14); if(/[a-z@]/i.test(el.value)) return; el.value=d.replace(/^(\d{2})(\d)/,'$1.$2').replace(/^(\d{2})\.(\d{3})(\d)/,'$1.$2.$3').replace(/\.(\d{3})(\d)/,'.$1/$2').replace(/(\d{4})(\d)/,'$1-$2'); }
+function renderLoginFunc(msg){
+  app.innerHTML = `${heroSimples('')}
+    <div class="wrap" id="tela-login"><div class="card g22" style="margin-top:-14px;">
+      <h3>Entrada do funcionário</h3>
+      <p class="muted">Digite o código que o gerente te passou. É só na primeira vez: depois o app já abre direto na drenagem.</p>
+      ${msg?`<div class="msg-box">${msg}</div>`:''}
+      <label>Código</label><input type="text" id="lf-codigo" autocomplete="off" autocapitalize="characters" maxlength="10" style="text-transform:uppercase;letter-spacing:3px" placeholder="8 letras e números">
+      <button class="btn btn-accent" id="lf-btn" onclick="entrarFunc()">Entrar</button>
+      <button class="btn-secondary" onclick="renderLogin()">Sou gerente ou dono</button>
+    </div></div>`;
+}
+async function entrarFunc(){
+  const b=document.getElementById('lf-btn'); if(b.disabled) return;
+  const codigo=document.getElementById('lf-codigo').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(codigo.length!==8){ alert('O código tem 8 letras e números.'); return; }
+  b.disabled=true; b.textContent='Entrando...';
+  let r={}; try{ const x=await fetch(SB_URL+'/functions/v1/acesso_funcionario',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY},body:JSON.stringify({codigo})}); r=await x.json().catch(()=>({erro:'resposta'})); }catch(e){ r={erro:'internet'}; }
+  if(!r.ok){ renderLoginFunc(esc({codigo_invalido:'Código errado, vencido ou já usado. Peça um novo ao gerente.', internet:'Sem internet. Tente de novo.'}[r.erro]||'Não deu para entrar agora. Tente de novo ou fale com o gerente.')); return; }
+  const {data,error}=await sb.auth.setSession({access_token:r.access_token, refresh_token:r.refresh_token});
+  if(error||!data.session){ renderLoginFunc('Não deu para entrar. Peça um código novo ao gerente.'); return; }
+  SESSAO=data.session; await carregarPerfil();
+}
 function renderLogin(msg){
   app.innerHTML = `${heroSimples('')}
     <div class="wrap" id="tela-login"><div class="card g22" style="margin-top:-14px;">
@@ -1201,6 +1225,7 @@ function renderLogin(msg){
       <label>Senha${modoCadastro?' (mínimo 6 letras ou números)':''}</label><input type="password" id="lg-senha" autocomplete="${modoCadastro?'new-password':'current-password'}">
       <button class="btn btn-accent" id="lg-btn" onclick="${modoCadastro?'criarConta()':'entrar()'}">${modoCadastro?'Criar a senha e entrar':'Entrar'}</button>
       <button class="btn-secondary" onclick="modoCadastro=!modoCadastro; renderLogin()">${modoCadastro?'Já tenho senha':'Primeiro acesso do posto'}</button>
+      ${modoCadastro?'':'<button class="btn-secondary" onclick="renderLoginFunc()">Sou funcionário (drenagem)</button>'}
     </div></div>`;
 }
 async function entrar(){
@@ -1234,7 +1259,12 @@ async function carregarPerfil(){
   telaCarregando('Carregando seu acesso...');
   const {data:p,error} = await sb.from('perfis').select('user_id,nome,papel').eq('user_id',SESSAO.user.id).maybeSingle();
   if(error){ renderErroRede(error); return; }
-  if(!p){ renderSemAcesso(); return; }
+  if(!p){
+    const f = await sb.rpc('meu_acesso_drenagem'); if(f.error){ renderErroRede(f.error); return; }
+    const eu=(f.data||[])[0]; if(!eu){ renderSemAcesso(); return; }
+    PERFIL={user_id:SESSAO.user.id, nome:eu.nome, papel:'drenagem'}; POSTOS=[{id:eu.posto_id, nome:eu.posto, cidade:eu.cidade}];
+    config={posto_id:eu.posto_id, postoNome:eu.posto, cidade:eu.cidade}; renderHome(); return;
+  }
   PERFIL = p;
   const r = await sb.from('postos').select('id,nome,cidade').eq('ativo',true).order('nome');
   POSTOS = r.data||[];
@@ -1245,7 +1275,7 @@ async function carregarPerfil(){
   await abrirPosto(p1.id);
 }
 function renderSemAcesso(){
-  app.innerHTML=`${heroSimples('')}<div class="wrap"><div class="card g22 center" style="margin-top:-14px;"><h3>Acesso ainda não liberado</h3><p class="muted">Sua conta existe, mas ainda não tem posto liberado. Avise o dono.</p><button class="btn btn-accent" onclick="carregarPerfil()">Já liberaram, tentar de novo</button><button class="btn-secondary" onclick="sair()">Sair</button></div></div>`;
+  app.innerHTML=`${heroSimples('')}<div class="wrap"><div class="card g22 center" style="margin-top:-14px;"><h3>Acesso não liberado</h3><p class="muted">Este acesso não está liberado para nenhum posto. Fale com o gerente ou o dono.</p><button class="btn btn-accent" onclick="carregarPerfil()">Já liberaram, tentar de novo</button><button class="btn-secondary" onclick="sair()">Sair</button></div></div>`;
 }
 function renderEscolherPosto(){
   app.innerHTML=`${heroSimples('Escolha o posto')}<div class="wrap">${POSTOS.map(p=>`<button class="card list-btn" onclick="abrirPosto('${p.id}')"><strong>${esc(p.nome)}</strong><span class="muted">${esc(p.cidade||'')}</span></button>`).join('')}</div>`;
@@ -1839,7 +1869,7 @@ function drFormRegistro(tid){
     <label>Tanque *</label><select id="dr-tq"><option value="">-- selecione um tanque --</option>${ativos.map(t=>`<option value="${t.id}" ${t.id===tid?'selected':''}>${esc(t.nome)}${t.combustivel?' · '+esc(t.combustivel):''}</option>`).join('')}</select>
     <label>Data e hora *</label><input type="datetime-local" id="dr-quando" value="${agoraLocal()}">
     <label>Volume drenado (mL) *</label><input type="text" id="dr-ml" inputmode="numeric" placeholder="Ex: 500">
-    <label>Responsável</label><input type="text" id="dr-resp" value="${esc((PERFIL&&PERFIL.nome)||'')}">
+    <label>Responsável</label><input type="text" id="dr-resp" value="${esc((PERFIL&&PERFIL.nome)||'')}" ${soDrenagem()?'readonly style="background:#f1f2f4"':''}>
     ${togSimNao('dr','agua','Encontrou água?','Se sim, abre alerta crítico',false,true)}
     ${togSimNao('dr','sedimento','Encontrou borra ou sedimento?','Se sim, abre alerta de atenção',false,true)}
     <label>Observação</label><textarea id="dr-obs" placeholder="Obrigatória se encontrou água ou borra"></textarea>
@@ -1859,6 +1889,11 @@ async function drSalvar(){
   aviso('Gravando a drenagem...');
   try{
     const quando=new Date(g('dr-quando'));
+    if(soDrenagem()){
+      const foto=await subirFoto(drFotos.foto);
+      const {error}=await sb.rpc('funcionario_drenagem',{p_tanque:t.id, p_quando:quando.toISOString(), p_ml:ml, p_agua:!!drTog.agua, p_sedimento:!!drTog.sedimento, p_obs:g('dr-obs')||null, p_foto:foto}); if(error) throw error;
+      fecharAviso(); alert('Drenagem registrada e enviada para o posto!'); DR.aba='tanques'; renderDrenagem(); return;
+    }
     const linha={posto_id:config.posto_id, tanque_id:t.id, tanque:t.nome, combustivel:t.combustivel||'—', data:g('dr-quando').slice(0,10), data_hora:quando.toISOString(), volume_ml:ml, volume_drenado_l:ml/1000, responsavel:g('dr-resp')||null, agua:!!drTog.agua, sedimento:!!drTog.sedimento, observacao:g('dr-obs')||null, feito_por:SESSAO.user.id};
     const {data:row,error}=await sb.from('drenagens').insert(linha).select('id').single(); if(error) throw error;
     const c=await subirFoto(drFotos.foto);
@@ -1992,9 +2027,10 @@ function confirmar(msg, sim, perigo){
 
 /* ---- topo e barra de baixo ---- */
 function topbar(title){
-  return `<header class="topbar"><div class="row"><button class="back-btn" onclick="renderHome()">${ICON2.back}</button><h1>${esc(title)}</h1>${PERFIL&&['dono','supervisor','gerente'].includes(PERFIL.papel)?`<button onclick="abrirPainel()" style="border:none;background:#14171c;color:#fff;font:inherit;font-weight:700;font-size:13px;height:40px;padding:0 12px;border-radius:13px;cursor:pointer;margin-right:8px">Painel</button>`:''}<button class="icon-btn" onclick="renderConfig()">${ICON.gear}</button></div></header>`;
+  return `<header class="topbar"><div class="row"><button class="back-btn" onclick="renderHome()">${ICON2.back}</button><h1>${esc(title)}</h1>${PERFIL&&['dono','supervisor','gerente'].includes(PERFIL.papel)?`<button onclick="abrirPainel()" style="border:none;background:#14171c;color:#fff;font:inherit;font-weight:700;font-size:13px;height:40px;padding:0 12px;border-radius:13px;cursor:pointer;margin-right:8px">Painel</button>`:''}${soDrenagem()?'':`<button class="icon-btn" onclick="renderConfig()">${ICON.gear}</button>`}</div></header>`;
 }
 function bottomNav(active){
+  if(soDrenagem()) return '';
   const it=(k,ic,l,fn)=>`<button class="${k===active?'active':''}" onclick="${fn}"><span class="navic">${ic}</span>${l}</button>`;
   return `<nav class="bottomnav no-print"><div class="row">${it('inicio',ICON.home,'Hoje','renderHome()')}${it('analise',ICON.flask,'Análise','renderAnalise()')}<button class="fab" onclick="abrirMais()" aria-label="Registrar">${ICON2.plus}</button>${it('drenagem',ICON.drop,'Drenagem','renderDrenagem()')}${it('historico',ICON.history,'Histórico','renderHistorico()')}</div></nav>`;
 }
@@ -2028,6 +2064,7 @@ function tarefasDoMes(){
 }
 function renderHome(){
   if(!config){ renderConfigInicial(); return; }
+  if(soDrenagem()){ DR.aba='tanques'; renderDrenagem(); return; }
   const tf=tarefasDoMes(); const feitas=tf.filter(x=>x.ok).length; const p=tf.length?feitas/tf.length:0;
   const pend=tf.filter(x=>!x.ok).sort((a,b)=>(a.peso??1)-(b.peso??1));
   const docsAlerta=documentosList.filter(d=>{ const dd=diasAte(d.data_vencimento); return dd!==null&&dd<=30; });
@@ -2063,8 +2100,9 @@ abrirPosto = async function(id){ HJ={ultAnalise:null,carregado:false}; DR.carreg
 
 /* ---- Drenagem no estilo novo ---- */
 function drAbas(){
-  const ab=[['tanques','Tanques'],['registros','Registros'],['relatorio','Relatório']];
-  return `<div class="dr-tabs">${ab.map(([k,n])=>`<button class="${DR.aba===k?'on':''}" onclick="DR.aba='${k}';renderDrenagem()">${n}</button>`).join('')}</div>`;
+  const ab=[['tanques','Tanques'],['registros','Registros'],['relatorio','Relatório']].filter(a=>a[0]!=='relatorio'||!soDrenagem());
+  const quem=soDrenagem()?`<div style="display:flex;align-items:center;gap:10px;margin:2px 0 12px"><div style="flex:1"><b>${esc(PERFIL.nome)}</b><div class="muted">${esc(config.postoNome)}</div></div><button class="mini-btn" onclick="sair()">Sair</button></div>`:'';
+  return `${quem}<div class="dr-tabs">${ab.map(([k,n])=>`<button class="${DR.aba===k?'on':''}" onclick="DR.aba='${k}';renderDrenagem()">${n}</button>`).join('')}</div>`;
 }
 function drHtmlTanques(){
   const ativos=DR.tanques.filter(t=>t.ativo), inativos=DR.tanques.filter(t=>!t.ativo);
