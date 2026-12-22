@@ -242,18 +242,25 @@ async function vEmail(){
     return `<div class="ln"><div class="ic ${c[0].replace('p-','c-')}">${I.mail}</div><div class="tx"><b>${esc(curto(p.nome))}</b><small>${e?(e.estado==='no_pc'?'As notas já chegam pela conta ligada no PC do James.':esc(e.email))+(e.estado==='recusou'?'<br>Confira a palavra-passe do James e o acesso IMAP, e cadastre de novo.':e.estado==='ligado'?'<br>Testado em '+fmtH(e.conferido_em):''):'As notas deste posto ainda não têm e-mail próprio.'}</small></div><span class="pill ${c[0]}">${c[1]}</span></div>`;}).join('');
   t.innerHTML=`<div class="grid g2" style="align-items:start"><div><div class="card" style="padding:4px 18px">${L}</div>
    <p class="mut" style="margin:14px 4px">O James só lê as notas (XML) que chegam nesse e-mail e põe no app. Ele não envia, não apaga e não marca nada como lido.</p></div>
-   <form class="card" id="fe" autocomplete="off"><h3>Cadastrar ou trocar o e-mail</h3>${escolhaPosto('ep',postoSel())}
+   <form class="card" id="fe" autocomplete="off" novalidate><h3>Cadastrar ou trocar o e-mail</h3>${escolhaPosto('ep',postoSel())}
    <label>E-mail do posto no Zoho</label><input id="ee" type="email" inputmode="email" autocomplete="off" placeholder="nome@empresa.com.br">
    <label>Palavra-passe do James</label><input id="es" type="password" autocomplete="new-password" placeholder="Cole aqui a que o Zoho criou">
    <details open style="margin:10px 2px"><summary class="mut" style="cursor:pointer">Onde pego a palavra-passe do James?</summary><ol class="mut" style="padding-left:18px;margin:8px 0">
      <li>Entre em <b>accounts.zoho.com</b> com o e-mail do posto.</li><li>Abra <b>Segurança</b> e depois <b>Palavras-passe específicas da aplicação</b> (ou <b>Senhas de aplicativo</b>).</li><li>Gere uma nova com o nome <b>James</b>, copie e cole aqui. Ela só aparece uma vez.</li><li>No Zoho Mail, em Configurações, deixe o <b>acesso IMAP</b> ligado.</li></ol></details>
+   <p id="ev" role="alert" style="display:none;margin:10px 2px;padding:12px 14px;border-radius:12px;background:#FDECEC;color:#B42318;font-weight:600"></p>
    <button class="btn dark full" style="margin-top:8px">Guardar com segurança</button>
    <p class="mut" style="margin:12px 2px 0">Ela sai deste aparelho já embaralhada e só o James consegue abrir. Ninguém vê no painel, nem o dono. Não use a palavra-passe normal do e-mail.</p></form></div>`;
-  $('#fe').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.querySelector('button'),po=$('#ep').value,em=$('#ee').value.trim(),se=$('#es').value.replace(/\s/g,'');
-    if(!po){toast('Escolha o posto.');return;}if(!/^\S+@\S+\.\S+$/.test(em)){toast('Confira o e-mail.');return;}if(se.length<8){toast('Cole a palavra-passe do James inteira.');return;}
+  const poeEmail=()=>{const e=(data||[]).find(x=>x.posto_id===$('#ep').value);$('#ee').value=(e&&e.email)||'';};poeEmail();if($('#ep').tagName==='SELECT')$('#ep').onchange=poeEmail;
+  const avisa=(m,c)=>{const v=$('#ev');v.textContent=m||'';v.style.display=m?'':'none';if(c)$(c).focus();};
+  $('#fe').onsubmit=async ev=>{ev.preventDefault();avisa('');const lim=v=>v.replace(/[\s\u200b-\u200f\u2060\ufeff]/g,'');
+    const b=ev.target.querySelector('button'),po=$('#ep').value,em=lim($('#ee').value),se=lim($('#es').value);
+    if(!po){avisa('Escolha o posto.','#ep');return;}
+    if(!/^[^@]+@[^@]+\.[^@]+$/.test(em)){avisa('No primeiro campo vai o e-mail completo do posto, com @. O código do Zoho vai no campo de baixo.','#ee');return;}
+    if(!se){avisa('Falta colar o código do Zoho em Palavra-passe do James.','#es');return;}
+    if(se.length<8||se.includes('@')){avisa('Isso não parece o código do Zoho. Cole o código inteiro que o Zoho mostrou, não a palavra James.','#es');return;}
     b.disabled=true;let r;try{r=await sb.rpc('enviar_email_posto',{p_posto:po,p_email:em,p_cifrado:await cifrar(se)});}catch(e){r={error:e};}
     $('#es').value='';b.disabled=false;
-    if(r.error){toast('Não guardou. Tente de novo.');return;}
+    if(r.error){avisa('Não guardou. Confira a internet, cole o código e tente de novo.','#es');return;}
     toast('Guardado. O James vai testar e avisar aqui.');vEmail();};
 }
 
