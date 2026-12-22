@@ -1697,7 +1697,7 @@ function interpretarDanfe(d){
 }
 function anMarcar(id, v){ const el=document.getElementById(id); if(!el||v===undefined||v===null||v==='') return false; el.value=v; el.style.background='#fff7df'; return true; }
 /* ---------- nota que chegou por e-mail (XML lido pelo James) -> preenche a analise com dados exatos ---------- */
-let NOTA_XML=null, AN_XML=[];      // nota escolhida / notas da lista [{n, it, comb}]
+let NOTA_XML=null, AN_XML=[], AN_XML_LANC=[], anVerLanc=false;      // nota escolhida / notas da lista [{n, it, comb}]
 function anCombDoProduto(p){ p=String(p||'').toUpperCase(); return /ETANOL|ALCOOL/.test(p)?'Etanol':(/GASOLINA/.test(p)?'Gasolina':(/S-?500/.test(p)?'Diesel S500':(/DIESEL/.test(p)?'Diesel S10':''))); }
 /* a nota do formulario ainda e a que veio do XML? (se mudarem o numero ou a chave na mao, a foto volta a ser obrigatoria) */
 function anNotaDoXml(){
@@ -1710,21 +1710,37 @@ function anRotuloFoto(){
 async function anCarregarXml(){
   const box=document.getElementById('an-xml'); if(!box) return;
   const desde=new Date(Date.now()-15*86400000).toISOString().slice(0,10);
-  const [a,b]=await Promise.all([
+  const [a,b,p]=await Promise.all([
     sb.from('notas_email').select('*').eq('posto_id',config.posto_id).gte('emissao',desde).order('emissao',{ascending:false}).limit(40),
-    sb.from('recebimentos').select('nota_numero,combustivel').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(200)]);
+    sb.from('recebimentos').select('nota_numero,combustivel').eq('posto_id',config.posto_id).order('criado_em',{ascending:false}).limit(200),
+    sb.from('postos').select('notas_desde').eq('id',config.posto_id).maybeSingle()]);
   if(!document.body.contains(box)) return;
   if(a.error||b.error){ box.innerHTML='<div class="muted">Sem conexão para mostrar as notas. Use a foto ou digite o número.</div>'; return; }
   const chave=(nf,c)=>String(nf||'').replace(/^0+/,'')+'|'+c, usadas=new Set((b.data||[]).map(x=>chave(x.nota_numero,x.combustivel)));
-  AN_XML=[]; (a.data||[]).forEach(n=>(n.itens||[]).forEach(it=>{ const comb=anCombDoProduto(it.produto); if(comb&&!usadas.has(chave(n.numero,comb))) AN_XML.push({n,it,comb}); }));
+  const inicio=(p.data&&p.data.notas_desde)||'';   // antes da instalacao do posto ja foi lancado: nao aparece
+  AN_XML=[]; AN_XML_LANC=[];
+  (a.data||[]).filter(n=>String(n.emissao)>=inicio).forEach(n=>(n.itens||[]).forEach(it=>{ const comb=anCombDoProduto(it.produto); if(!comb||usadas.has(chave(n.numero,comb))) return; (n.lancada_em?AN_XML_LANC:AN_XML).push({n,it,comb}); }));
   anDesenharXml();
 }
 function anDesenharXml(){
   const box=document.getElementById('an-xml'); if(!box) return;
-  if(!AN_XML.length){ box.innerHTML='<div class="muted">Nenhuma nota nova do e-mail para este posto. Use a foto ou digite o número.</div>'; return; }
+  if(!AN_XML.length){ box.innerHTML='<div class="muted">Nenhuma nota nova do e-mail para este posto. Use a foto ou digite o número.</div>'+anHtmlLancadas(); return; }
   box.innerHTML='<p class="muted" style="font-size:12px;margin:0 0 6px">Notas que chegaram por e-mail nos últimos 15 dias e ainda não têm análise. Toque na que está descarregando.</p>'
     +AN_XML.map((x,i)=>{ const on=NOTA_XML&&NOTA_XML.chave===x.n.chave&&NOTA_XML._comb===x.comb;
-      return `<button type="button" onclick="anEscolherXml(${i})" aria-pressed="${on?'true':'false'}" style="display:block;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;margin-top:8px;padding:11px 13px;border-radius:12px;border:2px solid ${on?'#2e9e5b':'var(--line)'};background:${on?'#eef9f2':'#fff'}"><b>${on?'✓ ':''}${esc(x.comb)} · ${fmtNum(Number(x.it.quantidade),0)} L</b><br><span class="muted" style="font-size:13px">NF ${esc(x.n.numero)} · emitida em ${fmtData(x.n.emissao)}<br>${esc(x.n.emitente)}${x.n.placa?' · placa '+esc(x.n.placa):''}${x.n.destinatario?'<br>Para: '+esc(x.n.destinatario):''}</span></button>`; }).join('');
+      return `<button type="button" onclick="anEscolherXml(${i})" aria-pressed="${on?'true':'false'}" style="display:block;width:100%;text-align:left;font:inherit;color:var(--ink);cursor:pointer;margin-top:8px;padding:11px 13px;border-radius:12px;border:2px solid ${on?'#2e9e5b':'var(--line)'};background:${on?'#eef9f2':'#fff'}"><b>${on?'✓ ':''}${esc(x.comb)} · ${fmtNum(Number(x.it.quantidade),0)} L</b><br><span class="muted" style="font-size:13px">NF ${esc(x.n.numero)} · emitida em ${fmtData(x.n.emissao)}<br>${esc(x.n.emitente)}${x.n.placa?' · placa '+esc(x.n.placa):''}${x.n.destinatario?'<br>Para: '+esc(x.n.destinatario):''}</span></button>${podeGerir()?anBotaoLanc('AN_XML',i,true,'Já foi lançada, tirar da lista'):''}`; }).join('')+anHtmlLancadas();
+}
+function anBotaoLanc(lista,i,marcar,txt){ return `<button type="button" onclick="anMarcarXml(${lista}[${i}].n,${marcar})" style="display:block;font:inherit;font-size:14px;font-weight:600;background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;padding:12px 4px;min-height:44px">${txt}</button>`; }
+function anHtmlLancadas(){
+  if(!podeGerir()||!AN_XML_LANC.length) return '';
+  const n=AN_XML_LANC.length;
+  return `<button type="button" onclick="anVerLanc=!anVerLanc;anDesenharXml()" style="font:inherit;font-size:14px;background:none;border:0;color:var(--ink);cursor:pointer;padding:12px 4px;min-height:44px">${anVerLanc?'Esconder':'Ver'} as já lançadas (${n})</button>`
+    +(anVerLanc?AN_XML_LANC.map((x,i)=>`<div style="border-top:1px solid var(--line);padding:8px 4px 0;font-size:14px">NF ${esc(x.n.numero)} · ${esc(x.comb)} · ${fmtNum(Number(x.it.quantidade),0)} L${anBotaoLanc('AN_XML_LANC',i,false,'Voltar para a lista')}</div>`).join(''):'');
+}
+async function anMarcarXml(n,marcar){
+  if(marcar&&!await confirmar('A nota '+n.numero+' já foi lançada no sistema? Ela sai desta lista. Dá para desfazer depois.')) return;
+  const {error}=await sb.rpc('marcar_nota_email',{p_chave:n.chave,p_lancada:marcar});
+  if(error){ alert('Não marcou. Confira a internet e tente de novo.'); return; }
+  toast(marcar?'Nota '+n.numero+' marcada como já lançada':'A nota '+n.numero+' voltou para a lista'); anCarregarXml();
 }
 function anEscolherXml(i){ const x=AN_XML[i]; if(x) anUsarNotaXml(x.n,x.it); }
 function anUsarNotaXml(n,it){
