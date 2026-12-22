@@ -1992,7 +1992,7 @@ function confirmar(msg, sim, perigo){
 
 /* ---- topo e barra de baixo ---- */
 function topbar(title){
-  return `<header class="topbar"><div class="row"><button class="back-btn" onclick="renderHome()">${ICON2.back}</button><h1>${esc(title)}</h1><button class="icon-btn" onclick="renderConfig()">${ICON.gear}</button></div></header>`;
+  return `<header class="topbar"><div class="row"><button class="back-btn" onclick="renderHome()">${ICON2.back}</button><h1>${esc(title)}</h1>${PERFIL&&['dono','supervisor','gerente'].includes(PERFIL.papel)?`<button onclick="abrirPainel()" style="border:none;background:#14171c;color:#fff;font:inherit;font-weight:700;font-size:13px;height:40px;padding:0 12px;border-radius:13px;cursor:pointer;margin-right:8px">Painel</button>`:''}<button class="icon-btn" onclick="renderConfig()">${ICON.gear}</button></div></header>`;
 }
 function bottomNav(active){
   const it=(k,ic,l,fn)=>`<button class="${k===active?'active':''}" onclick="${fn}"><span class="navic">${ic}</span>${l}</button>`;
