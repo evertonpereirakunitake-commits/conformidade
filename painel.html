@@ -116,6 +116,8 @@ const I={
  pump:'<svg viewBox="0 0 24 24"><path d="M4 20V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v15M3 20h12M6 8h6M14 9h2.5a2 2 0 0 1 2 2v5a1.5 1.5 0 0 0 3 0V9.5L18 6"/></svg>',
  fire:'<svg viewBox="0 0 24 24"><path d="M12 3c1 3-2 4-2 7a2 2 0 0 0 4 0c0-.6-.2-1-.2-1 2 1.5 3.2 3.6 3.2 6a5 5 0 0 1-10 0c0-3.2 2-4.8 3-6 1.2-1.5 2.2-3 2.2-6Z"/></svg>',
  out:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+ mail:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
+ up:'<svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>',
  app:'<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
  user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -201,23 +203,86 @@ function anel(p,tam){const c=2*Math.PI*32,o=c*(1-p);return `<svg class="ring" vi
 const doFiltro=l=>S.filtro?l.filter(x=>x.posto_id===S.filtro):l;
 
 /* ---------- moldura ---------- */
-const ABAS=[['geral','Visão geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['func','Funcionários',I.user],['normas','Normas',I.shield],['fotos','Fotos',I.cam]];
+const ABAS=[['geral','Visão geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['func','Funcionários',I.user],['enviar','Enviar documentos',I.up],['email','E-mail do posto',I.mail],['normas','Normas',I.shield],['fotos','Fotos',I.cam]];
 function desenhar(){
   const nA=S.alertas.filter(a=>a.status!=='resolvido').length;
   const cnt=k=>k==='alertas'&&nA?`<span class="cnt">${nA}</span>`:'';
   const tit=S.aba==='acessos'?'Acesso dos gerentes':(ABAS.find(a=>a[0]===S.aba)||ABAS[0])[1];
   const h=new Date().getHours(), sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   app.innerHTML=`<div class="layout"><aside class="side"><div class="brand"><div class="logo">${I.drop}</div><div><b>REDE BENEDETTI</b><small>Painel de conformidade</small></div></div>
-    ${ABAS.filter(a=>a[0]!=='func'||podeFunc()).concat(S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="${S.aba===k?'on':''}" onclick="ir('${k}')">${ic}${t}${cnt(k)}</button>`).join('')}
+    ${ABAS.filter(a=>!['func','enviar','email'].includes(a[0])||podeFunc()).concat(S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="${S.aba===k?'on':''}" onclick="ir('${k}')">${ic}${t}${cnt(k)}</button>`).join('')}
     <div class="foot"><b>${esc(S.perfil.nome)}</b>${PAPEIS[S.perfil.papel]}<div style="display:flex;gap:6px;margin-top:10px"><a class="btn sm" style="background:#232A36;color:#fff" href="index.html">${I.app} App</a><button class="btn sm" style="background:#232A36;color:#fff" onclick="sair()">${I.out} Sair</button></div></div></aside>
   <main class="main"><div class="wrap"><div class="top"><div style="flex:1"><div class="hello">${sd}, ${esc(String(S.perfil.nome||'').split(' ')[0])} · ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</div><h1>${tit}</h1></div><button class="btn sm" onclick="atualizar()">${I.refresh} Atualizar</button></div>
   ${S.aba!=='geral'&&S.postos.length>1?`<div class="chips"><button class="chip ${!S.filtro?'on':''}" onclick="S.filtro='';desenhar()">Todos os postos</button>${S.postos.map(p=>`<button class="chip ${S.filtro===p.id?'on':''}" onclick="S.filtro='${p.id}';desenhar()">${esc(curto(p.nome))}</button>`).join('')}</div>`:''}
   <div id="tela"></div></div></main></div>
-  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','func','normas','fotos','acessos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
-  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,func:vFunc,normas:vNormas,fotos:vFotos,acessos:vAcessos})[S.aba]();
+  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','func','enviar','email','normas','fotos','acessos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
+  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,func:vFunc,enviar:vEnviar,email:vEmail,normas:vNormas,fotos:vFotos,acessos:vAcessos})[S.aba]();
 }
 function ir(k,pid){S.aba=k;if(pid!==undefined)S.filtro=pid;desenhar();window.scrollTo(0,0);}
-function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc]].concat(podeFunc()?[['func','Funcionários',I.user]]:[],[['normas','Normas',I.shield],['fotos','Fotos',I.cam]],S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
+function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc]].concat(podeFunc()?[['func','Funcionários',I.user],['enviar','Enviar documentos',I.up],['email','E-mail do posto',I.mail]]:[],[['normas','Normas',I.shield],['fotos','Fotos',I.cam]],S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
+
+
+/* ---------- e-mail do posto e documentos para a central (dono e gerente) ----------
+   A senha do e-mail e cifrada aqui no navegador com a chave publica do James: so o PC do James abre.
+   Os documentos passam pelo banco e o James leva para a CENTRAL no Drive; depois saem do banco. */
+const CHAVE_JAMES='MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAygw5XTjPalMz/9yWvxr7VFutAzvftj+G2bc0MzvA/O7e9vUHd1qUEpLwW71mb+4lqGozGMnaIWYDrPt7+p3bmLYnf1cTMIBgXU4pZpiCDJpXSiMVKiWdsklY5Y8A955GSB+lr2qOX94Q8Klnl+cW09ULkU7eOovBz8OH+FmyM6/LB283fxPweB46YjzsfhkGqIOHW949OqasIh7ENBX5KnG7+jvEknv8BFtJPPUGMGRmTJxht9Awv9Wo3cBTyFsuNeY1IRbmd34y2SbkCSjnNNUKzuUlQP6OzG+3yUGLvWdNowl2WPMkIRQRo42NyPuTTbi2Dds1E4cvDtTAcoplu224G3CYk0litn8D+rTY7uHlZ+GpZlQwCXiBsYtm23SwRyYgN+kMk0++Suv2Do5uJMot54ZcJxPHGTCHzH9g2ShjMD7WsluvuOiVoYA/crzNDwDO4kIi3K2p74PlqwAApwPP7UP73STtkDcrPv6BtZEpdNGOoNdT3EfD5d/vS6rVAgMBAAE=';
+const ASSUNTOS=['Contrato e registro','Exames','Cursos e certificados','Férias e ponto','Pagamentos','Advertências e outros','Saída (rescisão)'];
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+async function cifrar(t){const k=await crypto.subtle.importKey('spki',Uint8Array.from(atob(CHAVE_JAMES),c=>c.charCodeAt(0)),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);return b64(await crypto.subtle.encrypt({name:'RSA-OAEP'},k,new TextEncoder().encode(t)));}
+const postoSel=()=>S.filtro||(S.postos.length===1?S.postos[0].id:'');
+const escolhaPosto=(id,v)=>S.postos.length===1?`<input type="hidden" id="${id}" value="${S.postos[0].id}">`:`<label>Posto</label><select id="${id}"><option value="">Escolha o posto</option>${S.postos.map(p=>`<option value="${p.id}" ${p.id===v?'selected':''}>${esc(curto(p.nome))}</option>`).join('')}</select>`;
+
+async function vEmail(){
+  const t=$('#tela');t.innerHTML='<div class="card empty">Carregando…</div>';
+  const {data,error}=await sb.from('email_posto').select('posto_id,email,estado,enviado_em,conferido_em');
+  if(S.aba!=='email')return;
+  if(error){t.innerHTML='<div class="card empty">Não carregou. Toque em Atualizar.</div>';return;}
+  const E={esperando:['p-warn','O James vai testar'],ligado:['p-ok','Ligado'],no_pc:['p-ok','Ligado'],recusou:['p-bad','O Zoho recusou']};
+  const L=(S.filtro?S.postos.filter(p=>p.id===S.filtro):S.postos).map(p=>{const e=(data||[]).find(x=>x.posto_id===p.id),c=e?E[e.estado]:['p-gray','Não cadastrado'];
+    return `<div class="ln"><div class="ic ${c[0].replace('p-','c-')}">${I.mail}</div><div class="tx"><b>${esc(curto(p.nome))}</b><small>${e?(e.estado==='no_pc'?'As notas já chegam pela conta ligada no PC do James.':esc(e.email))+(e.estado==='recusou'?'<br>Confira a senha de aplicativo e o acesso IMAP, e cadastre de novo.':e.estado==='ligado'?'<br>Testado em '+fmtH(e.conferido_em):''):'As notas deste posto ainda não têm e-mail próprio.'}</small></div><span class="pill ${c[0]}">${c[1]}</span></div>`;}).join('');
+  t.innerHTML=`<div class="grid g2" style="align-items:start"><div><div class="card" style="padding:4px 18px">${L}</div>
+   <p class="mut" style="margin:14px 4px">O James só lê as notas (XML) que chegam nesse e-mail e põe no app. Ele não envia, não apaga e não marca nada como lido.</p></div>
+   <form class="card" id="fe" autocomplete="off"><h3>Cadastrar ou trocar o e-mail</h3>${escolhaPosto('ep',postoSel())}
+   <label>E-mail do posto no Zoho</label><input id="ee" type="email" inputmode="email" autocomplete="off" placeholder="nome@empresa.com.br">
+   <label>Senha de aplicativo</label><input id="es" type="password" autocomplete="new-password">
+   <details style="margin:10px 2px"><summary class="mut" style="cursor:pointer">Onde pego a senha de aplicativo?</summary><ol class="mut" style="padding-left:18px;margin:8px 0">
+     <li>Entre em <b>accounts.zoho.com</b> com o e-mail do posto.</li><li>Abra <b>Segurança</b> e depois <b>Senhas de aplicativo</b>.</li><li>Crie uma com o nome <b>James</b> e copie para cá.</li><li>No Zoho Mail, em Configurações, deixe o <b>acesso IMAP</b> ligado.</li></ol></details>
+   <button class="btn dark full" style="margin-top:8px">Guardar com segurança</button>
+   <p class="mut" style="margin:12px 2px 0">A senha sai deste aparelho já embaralhada e só o James consegue abrir. Ninguém vê no painel, nem o dono. Não use a senha normal do e-mail.</p></form></div>`;
+  $('#fe').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.querySelector('button'),po=$('#ep').value,em=$('#ee').value.trim(),se=$('#es').value.replace(/\s/g,'');
+    if(!po){toast('Escolha o posto.');return;}if(!/^\S+@\S+\.\S+$/.test(em)){toast('Confira o e-mail.');return;}if(se.length<8){toast('Cole a senha de aplicativo inteira.');return;}
+    b.disabled=true;let r;try{r=await sb.rpc('enviar_email_posto',{p_posto:po,p_email:em,p_cifrado:await cifrar(se)});}catch(e){r={error:e};}
+    $('#es').value='';b.disabled=false;
+    if(r.error){toast('Não guardou. Tente de novo.');return;}
+    toast('Guardado. O James vai testar e avisar aqui.');vEmail();};
+}
+
+const nomeArq=n=>{const p=String(n).lastIndexOf('.'),x=p>0?String(n).slice(p).toLowerCase():'';return (p>0?String(n).slice(0,p):String(n)).replace(/[\/\\:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120)+x;};
+const TIPOS={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'};
+async function vEnviar(){
+  const t=$('#tela');t.innerHTML='<div class="card empty">Carregando…</div>';
+  let q=sb.from('documentos_central').select('*').order('criado_em',{ascending:false}).limit(60);if(S.filtro)q=q.eq('posto_id',S.filtro);
+  const {data,error}=await q;if(S.aba!=='enviar')return;
+  const nomeF=id=>(S.func.find(f=>f.id===id)||{}).nome;
+  const L=(data||[]).map(d=>{const s=d.problema?['p-bad','Não guardou']:d.guardado_em?['p-ok','Na central']:['p-warn','A caminho'];return `<div class="ln"><div class="ic ${s[0].replace('p-','c-')}">${I.doc}</div><div class="tx"><b>${esc(d.nome)}</b><small>${esc(nomeF(d.funcionario_id)||curto(nomePosto(d.posto_id)))} · ${esc(d.assunto)} · ${fmtH(d.criado_em)}</small></div><span class="pill ${s[0]}">${s[1]}</span></div>`}).join('');
+  t.innerHTML=`<div class="grid g2" style="align-items:start"><form class="card" id="fd"><h3>Enviar documentos</h3>${escolhaPosto('xp',postoSel())}
+   <label>De quem é</label><select id="xf"></select>
+   <div id="xad"><label>Assunto</label><select id="xa">${ASSUNTOS.map(a=>`<option>${a}</option>`).join('')}</select></div>
+   <label>Arquivos (PDF ou foto, até 20 MB cada)</label><input id="xq" type="file" multiple accept="application/pdf,image/jpeg,image/png">
+   <button class="btn dark full" style="margin-top:14px">Enviar para a central</button>
+   <p class="mut" style="margin:12px 2px 0">Vai para a pasta do posto no Drive, já na pasta da pessoa. O original continua com você. Só o gerente do posto e o dono veem esta lista.</p></form>
+   <div><div class="sec" style="margin-top:0"><h4>Enviados</h4></div>${error?'<div class="card empty">Não carregou. Toque em Atualizar.</div>':L?`<div class="card" style="padding:4px 18px">${L}</div>`:'<div class="card mut">Nenhum documento enviado ainda.</div>'}</div></div>`;
+  const pes=()=>{const A=S.func.filter(f=>f.posto_id===$('#xp').value);$('#xf').innerHTML=`<option value="">Escolha</option><option value="posto">Documento do posto</option>${A.map(f=>`<option value="${f.id}">${esc(f.nome)}${f.desligado_em?' (saiu)':''}</option>`).join('')}<option value="outro">Pessoa que não está na lista</option>`;$('#xad').hidden=true;};
+  pes();$('#xp').onchange=pes;$('#xf').onchange=()=>{$('#xad').hidden=['','posto','outro'].includes($('#xf').value);};
+  $('#fd').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.querySelector('button'),po=$('#xp').value,de=$('#xf').value,F=[...$('#xq').files];
+    if(!po){toast('Escolha o posto.');return;}if(!de){toast('Escolha de quem é.');return;}if(!F.length){toast('Escolha os arquivos.');return;}
+    const tipo=f=>TIPOS[f.name.split('.').pop().toLowerCase()],ruim=F.find(f=>!tipo(f)||f.size>20971520||!f.size);if(ruim){toast('"'+ruim.name+'" não serve: tem que ser PDF ou foto de até 20 MB.');return;}
+    const pessoa=!['posto','outro'].includes(de),as=de==='posto'?'Documento do posto':de==='outro'?'Conferir':$('#xa').value;b.disabled=true;const falhou=[];
+    for(let i=0;i<F.length;i++){b.textContent=`Enviando ${i+1} de ${F.length}…`;const f=F[i],c=po+'/'+crypto.randomUUID();let r;
+      try{r=await sb.storage.from('central').upload(c,f,{contentType:tipo(f)});if(!r.error)r=await sb.from('documentos_central').insert({posto_id:po,funcionario_id:pessoa?de:null,assunto:as,nome:nomeArq(f.name),caminho:c,tamanho:f.size});}catch(e){r={error:e};}
+      if(r.error)falhou.push(f.name);}
+    if(S.aba==='enviar')await vEnviar();toast(falhou.length?'Não foram: '+falhou.join(', ')+'. Envie de novo só esses.':F.length+(F.length>1?' documentos enviados.':' documento enviado.'));};
+}
 
 /* ---------- acesso dos gerentes (so o dono): codigo de cada posto e nome do gerente ---------- */
 async function vAcessos(){
