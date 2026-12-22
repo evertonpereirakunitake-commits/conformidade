@@ -203,7 +203,7 @@ function anel(p,tam){const c=2*Math.PI*32,o=c*(1-p);return `<svg class="ring" vi
 const doFiltro=l=>S.filtro?l.filter(x=>x.posto_id===S.filtro):l;
 
 /* ---------- moldura ---------- */
-const ABAS=[['geral','Visão geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['func','Funcionários',I.user],['enviar','Enviar documentos',I.up],['email','E-mail do posto',I.mail],['normas','Normas',I.shield],['fotos','Fotos',I.cam]];
+const ABAS=[['geral','Visão geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['bombas','Bombas e bicos',I.pump],['func','Funcionários',I.user],['enviar','Enviar documentos',I.up],['email','E-mail do posto',I.mail],['normas','Normas',I.shield],['fotos','Fotos',I.cam]];
 function desenhar(){
   const nA=S.alertas.filter(a=>a.status!=='resolvido').length;
   const cnt=k=>k==='alertas'&&nA?`<span class="cnt">${nA}</span>`:'';
@@ -215,11 +215,11 @@ function desenhar(){
   <main class="main"><div class="wrap"><div class="top"><div style="flex:1"><div class="hello">${sd}, ${esc(String(S.perfil.nome||'').split(' ')[0])} · ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</div><h1>${tit}</h1></div><button class="btn sm" onclick="atualizar()">${I.refresh} Atualizar</button></div>
   ${S.aba!=='geral'&&S.postos.length>1?`<div class="chips"><button class="chip ${!S.filtro?'on':''}" onclick="S.filtro='';desenhar()">Todos os postos</button>${S.postos.map(p=>`<button class="chip ${S.filtro===p.id?'on':''}" onclick="S.filtro='${p.id}';desenhar()">${esc(curto(p.nome))}</button>`).join('')}</div>`:''}
   <div id="tela"></div></div></main></div>
-  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','func','enviar','email','normas','fotos','acessos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
-  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,func:vFunc,enviar:vEnviar,email:vEmail,normas:vNormas,fotos:vFotos,acessos:vAcessos})[S.aba]();
+  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','bombas','func','enviar','email','normas','fotos','acessos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
+  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,bombas:vBombas,func:vFunc,enviar:vEnviar,email:vEmail,normas:vNormas,fotos:vFotos,acessos:vAcessos})[S.aba]();
 }
 function ir(k,pid){S.aba=k;if(pid!==undefined)S.filtro=pid;desenhar();window.scrollTo(0,0);}
-function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc]].concat(podeFunc()?[['func','Funcionários',I.user],['enviar','Enviar documentos',I.up],['email','E-mail do posto',I.mail]]:[],[['normas','Normas',I.shield],['fotos','Fotos',I.cam]],S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
+function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['bombas','Bombas e bicos',I.pump]].concat(podeFunc()?[['func','Funcionários',I.user],['enviar','Enviar documentos',I.up],['email','E-mail do posto',I.mail]]:[],[['normas','Normas',I.shield],['fotos','Fotos',I.cam]],S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
 
 
 /* ---------- e-mail do posto e documentos para a central (dono e gerente) ----------
@@ -544,6 +544,56 @@ function stAcesso(id){const a=S.facesso.find(x=>x.funcionario_id===id);
   if(!a)return'';if(!a.liberado)return'bloqueado';
   if(a.codigo_expira)return new Date(a.codigo_expira)>new Date()?'código esperando uso até '+fmtH(a.codigo_expira):(a.ativado_em?'liberado':'código venceu sem uso');
   return'liberado';}
+/* ---------- bombas e bicos: o mesmo cadastro do app ---------- */
+let BOMBAS=[];
+async function vBombas(){
+  const t=$('#tela');t.innerHTML='<div class="card empty">Carregando…</div>';const ids=S.postos.map(p=>p.id);
+  const [a,b]=await Promise.all([sb.from('bombas').select('id,posto_id,identificacao,criado_em').in('posto_id',ids).order('criado_em'),sb.from('bicos').select('id,bomba_id,numero,numero_inmetro,numero_serie,combustivel').in('posto_id',ids)]);
+  if(S.aba!=='bombas')return;
+  if(a.error||b.error){t.innerHTML='<div class="card empty">Não carregou. Toque em Atualizar.</div>';return;}
+  const ord=(x,y)=>String(x.numero).localeCompare(String(y.numero),'pt-BR',{numeric:true});
+  BOMBAS=(a.data||[]).map(x=>({...x,bicos:(b.data||[]).filter(k=>k.bomba_id===x.id).sort(ord)}));
+  const postos=S.filtro?S.postos.filter(p=>p.id===S.filtro):S.postos;
+  t.innerHTML=`<button class="btn dark" onclick="formBomba()">${I.pump} Cadastrar bomba</button>
+  ${postos.map(po=>{const L=BOMBAS.filter(x=>x.posto_id===po.id),n=L.reduce((q,x)=>q+x.bicos.length,0);return `<div class="sec"><h4>${esc(curto(po.nome))}</h4><span class="mut">${L.length} bomba${L.length===1?'':'s'} · ${n} bico${n===1?'':'s'}</span></div>${L.length?`<div class="grid g2" style="align-items:start">${L.map(x=>`<div class="card"><h3>${esc(x.identificacao)}</h3>
+    ${x.bicos.length?x.bicos.map(k=>`<div class="ln"><div class="tx"><b>Bico ${esc(k.numero||'sem número')}</b><small>INMETRO ${esc(k.numero_inmetro||'não informado')} · Série ${esc(k.numero_serie||'não informada')}</small></div><span class="pill p-gray">${esc(k.combustivel)}</span></div>`).join(''):'<p class="mut" style="margin:0">Nenhum bico cadastrado.</p>'}
+    <div style="display:flex;gap:10px;margin-top:14px"><button class="btn" style="flex:1" onclick="formBomba('${x.id}')">Editar</button><button class="btn" style="flex:1;color:var(--bad)" onclick="excluirBomba('${x.id}')">Excluir</button></div></div>`).join('')}</div>`:'<div class="card mut">Nenhuma bomba cadastrada.</div>'}`;}).join('')}`;
+}
+function formBomba(id){
+  const x=BOMBAS.find(b=>b.id===id);if(id&&!x)return;
+  const novo=!x,bid=novo?crypto.randomUUID():x.id,vazio=()=>({id:crypto.randomUUID(),numero:'',numero_inmetro:'',numero_serie:'',combustivel:'Gasolina'});
+  let B=novo?[vazio(),vazio()]:x.bicos.map(k=>({...k}));
+  const bg=folha(`<h3>${novo?'Cadastrar bomba':'Editar bomba'}</h3>${novo?escolhaPosto('bp',postoSel()):''}<label for="bn">Nome da bomba</label><input id="bn" autocomplete="off" placeholder="Ex.: Bomba 1" value="${esc(novo?'':x.identificacao)}"><div id="bl"></div>
+   <button class="btn full" style="margin-top:14px" data-b="mais">Adicionar bico</button>
+   <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" style="flex:1" data-b="voltar">Voltar</button><button class="btn dark" style="flex:1" data-b="salvar">Salvar</button></div>`);
+  bg.onclick=null;bg.firstElementChild.style.cssText='max-height:90vh;overflow:auto';   // tocar fora nao perde o que foi digitado
+  const b=k=>bg.querySelector(`[data-b=${k}]`),campo=(i,k,l,p)=>`<div><label for="b_${k}${i}">${l}</label><input id="b_${k}${i}" data-i="${i}" data-k="${k}" autocomplete="off" placeholder="${p}" value="${esc(B[i][k]||'')}"></div>`;
+  const pinta=()=>{bg.querySelector('#bl').innerHTML=B.map((k,i)=>{const C=['Gasolina','Etanol','Diesel S10','Diesel S500'];if(!C.includes(k.combustivel))C.unshift(k.combustivel);
+    return `<div style="margin-top:18px;padding-top:12px;border-top:1px solid var(--line)"><div style="display:flex;justify-content:space-between;align-items:center"><b>Bico ${i+1} de ${B.length}</b>${B.length>1?`<button class="btn sm" style="color:var(--bad)" data-tira="${i}">Tirar</button>`:''}</div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 10px">${campo(i,'numero','Número do bico','Ex.: 1')}<div><label for="b_c${i}">Combustível</label><select id="b_c${i}" data-i="${i}" data-k="combustivel">${C.map(c=>`<option ${c===k.combustivel?'selected':''}>${esc(c)}</option>`).join('')}</select></div>${campo(i,'numero_inmetro','Nº INMETRO','')}${campo(i,'numero_serie','Nº de série','')}</div></div>`;}).join('');
+    bg.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{B[e.dataset.i][e.dataset.k]=e.value;});
+    bg.querySelectorAll('[data-tira]').forEach(e=>e.onclick=()=>{B.splice(+e.dataset.tira,1);pinta();});};
+  pinta();b('voltar').onclick=()=>bg.remove();b('mais').onclick=()=>{B.push(vazio());pinta();bg.querySelector('#b_numero'+(B.length-1)).focus();};
+  b('salvar').onclick=async()=>{
+    const po=novo?bg.querySelector('#bp').value:x.posto_id,nome=bg.querySelector('#bn').value.trim(),L=B.map(k=>({id:k.id,bomba_id:bid,posto_id:po,numero:String(k.numero).trim(),numero_inmetro:String(k.numero_inmetro||'').trim(),numero_serie:String(k.numero_serie||'').trim(),combustivel:k.combustivel}));
+    if(!po){toast('Escolha o posto.');return;}if(!nome){toast('Escreva o nome da bomba.');return;}if(L.some(k=>!k.numero)){toast('Tem bico sem número. Preencha ou tire o bico.');return;}
+    const n=L.map(k=>k.numero),rep=n.find((v,i)=>n.indexOf(v)!==i);if(rep){toast('O bico '+rep+' está repetido nesta bomba.');return;}
+    const tirados=novo?[]:x.bicos.filter(k=>!L.some(q=>q.id===k.id));
+    if(tirados.length&&!await confirmar('Tirar desta bomba: '+tirados.map(k=>'bico '+(k.numero||'sem número')).join(', ')+'?','Tirar'))return;
+    b('salvar').disabled=true;let r;
+    try{r=novo?await sb.from('bombas').upsert({id:bid,posto_id:po,identificacao:nome}):{};   // mesmo id se tentar de novo: nao repete a bomba
+      if(!r.error)r=await sb.from('bicos').upsert(L);
+      if(!r.error&&!novo&&nome!==x.identificacao)r=await sb.from('bombas').update({identificacao:nome}).eq('id',bid);
+      if(!r.error&&tirados.length)r=await sb.from('bicos').delete().in('id',tirados.map(k=>k.id));}catch(e){r={error:e};}
+    if(r.error){b('salvar').disabled=false;toast('Não salvou tudo. Confira a internet e toque em Salvar de novo.');return;}
+    bg.remove();toast(novo?'Bomba cadastrada.':'Bomba atualizada.');if(S.aba==='bombas')vBombas();};
+}
+async function excluirBomba(id){
+  const x=BOMBAS.find(b=>b.id===id);if(!x||!await confirmar(`Excluir ${x.identificacao} (${curto(nomePosto(x.posto_id))}) e os ${x.bicos.length} bicos dela? Não dá para desfazer.`,'Excluir'))return;
+  const r=await sb.from('bombas').delete().eq('id',id);
+  if(r.error){toast('Não excluiu. Tente de novo.');return;}toast('Bomba excluída.');vBombas();
+}
+
 function vFunc(){
   if(!podeFunc()){ir('geral');return;}
   if(S.funcErro){$('#tela').innerHTML=`<div class="card empty">Não consegui carregar os funcionários. Toque em Atualizar.</div>`;return;}
