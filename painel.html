@@ -117,10 +117,12 @@ const I={
  fire:'<svg viewBox="0 0 24 24"><path d="M12 3c1 3-2 4-2 7a2 2 0 0 0 4 0c0-.6-.2-1-.2-1 2 1.5 3.2 3.6 3.2 6a5 5 0 0 1-10 0c0-3.2 2-4.8 3-6 1.2-1.5 2.2-3 2.2-6Z"/></svg>',
  out:'<svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
  app:'<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+ user:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>',
+ cal:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
  check:'<svg viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
  refresh:'<svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg>',
 };
-const S={user:null,perfil:null,postos:[],filtro:'',aba:'geral',itens:[],ult:{},docs:[],alertas:[],fotos:[],rec:[],dren:[],tanques:[],chk:[],fref:{},vistos:false};
+const S={user:null,perfil:null,postos:[],filtro:'',aba:'geral',itens:[],ult:{},docs:[],alertas:[],fotos:[],rec:[],dren:[],tanques:[],chk:[],func:[],funcErro:false,fref:{},vistos:false};
 
 /* ---------- avisos ---------- */
 let _tt=null;
@@ -147,7 +149,7 @@ async function carregarBase(){
 }
 async function carregarDados(){
   const ids=S.postos.map(p=>p.id);
-  const [u,d,a,f,rc,dr,tq,ck,fr]=await Promise.all([
+  const [u,d,a,f,rc,dr,tq,ck,fr,fn]=await Promise.all([
     sb.from('ultima_conferencia').select('*').in('posto_id',ids),
     sb.from('documentos').select('*').in('posto_id',ids).order('vencimento'),
     sb.from('alertas').select('*').in('posto_id',ids).order('criado_em',{ascending:false}).limit(300),
@@ -156,9 +158,10 @@ async function carregarDados(){
     sb.from('drenagens').select('*').in('posto_id',ids).order('criado_em',{ascending:false}).limit(500),
     sb.from('tanques').select('*').in('posto_id',ids),
     sb.from('checklists').select('id,posto_id,tipo,data,turno,responsavel,conforme,protocolo,criado_em').in('posto_id',ids).order('criado_em',{ascending:false}).limit(200),
-    sb.from('fotos').select('id,ref_id,caminho,legenda,tipo').in('posto_id',ids).in('tipo',['nota','boletim','drenagem','checklist']).order('criado_em',{ascending:false}).limit(1500)]);
+    sb.from('fotos').select('id,ref_id,caminho,legenda,tipo').in('posto_id',ids).in('tipo',['nota','boletim','drenagem','checklist']).order('criado_em',{ascending:false}).limit(1500),
+    podeFunc()?sb.from('funcionarios').select('*').in('posto_id',ids).order('nome'):{data:[]}]);
   S.ult={};(u.data||[]).forEach(r=>S.ult[r.posto_id+'|'+r.item_id]=r);
-  S.docs=d.data||[];S.alertas=a.data||[];S.fotos=(f.data||[]);S.rec=rc.data||[];S.dren=dr.data||[];S.tanques=(tq.data||[]).filter(t=>t.ativo);S.chk=ck.data||[];
+  S.docs=d.data||[];S.alertas=a.data||[];S.fotos=(f.data||[]);S.rec=rc.data||[];S.dren=dr.data||[];S.tanques=(tq.data||[]).filter(t=>t.ativo);S.chk=ck.data||[];S.func=fn.data||[];S.funcErro=!!fn.error;
   S.fref={};(fr.data||[]).forEach(x=>{if(x.ref_id)(S.fref[x.ref_id]=S.fref[x.ref_id]||[]).push(x)});
 }
 async function atualizar(){toast('Atualizando…');await carregarDados();desenhar();toast('Dados atualizados');}
@@ -197,23 +200,23 @@ function anel(p,tam){const c=2*Math.PI*32,o=c*(1-p);return `<svg class="ring" vi
 const doFiltro=l=>S.filtro?l.filter(x=>x.posto_id===S.filtro):l;
 
 /* ---------- moldura ---------- */
-const ABAS=[['geral','Visão geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['normas','Normas',I.shield],['fotos','Fotos',I.cam]];
+const ABAS=[['geral','Visão geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['func','Funcionários',I.user],['normas','Normas',I.shield],['fotos','Fotos',I.cam]];
 function desenhar(){
   const nA=S.alertas.filter(a=>a.status!=='resolvido').length;
   const cnt=k=>k==='alertas'&&nA?`<span class="cnt">${nA}</span>`:'';
   const tit=S.aba==='acessos'?'Acesso dos gerentes':(ABAS.find(a=>a[0]===S.aba)||ABAS[0])[1];
   const h=new Date().getHours(), sd=h<12?'Bom dia':h<18?'Boa tarde':'Boa noite';
   app.innerHTML=`<div class="layout"><aside class="side"><div class="brand"><div class="logo">${I.drop}</div><div><b>REDE BENEDETTI</b><small>Painel de conformidade</small></div></div>
-    ${ABAS.concat(S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="${S.aba===k?'on':''}" onclick="ir('${k}')">${ic}${t}${cnt(k)}</button>`).join('')}
+    ${ABAS.filter(a=>a[0]!=='func'||podeFunc()).concat(S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="${S.aba===k?'on':''}" onclick="ir('${k}')">${ic}${t}${cnt(k)}</button>`).join('')}
     <div class="foot"><b>${esc(S.perfil.nome)}</b>${PAPEIS[S.perfil.papel]}<div style="display:flex;gap:6px;margin-top:10px"><a class="btn sm" style="background:#232A36;color:#fff" href="index.html">${I.app} App</a><button class="btn sm" style="background:#232A36;color:#fff" onclick="sair()">${I.out} Sair</button></div></div></aside>
   <main class="main"><div class="wrap"><div class="top"><div style="flex:1"><div class="hello">${sd}, ${esc(String(S.perfil.nome||'').split(' ')[0])} · ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'})}</div><h1>${tit}</h1></div><button class="btn sm" onclick="atualizar()">${I.refresh} Atualizar</button></div>
   ${S.aba!=='geral'&&S.postos.length>1?`<div class="chips"><button class="chip ${!S.filtro?'on':''}" onclick="S.filtro='';desenhar()">Todos os postos</button>${S.postos.map(p=>`<button class="chip ${S.filtro===p.id?'on':''}" onclick="S.filtro='${p.id}';desenhar()">${esc(curto(p.nome))}</button>`).join('')}</div>`:''}
   <div id="tela"></div></div></main></div>
-  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','normas','fotos','acessos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
-  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,normas:vNormas,fotos:vFotos,acessos:vAcessos})[S.aba]();
+  <nav class="bnav">${[['geral','Geral',I.home],['alertas','Alertas',I.bell],['checklists','Checklists',I.list],['drenagem','Drenagem',I.drop],['mais','Mais',I.doc]].map(([k,t,ic])=>`<button class="${S.aba===k||(k==='mais'&&['receb','docs','func','normas','fotos','acessos'].includes(S.aba))?'on':''}" onclick="${k==='mais'?'maisMenu()':`ir('${k}')`}">${ic}${t}${cnt(k)}</button>`).join('')}</nav>`;
+  ({geral:vGeral,alertas:vAlertas,checklists:vChecklists,drenagem:vDrenagem,receb:vReceb,docs:vDocs,func:vFunc,normas:vNormas,fotos:vFotos,acessos:vAcessos})[S.aba]();
 }
 function ir(k,pid){S.aba=k;if(pid!==undefined)S.filtro=pid;desenhar();window.scrollTo(0,0);}
-function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc],['normas','Normas',I.shield],['fotos','Fotos',I.cam]].concat(S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
+function maisMenu(){const bg=folha(`<h3>Mais</h3>${[['receb','Recebimentos',I.flask],['docs','Documentos',I.doc]].concat(podeFunc()?[['func','Funcionários',I.user]]:[],[['normas','Normas',I.shield],['fotos','Fotos',I.cam]],S.perfil.papel==='dono'?[['acessos','Acesso dos gerentes',I.shield]]:[]).map(([k,t,ic])=>`<button class="btn full" style="justify-content:flex-start;margin-bottom:8px" data-k="${k}">${ic}${t}</button>`).join('')}<a class="btn full dark" href="index.html" style="justify-content:flex-start;margin-bottom:8px">${I.app} Abrir o app do posto</a><button class="btn full" style="justify-content:flex-start" onclick="sair()">${I.out} Sair</button>`);bg.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{bg.remove();ir(b.dataset.k)});}
 
 /* ---------- acesso dos gerentes (so o dono): codigo de cada posto e nome do gerente ---------- */
 async function vAcessos(){
@@ -247,6 +250,7 @@ function vGeral(){
     ${ln(I.drop,r.tqAtr?'c-bad':(r.tq.length?'c-ok':'c-gray'),'Drenagem dos tanques',r.tq.length?r.tqOk+' de '+r.tq.length+' em dia':'Nenhum tanque cadastrado',`<span class="pill ${r.tqAtr?'p-bad':(r.tq.length?'p-ok':'p-gray')}">${r.tqAtr?r.tqAtr+' atrasado'+(r.tqAtr>1?'s':''):(r.tq.length?'Em dia':'—')}</span>`,`ir('drenagem','${po.id}')`)}
     ${ln(I.flask,r.rec?(r.rec.resultado==='conforme'?'c-ok':(r.rec.resultado==='pendente'?'c-warn':'c-bad')):'c-gray','Último recebimento',r.rec?esc(r.rec.combustivel||'')+(r.rec.volume_l?' · '+num(r.rec.volume_l)+' L':'')+' · NF '+esc(r.rec.nota_numero||'—')+' · '+fmt(r.rec.data):'Nenhum registrado','',`ir('receb','${po.id}')`)}
     ${ln(I.doc,r.venc?'c-bad':(r.perto?'c-warn':'c-ok'),'Documentos',r.venc?r.venc+' vencido(s)':(r.perto?r.perto+' vence(m) em até 60 dias':'Nenhum vencendo'),'',`ir('docs','${po.id}')`)}
+    ${podeFunc()&&!S.funcErro?(q=>ln(I.user,q.ruim?'c-bad':q.at?'c-warn':q.n?'c-ok':'c-gray','Funcionários',q.n?q.n+' cadastrado'+(q.n>1?'s':'')+(q.ruim+q.at?' · '+(q.ruim+q.at)+' com algo para resolver':' · tudo em dia'):'Nenhum cadastrado','',`ir('func','${po.id}')`))(resumoFunc(po.id)):''}
     ${r.al?ln(I.bell,'c-bad',r.al+' alerta'+(r.al>1?'s':'')+' aberto'+(r.al>1?'s':''),r.crit?r.crit+' crítico'+(r.crit>1?'s':''):'Atenção','',`ir('alertas','${po.id}')`):''}
   </div>`).join('')}</div>
   <div class="sec"><h4>Alertas recentes</h4>${nA.length?`<a class="mut" style="cursor:pointer;color:var(--blue);font-weight:650" onclick="ir('alertas')">Ver todos</a>`:''}</div>
@@ -322,6 +326,110 @@ function vDocs(){
 }
 async function addDoc(){const r=await sb.from('documentos').insert({posto_id:$('#dp').value,tipo:$('#dt').value,descricao:$('#dd').value.trim()||null,vencimento:$('#dv').value||null});if(r.error){toast('Não salvou: '+r.error.message);return;}await carregarDados();vDocs();toast('Documento cadastrado.');}
 async function delDoc(id){if(!await confirmar('Remover este documento?','Remover'))return;await sb.from('documentos').delete().eq('id',id);await carregarDados();vDocs();toast('Documento removido.');}
+
+/* ---------- funcionarios (dono e gerente): ferias, exames e certificados ----------
+   Prazos conferidos em 22/12/2026: ferias CLT arts. 134 e 137; exame periodico NR-07 item 7.5.8;
+   NR-20 Tabela 2 do Anexo I (posto = classe I); hemograma e treinamento do benzeno NR-20 Anexo IV itens 5.2 e 6.1.
+   Os prazos em meses ficam ajustaveis em cada cadastro. */
+const podeFunc=()=>['dono','gerente'].includes(S.perfil.papel);
+const CURSOS={'Básico':36,'Intermediário':36,'Avançado I':24,'Avançado II':12,'Iniciação':null,'Não precisa':null};
+const isoDe=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function maisMeses(iso,n){const [y,m,d]=iso.split('-').map(Number);const t=new Date(y,m-1+n,1,12);const fim=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(d,fim));return isoDe(t);}
+function maisDias(iso,n){const t=new Date(iso+'T12:00:00');t.setDate(t.getDate()+n);return isoDe(t);}
+// periodo n (0 = primeiro): ganha o direito no fim e tem mais 12 meses para tirar tudo
+function periodoFerias(adm,n){return{ini:maisMeses(adm,12*n),fim:maisDias(maisMeses(adm,12*(n+1)),-1),limite:maisDias(maisMeses(adm,12*(n+2)),-1)};}
+function periodosCompletos(adm){let n=0;while(n<60&&periodoFerias(adm,n).fim<hojeISO())n++;return n;}
+const ST_OK=(n,t)=>({n,t,g:0}),ST_AT=(n,t)=>({n,t,g:1}),ST_RUIM=(n,t)=>({n,t,g:2});
+function stFerias(f){
+  const feitos=periodosCompletos(f.admissao);
+  if(f.ferias_quitadas==null&&feitos>0)return ST_AT('Férias','informar as já tiradas');
+  const q=f.ferias_quitadas||0,p=periodoFerias(f.admissao,q);
+  if(q>=feitos)return ST_OK('Férias','direito em '+fmt(maisDias(p.fim,1)));
+  const ini=maisDias(p.limite,-29),x=dias(ini); // 30 dias corridos dentro do prazo
+  if(dias(p.limite)<0)return ST_RUIM('Férias','vencidas em '+fmt(p.limite));
+  if(x<0)return ST_RUIM('Férias','não cabem mais 30 dias (limite '+fmt(p.limite)+')');
+  return (x<=90?ST_AT:ST_OK)('Férias','começar até '+fmt(ini));
+}
+function stPrazo(n,em,meses){
+  if(!em)return ST_AT(n,'falta a data');
+  if(!meses)return ST_OK(n,'feito em '+fmt(em));
+  const v=maisMeses(em,meses),x=dias(v);
+  return x<0?ST_RUIM(n,'venceu em '+fmt(v)):(x<=60?ST_AT:ST_OK)(n,'vence em '+fmt(v));
+}
+const stCert=(n,em,meses,cert)=>{const s=stPrazo(n,em,meses);return s.g===2||cert?s:ST_RUIM(n,'sem certificado');};
+function situacao(f){
+  const L=[stFerias(f),stPrazo('Exame periódico',f.exame_em,f.exame_meses)];
+  if(f.pista)L.push(stPrazo('Hemograma',f.hemo_em,f.hemo_meses));
+  if(f.nr20_curso!=='Não precisa')L.push(stCert('NR-20',f.nr20_em,f.nr20_meses,f.nr20_cert));
+  if(f.pista)L.push(stCert('Benzeno',f.benz_em,f.benz_meses,f.benz_cert));
+  return L;
+}
+const pior=L=>Math.max(...L.map(s=>s.g));
+const ativosDe=pid=>S.func.filter(f=>!f.desligado_em&&(!pid||f.posto_id===pid));
+function resumoFunc(pid){const A=ativosDe(pid).map(situacao);return{n:A.length,ruim:A.filter(L=>pior(L)===2).length,at:A.filter(L=>pior(L)===1).length};}
+function vFunc(){
+  if(!podeFunc()){ir('geral');return;}
+  if(S.funcErro){$('#tela').innerHTML=`<div class="card empty">Não consegui carregar os funcionários. Toque em Atualizar.</div>`;return;}
+  const A=ativosDe(S.filtro),sit=new Map(A.map(f=>[f,situacao(f)]));
+  const conta=(nomes)=>A.filter(f=>sit.get(f).some(s=>nomes.includes(s.n)&&s.g>0)).length;
+  const kpi=(ic,v,l)=>`<div class="kpi"><div class="ic ${v?'c-warn':'c-ok'}">${ic}</div><b>${v}</b><small>${l}</small></div>`;
+  const P=['p-ok','p-warn','p-bad'],R=['Em dia','Atenção','Pendência'];
+  const linha=f=>{const L=sit.get(f),g=pior(L);return `<div class="card" style="cursor:pointer" onclick="formFunc('${f.id}')"><div style="display:flex;gap:12px;align-items:center"><div class="ic ${P[g].replace('p-','c-')}" style="width:42px;height:42px;border-radius:13px;display:grid;place-items:center;flex:none">${I.user}</div><div style="flex:1;min-width:0"><b>${esc(f.nome)}</b><div class="mut">${f.funcao?esc(f.funcao)+' · ':''}admissão ${fmt(f.admissao)}</div></div><span class="pill ${P[g]}">${R[g]}</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:12px">${L.map(s=>`<span class="pill ${P[s.g]}" style="white-space:normal">${s.n}: ${s.t}</span>`).join('')}</div></div>`;};
+  const postos=S.filtro?S.postos.filter(p=>p.id===S.filtro):S.postos, fora=doFiltro(S.func).filter(f=>f.desligado_em);
+  $('#tela').innerHTML=`<div class="grid g4" style="margin-bottom:14px"><div class="kpi"><div class="ic c-blue">${I.user}</div><b>${A.length}</b><small>Funcionários</small></div>${kpi(I.cal,conta(['Férias']),'Férias para resolver')}${kpi(I.list,conta(['Exame periódico','Hemograma']),'Exames para resolver')}${kpi(I.shield,conta(['NR-20','Benzeno']),'Certificados para resolver')}</div>
+  <button class="btn dark" onclick="formFunc()">${I.user} Cadastrar funcionário</button>
+  ${postos.map(po=>{const L=A.filter(f=>f.posto_id===po.id).sort((a,b)=>pior(sit.get(b))-pior(sit.get(a))||a.nome.localeCompare(b.nome,'pt-BR'));return `<div class="sec"><h4>${esc(curto(po.nome))}</h4><span class="mut">${L.length} funcionário${L.length===1?'':'s'}</span></div>${L.length?`<div class="grid g2">${L.map(linha).join('')}</div>`:'<div class="card mut">Nenhum funcionário cadastrado.</div>'}`;}).join('')}
+  ${fora.length?`<details style="margin-top:18px"><summary class="mut" style="cursor:pointer">Já saíram do posto (${fora.length})</summary><div class="card" style="padding:4px 18px;margin-top:10px">${fora.map(f=>`<div class="ln" style="cursor:pointer" onclick="formFunc('${f.id}')"><div class="tx"><b>${esc(f.nome)}</b><small>${esc(curto(nomePosto(f.posto_id)))} · ${fmt(f.admissao)} a ${fmt(f.desligado_em)}</small></div></div>`).join('')}</div></details>`:''}
+  <p class="mut" style="margin:14px 4px">Prazos que já vêm no cadastro: exame periódico a cada ano, hemograma a cada 6 meses e benzeno a cada 2 anos para quem lida com combustível, NR-20 Básico e Intermediário a cada 3 anos. O médico ou a clínica podem pedir prazo menor: é só mudar no cadastro.</p>`;
+}
+function formFunc(id){
+  const f=S.func.find(x=>x.id===id)||{posto_id:S.filtro||(S.postos.length===1?S.postos[0].id:''),pista:true,exame_meses:12,hemo_meses:6,nr20_curso:'Básico',nr20_meses:36,benz_meses:24};
+  const dt=(k,l)=>`<div><label for="f_${k}">${l}</label><input id="f_${k}" type="date" value="${f[k]||''}"></div>`;
+  const ms=(k)=>`<div><label for="f_${k}">Vale por (meses)</label><input id="f_${k}" type="number" inputmode="numeric" min="1" max="60" value="${f[k]??''}"></div>`;
+  const ck=(k,l)=>`<label for="f_${k}" style="display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink)"><input id="f_${k}" type="checkbox" style="width:20px;height:20px;flex:none" ${f[k]?'checked':''}>${l}</label>`;
+  const par=(a,b)=>`<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px">${a}${b}</div>`, tit=t=>`<div style="font-weight:750;margin-top:20px;padding-top:14px;border-top:1px solid var(--line)">${t}</div>`;
+  const bg=folha(`<h3>${id?'Funcionário':'Cadastrar funcionário'}</h3>
+   <label for="f_nome">Nome</label><input id="f_nome" autocomplete="off" value="${esc(f.nome)}">
+   <label for="f_posto_id">Posto</label><select id="f_posto_id"><option value="">Escolha</option>${S.postos.map(p=>`<option value="${p.id}" ${p.id===f.posto_id?'selected':''}>${esc(curto(p.nome))}</option>`).join('')}</select>
+   ${par(`<div><label for="f_funcao">Função</label><input id="f_funcao" autocomplete="off" value="${esc(f.funcao)}" placeholder="Ex.: frentista"></div>`,dt('admissao','Admissão'))}
+   ${ck('pista','Trabalha com combustível (pista, descarga, análise)')}
+   ${tit('Férias')}<label for="f_ferias">Férias já tiradas por completo</label><select id="f_ferias"></select>
+   ${tit('Exame periódico')}${par(dt('exame_em','Último exame'),ms('exame_meses'))}
+   <div data-pista>${tit('Hemograma (benzeno)')}${par(dt('hemo_em','Último hemograma'),ms('hemo_meses'))}</div>
+   ${tit('NR-20')}<label for="f_nr20_curso">Curso</label><select id="f_nr20_curso">${Object.keys(CURSOS).map(c=>`<option ${c===f.nr20_curso?'selected':''}>${c}</option>`).join('')}</select>
+   <div data-nr20>${par(dt('nr20_em','Data do curso'),ms('nr20_meses'))}${ck('nr20_cert','Tenho o certificado guardado')}</div>
+   <div data-pista>${tit('Treinamento do benzeno')}${par(dt('benz_em','Data do treinamento'),ms('benz_meses'))}${ck('benz_cert','Tenho o certificado guardado')}</div>
+   ${id?tit('Saída')+dt('desligado_em','Saiu do posto em (deixe vazio se trabalha)'):''}
+   <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" style="flex:1" data-b="voltar">Voltar</button><button class="btn dark" style="flex:1" data-b="salvar">Salvar</button></div>
+   ${id?'<button class="btn full" style="margin-top:10px;color:var(--bad)" data-b="apagar">Apagar cadastro</button>':''}`);
+  bg.onclick=null; // tocar fora nao pode perder o que foi digitado
+  bg.firstElementChild.style.cssText='max-height:90vh;overflow:auto';
+  const q=k=>bg.querySelector('#f_'+k),b=k=>bg.querySelector(`[data-b=${k}]`);
+  const ferias=v=>{const a=q('admissao').value,n=/^(19|20)\d\d-/.test(a)?periodosCompletos(a):0;
+    let h='';if(!n)h='<option value="">Ainda não completou 1 ano</option>';else{h='<option value="">Não sei / informar depois</option><option value="0">Nenhuma</option>';for(let i=n;i>=1;i--){const p=periodoFerias(a,i-1);h+=`<option value="${i}">Até o período ${fmt(p.ini)} a ${fmt(p.fim)}</option>`;}}
+    q('ferias').innerHTML=h;q('ferias').value=n&&v!=null&&v!==''&&Number(v)<=n?String(v):'';};
+  const mostra=()=>{bg.querySelectorAll('[data-pista]').forEach(e=>e.hidden=!q('pista').checked);bg.querySelector('[data-nr20]').hidden=q('nr20_curso').value==='Não precisa';};
+  ferias(f.ferias_quitadas);mostra();
+  q('admissao').onchange=()=>ferias(q('ferias').value);q('pista').onchange=mostra;
+  q('nr20_curso').onchange=()=>{q('nr20_meses').value=CURSOS[q('nr20_curso').value]??'';mostra();};
+  b('voltar').onclick=()=>bg.remove();
+  b('salvar').onclick=async()=>{
+    const r={atualizado_em:new Date().toISOString()},D={admissao:'admissão',exame_em:'exame',hemo_em:'hemograma',nr20_em:'NR-20',benz_em:'benzeno',desligado_em:'saída'};
+    r.nome=q('nome').value.trim();r.funcao=q('funcao').value.trim()||null;r.posto_id=q('posto_id').value;
+    if(!r.nome||!r.posto_id||!q('admissao').value){toast('Preencha o nome, o posto e a admissão.');return;}
+    for(const k in D){if(!q(k))continue;const v=q(k).value;if(v&&(v<'1950-01-01'||v>hojeISO())){toast('Confira a data de '+D[k]+'.');return;}r[k]=v||null;}
+    if(r.desligado_em&&r.desligado_em<r.admissao){toast('A saída está antes da admissão.');return;}
+    for(const k of ['exame_meses','hemo_meses','nr20_meses','benz_meses']){const v=q(k).value;if(v===''&&k==='nr20_meses'){r[k]=null;continue;}const n=Number(v);if(!Number.isInteger(n)||n<1||n>60){toast('O prazo em meses vai de 1 a 60.');return;}r[k]=n;}
+    r.pista=q('pista').checked;r.nr20_curso=q('nr20_curso').value;r.nr20_cert=q('nr20_cert').checked;r.benz_cert=q('benz_cert').checked;
+    r.ferias_quitadas=q('ferias').value===''?null:Number(q('ferias').value);
+    b('salvar').disabled=true;b('salvar').textContent='Salvando…';
+    const x=await (id?sb.from('funcionarios').update(r).eq('id',id):sb.from('funcionarios').insert(r)).select('id');
+    if(x.error||!(x.data||[]).length){toast('Não salvou'+(x.error?': '+x.error.message:'.'));b('salvar').disabled=false;b('salvar').textContent='Salvar';return;}
+    bg.remove();await carregarDados();desenhar();toast('Funcionário salvo.');};
+  if(id)b('apagar').onclick=async()=>{if(!await confirmar('Apagar de vez o cadastro de '+f.nome+'? Não dá para desfazer. Se a pessoa saiu do posto, prefira preencher a data de saída.','Apagar'))return;
+    const x=await sb.from('funcionarios').delete().eq('id',id).select('id');if(x.error||!(x.data||[]).length){toast('Não apagou.');return;}bg.remove();await carregarDados();desenhar();toast('Cadastro apagado.');};
+}
 
 /* ---------- normas ---------- */
 function vNormas(){
