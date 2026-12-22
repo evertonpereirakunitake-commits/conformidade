@@ -516,20 +516,23 @@ function renderHome(){
 let draftBicos = [];  // [{numero, inmetro, serie, comb}]
 function novaBombaDraft(){ draftBicos = [{numero:'',inmetro:'',serie:'',comb:'Gasolina'},{numero:'',inmetro:'',serie:'',comb:'Gasolina'},{numero:'',inmetro:'',serie:'',comb:'Gasolina'},{numero:'',inmetro:'',serie:'',comb:'Gasolina'}]; }
 
-function renderCadastroBombas(){
+let bombaEdit = null, identDraft = '';   // bomba aberta para editar; nome digitado
+function renderCadastroBombas(manter){
+  if(!manter){ bombaEdit=null; identDraft=''; draftBicos=[]; }
   if(draftBicos.length===0) novaBombaDraft();
   app.innerHTML = `
     ${topbar('Bombas e bicos')}
     <div class="wrap wrap-nav">
       <div class="card">
-        <h3>Cadastrar bomba</h3>
+        <h3>${bombaEdit?'Editar bomba':'Cadastrar bomba'}</h3>
         <p class="muted">Adicione os bicos e digite o número de cada um do seu jeito.</p>
         <label>Identificação da bomba</label>
-        <input type="text" id="nb-ident" placeholder="Ex: Bomba 1 / Ilha 2">
+        <input type="text" id="nb-ident" value="${esc(identDraft)}" placeholder="Ex: Bomba 1 / Ilha 2">
         <label style="margin-top:18px;">Bicos desta bomba</label>
         <div id="draft-area">${draftBicos.map((_,i)=>bicoDraftCard(i)).join('')}</div>
         <button class="btn-secondary" onclick="addBicoDraft()">+ Adicionar bico</button>
-        <button class="btn btn-accent" onclick="cadastrarBomba()">Cadastrar bomba</button>
+        <button class="btn btn-accent" onclick="cadastrarBomba()">${bombaEdit?'Salvar alterações':'Cadastrar bomba'}</button>
+        ${bombaEdit?'<button class="btn-secondary" onclick="renderCadastroBombas()">Cancelar</button>':''}
       </div>
       <h2 class="section-title">Bombas cadastradas (${bombasList.length})</h2>
       ${bombasList.length===0 ? `<div class="empty">Nenhuma bomba cadastrada ainda.</div>` : bombasList.map(b=>`
@@ -544,12 +547,12 @@ function renderCadastroBombas(){
                 <div class="meta"><strong>Bico ${esc(bico.numero||'—')}</strong><div class="mono muted">INMETRO ${esc(bico.numero_inmetro||'—')} · SÉRIE ${esc(bico.numero_serie||'—')} · ${esc(bico.combustivel||'')}</div></div>
               </div>`).join('')}
           </div>
-          <button class="btn-secondary" style="color:var(--danger);border-color:var(--danger-bg);margin-top:14px;" onclick="removerBomba('${b.id}')">Remover bomba</button>
+          <div style="display:flex;gap:10px;margin-top:14px"><button class="btn-secondary" style="flex:1;margin:0" onclick="editarBomba('${b.id}')">Editar</button><button class="btn-secondary" style="flex:1;margin:0;color:var(--danger);border-color:var(--danger-bg)" onclick="removerBomba('${b.id}')">Excluir</button></div>
         </div>`).join('')}
     </div>
     ${bottomNav('bombas')}`;
   bindDraftInputs();
-  if(!podeGerir()){ const c=app.querySelector('.wrap .card'); if(c) c.innerHTML='<h3>Cadastrar bomba</h3><p class="muted">Só gerente, supervisor ou dono cadastra bombas.</p>'; app.querySelectorAll('[onclick^="removerBomba"]').forEach(x=>x.remove()); }
+  if(!podeGerir()){ const c=app.querySelector('.wrap .card'); if(c) c.innerHTML='<h3>Cadastrar bomba</h3><p class="muted">Só gerente, supervisor ou dono cadastra bombas.</p>'; app.querySelectorAll('[onclick^="removerBomba"],[onclick^="editarBomba"]').forEach(x=>x.remove()); }
 }
 function iniciais(txt){ const m=(txt||'').match(/\d+/); return m?m[0]:(txt||'?').slice(0,2).toUpperCase(); }
 function bicoDraftCard(i){
@@ -572,9 +575,10 @@ function bicoDraftCard(i){
     </div>`;
 }
 function coletarDraftDoDOM(){
+  const nb=document.getElementById('nb-ident'); if(nb) identDraft=nb.value;
   document.querySelectorAll('#draft-area .bico-form').forEach(el=>{
     const i=parseInt(el.dataset.i);
-    draftBicos[i]={ numero:el.querySelector('.d-numero').value, inmetro:el.querySelector('.d-inmetro').value, serie:el.querySelector('.d-serie').value, comb:el.querySelector('.d-comb').value };
+    draftBicos[i]={ id:draftBicos[i].id, numero:el.querySelector('.d-numero').value, inmetro:el.querySelector('.d-inmetro').value, serie:el.querySelector('.d-serie').value, comb:el.querySelector('.d-comb').value };
   });
 }
 function bindDraftInputs(){
@@ -582,12 +586,13 @@ function bindDraftInputs(){
     el.querySelectorAll('input,select').forEach(inp=>inp.addEventListener('change',coletarDraftDoDOM));
   });
 }
-function addBicoDraft(){ coletarDraftDoDOM(); draftBicos.push({numero:'',inmetro:'',serie:'',comb:'Gasolina'}); renderCadastroBombas(); }
-function removeBicoDraft(i){ coletarDraftDoDOM(); draftBicos.splice(i,1); renderCadastroBombas(); }
+function addBicoDraft(){ coletarDraftDoDOM(); draftBicos.push({numero:'',inmetro:'',serie:'',comb:'Gasolina'}); renderCadastroBombas(true); }
+function removeBicoDraft(i){ coletarDraftDoDOM(); draftBicos.splice(i,1); renderCadastroBombas(true); }
 async function cadastrarBomba(){
   coletarDraftDoDOM();
+  if(bombaEdit) return salvarBombaEditada();
   if(!podeGerir()){ alert('Só gerente, supervisor ou dono cadastra bombas.'); return; }
-  const ident=document.getElementById('nb-ident').value.trim();
+  const ident=identDraft.trim();
   if(!ident){ alert('Informe a identificação da bomba.'); return; }
   if(draftBicos.some(b=>!b.numero.trim())){ if(!await confirmar('Há bico(s) sem número. Cadastrar mesmo assim?')) return; }
   aviso('Gravando a bomba...');
@@ -596,7 +601,30 @@ async function cadastrarBomba(){
   const r=await sb.from('bicos').insert(draftBicos.map(b=>({bomba_id:bo.id, posto_id:config.posto_id, numero:b.numero.trim(), numero_inmetro:b.inmetro.trim(), numero_serie:b.serie.trim(), combustivel:b.comb})));
   if(r.error){ fecharAviso(); alert('A bomba gravou, mas os bicos não: '+r.error.message); }
   await carregarDadosPosto(); fecharAviso();
-  novaBombaDraft(); renderCadastroBombas();
+  renderCadastroBombas();
+}
+function editarBomba(id){
+  const b=bombasList.find(x=>x.id===id); if(!b||!podeGerir()) return;
+  bombaEdit=id; identDraft=b.identificacao||'';
+  draftBicos=b.bicos.map(k=>({id:k.id, numero:k.numero||'', inmetro:k.numero_inmetro||'', serie:k.numero_serie||'', comb:k.combustivel||'Gasolina'}));
+  renderCadastroBombas(true); window.scrollTo(0,0);
+}
+// mantem o id de cada bico: checklists e rascunhos continuam ligados ao mesmo bico
+async function salvarBombaEditada(){
+  const b=bombasList.find(x=>x.id===bombaEdit), ident=identDraft.trim();
+  if(!podeGerir()){ alert('Só gerente, supervisor ou dono edita bombas.'); return; }
+  if(!b){ renderCadastroBombas(); return; }
+  if(!ident){ alert('Informe a identificação da bomba.'); return; }
+  const tirados=b.bicos.filter(k=>!draftBicos.some(d=>d.id===k.id));
+  if(draftBicos.some(d=>!d.numero.trim())){ if(!await confirmar('Há bico(s) sem número. Salvar mesmo assim?')) return; }
+  if(tirados.length){ if(!await confirmar('Tirar desta bomba: '+tirados.map(k=>'bico '+(k.numero||'sem número')).join(', ')+'?')) return; }
+  draftBicos.forEach(d=>{ if(!d.id) d.id=crypto.randomUUID(); });   // salvar de novo nao repete bico
+  aviso('Salvando...');
+  let r=await sb.from('bicos').upsert(draftBicos.map(d=>({id:d.id, bomba_id:b.id, posto_id:config.posto_id, numero:d.numero.trim(), numero_inmetro:d.inmetro.trim(), numero_serie:d.serie.trim(), combustivel:d.comb})));
+  if(!r.error&&ident!==b.identificacao) r=await sb.from('bombas').update({identificacao:ident}).eq('id',b.id);
+  if(!r.error&&tirados.length) r=await sb.from('bicos').delete().in('id',tirados.map(k=>k.id));
+  if(r.error){ fecharAviso(); alert('Não salvou tudo: '+r.error.message+'. Toque em Salvar de novo.'); return; }
+  await carregarDadosPosto(); fecharAviso(); renderCadastroBombas(); alert('Bomba atualizada.');
 }
 async function removerBomba(id){
   if(!podeGerir()){ alert('Só gerente, supervisor ou dono remove bombas.'); return; }
