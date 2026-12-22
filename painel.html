@@ -257,6 +257,21 @@ async function vEmail(){
     toast('Guardado. O James vai testar e avisar aqui.');vEmail();};
 }
 
+// pastas no computador do gerente: o navegador so mexe na pasta que ele escolher; aqui so se cria, nunca apaga
+const PASTAS=['1 Contrato e registro','2 Exames','3 Cursos e certificados','4 Ferias e ponto','5 Pagamentos','6 Advertencias e outros','7 Saida (rescisao)'];
+const nomePasta=n=>String(n).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\/\\:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,100).replace(/[. ]+$/,'');
+async function criarPastas(){
+  const po=$('#xp').value,b=$('#xpc');if(!po){toast('Escolha o posto primeiro.');return;}
+  const F=S.func.filter(f=>f.posto_id===po);if(!F.length){toast('Cadastre os funcionários primeiro, na aba Funcionários.');return;}
+  let r;try{r=await showDirectoryPicker({mode:'readwrite',startIn:'documents',id:'pastas'});}catch(e){if(e.name!=='AbortError')toast('O navegador não deixou. Escolha uma pasta dentro de Documentos.');return;}
+  b.disabled=true;b.textContent='Criando…';let novas=0,erro=false;
+  const tem=async(d,n)=>{try{await d.getDirectoryHandle(n);return true;}catch(e){if(e.name==='NotFoundError')return false;throw e;}},cria=(d,n)=>d.getDirectoryHandle(n,{create:true});
+  try{const raiz='DOCUMENTOS '+nomePasta(curto(nomePosto(po)).replace(/^(Posto|Benedetti de) /i,'')),d=r.name===raiz?r:await cria(r,raiz),at=await cria(d,'FUNCIONARIOS ATIVOS'),sa=await cria(d,'FUNCIONARIOS QUE SAIRAM');await cria(d,'DOCUMENTOS DO POSTO');
+    for(const f of F){const n=nomePasta(f.nome);if(!n)continue;const noAt=await tem(at,n);const onde=noAt||!f.desligado_em?at:sa,ja=onde===at?noAt:await tem(sa,n),p=await cria(onde,n);for(const x of PASTAS)await cria(p,x);if(!ja)novas++;}
+  }catch(e){erro=true;}
+  b.disabled=false;b.textContent='Criar as pastas neste computador';
+  toast(erro?'Não terminou de criar. Toque de novo e permita o acesso à pasta.':novas?(novas>1?novas+' pastas criadas.':'1 pasta criada.'):'Todos já tinham pasta. Nada mudou.');
+}
 const nomeArq=n=>{const p=String(n).lastIndexOf('.'),x=p>0?String(n).slice(p).toLowerCase():'';return (p>0?String(n).slice(0,p):String(n)).replace(/[\/\\:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().slice(0,120)+x;};
 const TIPOS={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png'};
 async function vEnviar(){
@@ -271,8 +286,10 @@ async function vEnviar(){
    <label>Arquivos (PDF ou foto, até 20 MB cada)</label><input id="xq" type="file" multiple accept="application/pdf,image/jpeg,image/png">
    <button class="btn dark full" style="margin-top:14px">Enviar para a central</button>
    <p class="mut" style="margin:12px 2px 0">Vai para a pasta do posto no Drive, já na pasta da pessoa. O original continua com você. Só o gerente do posto e o dono veem esta lista.</p></form>
-   <div><div class="sec" style="margin-top:0"><h4>Enviados</h4></div>${error?'<div class="card empty">Não carregou. Toque em Atualizar.</div>':L?`<div class="card" style="padding:4px 18px">${L}</div>`:'<div class="card mut">Nenhum documento enviado ainda.</div>'}</div></div>`;
+   <div><div class="card" style="margin-bottom:14px"><h3>Pastas neste computador</h3>${window.showDirectoryPicker?`<p class="mut" style="margin:0 0 12px">Cria uma pasta para cada funcionário cadastrado, já com os assuntos dentro. Não apaga nem muda nada do que já existe.</p><button class="btn full" type="button" id="xpc">Criar as pastas neste computador</button>
+   <p class="mut" style="margin:12px 2px 0">Na janela que abrir, entre em Documentos, crie uma pasta nova (ou escolha a que já usa) e toque em Selecionar. O navegador pede permissão: toque em Permitir. Cadastrou gente nova? Toque aqui de novo.</p>`:'<p class="mut" style="margin:0">Para criar as pastas dos funcionários, abra o Painel no computador, pelo Chrome ou Edge.</p>'}</div><div class="sec" style="margin-top:0"><h4>Enviados</h4></div>${error?'<div class="card empty">Não carregou. Toque em Atualizar.</div>':L?`<div class="card" style="padding:4px 18px">${L}</div>`:'<div class="card mut">Nenhum documento enviado ainda.</div>'}</div></div>`;
   const pes=()=>{const A=S.func.filter(f=>f.posto_id===$('#xp').value);$('#xf').innerHTML=`<option value="">Escolha</option><option value="posto">Documento do posto</option>${A.map(f=>`<option value="${f.id}">${esc(f.nome)}${f.desligado_em?' (saiu)':''}</option>`).join('')}<option value="outro">Pessoa que não está na lista</option>`;$('#xad').hidden=true;};
+  if($('#xpc'))$('#xpc').onclick=criarPastas;
   pes();$('#xp').onchange=pes;$('#xf').onchange=()=>{$('#xad').hidden=['','posto','outro'].includes($('#xf').value);};
   $('#fd').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.querySelector('button'),po=$('#xp').value,de=$('#xf').value,F=[...$('#xq').files];
     if(!po){toast('Escolha o posto.');return;}if(!de){toast('Escolha de quem é.');return;}if(!F.length){toast('Escolha os arquivos.');return;}
