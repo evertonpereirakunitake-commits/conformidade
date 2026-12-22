@@ -285,8 +285,16 @@ function classificar(f,pessoas){
   for(let i=seg.length-1;i>=0;i--){const p=pessoas.get(nomePasta(seg[i]));if(!p)continue;const a=PASTAS.findIndex(x=>x.toUpperCase()===nomePasta(seg[i+1]||''));if(a>=0)return{pasta,funcionario_id:p,assunto:ASSUNTOS[a]};break;}
   return{pasta,funcionario_id:null,assunto:'Conferir'};
 }
+// pasta arrastada: le tudo o que tem dentro (o navegador entrega de 100 em 100)
+async function lerSoltos(L){
+  const F=[],le=async e=>{if(e.isFile){const f=await new Promise((r,x)=>e.file(r,x));Object.defineProperty(f,'webkitRelativePath',{value:e.fullPath.replace(/^\//,'')});F.push(f);return;}
+    const d=e.createReader();for(;;){const v=await new Promise((r,x)=>d.readEntries(r,x));if(!v.length)break;for(const y of v)await le(y);}};
+  for(const e of L)await le(e);return F;
+}
+// solto fora do quadro: nao deixa o navegador abrir o arquivo no lugar do painel
+for(const n of ['dragover','drop'])addEventListener(n,e=>{if(!(e.target.matches&&e.target.matches('input[type=file]')))e.preventDefault();});
 async function enviarPasta(todos){
-  if(ENVIANDO||!todos.length)return;const po=$('#xp').value,st=t=>{const e=$('#xps');if(e)e.textContent=t;},b=$('#xpb');
+  if(ENVIANDO)return;if(!todos.length){const e=$('#xps');if(e)e.textContent='Essa pasta está vazia.';return;}const po=$('#xp').value,st=t=>{const e=$('#xps');if(e)e.textContent=t;},b=$('#xpb');
   const lixo=f=>/^(desktop\.ini|thumbs\.db|\.|~\$)/i.test(f.name),tipo=f=>TIPOS[f.name.split('.').pop().toLowerCase()],F=todos.filter(f=>!lixo(f));
   const fora=F.filter(f=>!tipo(f)||!f.size||f.size>LIMITE_ARQ),bons=F.filter(f=>!fora.includes(f));
   const pes=new Map(),rep=new Set();S.func.filter(f=>f.posto_id===po).forEach(f=>{const n=nomePasta(f.nome);pes.has(n)?rep.add(n):pes.set(n,f.id);});rep.forEach(n=>pes.delete(n));
@@ -322,12 +330,15 @@ async function vEnviar(){
    <label>Arquivos (PDF ou foto, até 50 MB cada)</label><input id="xq" type="file" multiple accept="application/pdf,image/jpeg,image/png">
    <button class="btn dark full" style="margin-top:14px">Enviar para a central</button>
    <p class="mut" style="margin:12px 2px 0">Vai para a pasta do posto no Drive, já na pasta da pessoa. O original continua com você. Só o gerente do posto e o dono veem esta lista.</p></form>
-   <div><div class="card" style="margin-bottom:14px"><h3>Enviar a pasta inteira</h3>${matchMedia('(pointer:fine)').matches?`<p class="mut" style="margin:0 0 12px">Já tem tudo separado no computador? Escolha a pasta e vai tudo de uma vez, com as pastas de dentro.</p><input type="file" id="xpi" webkitdirectory multiple hidden><button class="btn dark full" type="button" id="xpb">Escolher a pasta e enviar</button><p class="mut" id="xps" style="margin:12px 2px 0">Só PDF e foto, até 50 MB cada. Deixe esta tela aberta até acabar. Se cair, escolha a mesma pasta de novo: só vai o que faltou.</p>`:'<p class="mut" style="margin:0">Para enviar a pasta inteira, abra o Painel no computador.</p>'}</div>
+   <div><div class="card" style="margin-bottom:14px"><h3>Enviar a pasta inteira</h3>${matchMedia('(pointer:fine)').matches?`<p class="mut" style="margin:0 0 12px">Já tem tudo separado no computador? Vai tudo de uma vez, com as pastas de dentro.</p><div id="xpd" style="border:2px dashed #C9CED8;border-radius:16px;padding:26px 14px;text-align:center;margin-bottom:12px"><b>Arraste a pasta e solte aqui</b><div class="mut">Pode ser a pasta de todos os funcionários ou várias de uma vez</div></div><input type="file" id="xpi" webkitdirectory multiple hidden><button class="btn dark full" type="button" id="xpb">Ou escolher a pasta</button><p class="mut" style="margin:12px 2px 0">Na janela, clique na pasta <b>uma vez só</b>, sem abrir, e depois no botão de confirmar, embaixo (<b>Carregar</b> ou <b>Upload</b>).</p><p class="mut" id="xps" style="margin:8px 2px 0">Só PDF e foto, até 50 MB cada. Deixe esta tela aberta até acabar. Se cair, escolha a mesma pasta de novo: só vai o que faltou.</p>`:'<p class="mut" style="margin:0">Para enviar a pasta inteira, abra o Painel no computador.</p>'}</div>
    <div class="card" style="margin-bottom:14px"><h3>Pastas neste computador</h3>${window.showDirectoryPicker?`<p class="mut" style="margin:0 0 12px">Cria uma pasta para cada funcionário cadastrado, já com os assuntos dentro. Não apaga nem muda nada do que já existe.</p><button class="btn full" type="button" id="xpc">Criar as pastas neste computador</button>
    <p class="mut" style="margin:12px 2px 0">Na janela que abrir, entre em Documentos, crie uma pasta nova (ou escolha a que já usa) e toque em Selecionar. O navegador pede permissão: toque em Permitir. Cadastrou gente nova? Toque aqui de novo.</p>`:'<p class="mut" style="margin:0">Para criar as pastas dos funcionários, abra o Painel no computador, pelo Chrome ou Edge.</p>'}</div><div class="sec" style="margin-top:0"><h4>Enviados</h4></div>${error?'<div class="card empty">Não carregou. Toque em Atualizar.</div>':L?`<div class="card" style="padding:4px 18px">${L}</div>`:'<div class="card mut">Nenhum documento enviado ainda.</div>'}</div></div>`;
   const pes=()=>{const A=S.func.filter(f=>f.posto_id===$('#xp').value);$('#xf').innerHTML=`<option value="">Escolha</option><option value="posto">Documento do posto</option>${A.map(f=>`<option value="${f.id}">${esc(f.nome)}${f.desligado_em?' (saiu)':''}</option>`).join('')}<option value="outro">Pessoa que não está na lista</option>`;$('#xad').hidden=true;};
   if($('#xpc'))$('#xpc').onclick=criarPastas;
-  if($('#xpi')){$('#xpb').onclick=()=>{if(!$('#xp').value){toast('Escolha o posto primeiro.');return;}$('#xpi').value='';$('#xpi').click();};$('#xpi').onchange=()=>enviarPasta([...$('#xpi').files]);}
+  if($('#xpi')){$('#xpb').onclick=()=>{if(!$('#xp').value){toast('Escolha o posto primeiro.');return;}$('#xpi').value='';$('#xpi').click();};$('#xpi').onchange=()=>enviarPasta([...$('#xpi').files]);
+    const z=$('#xpd'),cor=c=>{z.style.borderColor=c?'var(--brand)':'#C9CED8';z.style.background=c?'#FFF8E8':'';};z.ondragover=e=>{e.preventDefault();cor(1);};z.ondragleave=()=>cor(0);
+    z.ondrop=async e=>{e.preventDefault();cor(0);const L=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);if(ENVIANDO)return;if(!$('#xp').value){toast('Escolha o posto primeiro.');return;}
+      $('#xps').textContent='Lendo a pasta…';try{enviarPasta(await lerSoltos(L));}catch(x){$('#xps').textContent='Não consegui ler a pasta. Use o botão Ou escolher a pasta.';}};}
   pes();$('#xp').onchange=pes;$('#xf').onchange=()=>{$('#xad').hidden=['','posto','outro'].includes($('#xf').value);};
   $('#fd').onsubmit=async ev=>{ev.preventDefault();const b=ev.target.querySelector('button'),po=$('#xp').value,de=$('#xf').value,F=[...$('#xq').files];
     if(!po){toast('Escolha o posto.');return;}if(!de){toast('Escolha de quem é.');return;}if(!F.length){toast('Escolha os arquivos.');return;}
