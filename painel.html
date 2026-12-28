@@ -619,7 +619,7 @@ function formFunc(id){
   const bg=folha(`<h3>${id?'Funcionário':'Cadastrar funcionário'}</h3>
    <label for="f_nome">Nome</label><input id="f_nome" autocomplete="off" value="${esc(f.nome)}">
    <label for="f_posto_id">Posto</label><select id="f_posto_id"><option value="">Escolha</option>${S.postos.map(p=>`<option value="${p.id}" ${p.id===f.posto_id?'selected':''}>${esc(curto(p.nome))}</option>`).join('')}</select>
-   ${par(`<div><label for="f_funcao">Função</label><input id="f_funcao" autocomplete="off" value="${esc(f.funcao)}" placeholder="Ex.: frentista"></div>`,dt('admissao','Admissão'))}
+   ${par(`<div><label for="f_funcao">Função</label><input id="f_funcao" list="f_cargos" autocomplete="off" value="${esc(f.funcao)}" placeholder="Ex.: Frentista caixa"><datalist id="f_cargos"><option value="Frentista"><option value="Frentista caixa"></datalist></div>`,dt('admissao','Admissão'))}
    ${ck('pista','Trabalha com combustível (pista, descarga, análise)')}
    ${tit('Férias')}<label for="f_ferias">Férias já tiradas por completo</label><select id="f_ferias"></select>
    ${tit('Exame periódico')}${par(dt('exame_em','Último exame'),ms('exame_meses'))}
