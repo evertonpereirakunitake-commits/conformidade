@@ -461,7 +461,7 @@ async function vPrecos(){
 /* Sao Paulo por regiao (IBGE) e cidade (29/12). Media da regiao: cada cidade pesa pelos postos que a ANP pesquisou. Marilia e Birigui sempre em cima. */
 const DA_REDE=' <span class="pill" style="background:var(--brand);color:var(--dark);padding:3px 8px;font-size:11px">Da rede</span>';
 const TOPO_SP=['Marília','Birigui - Penápolis'];
-function abreSP(r){if(!((S.precos.anp||{}).sp)){fichaPreco('SAO PAULO','São Paulo');return;}PV.sp=true;PV.rsp=r||'';PV.cid='';pintaPrecos();window.scrollTo(0,0);}
+function abreSP(r){if(!((S.precos.anp||{}).sp)){fichaPreco('SAO PAULO','São Paulo');return;}PV.bases=false;PV.sp=true;PV.rsp=r||'';PV.cid='';pintaPrecos();window.scrollTo(0,0);}
 function mediaSP(cs,k){let t=0,q=0;cs.forEach(c=>{const x=c[2][k];if(x){t+=x[0]*x[1];q+=x[1];}});return q?t/q:null;}
 /* postos de uma cidade: cada um que a ANP visitou; ficha separada no banco (postos_sp), lida so quando o dono toca na cidade */
 async function abreCidade(c){
@@ -479,7 +479,7 @@ function pintaDistrSP(cp){
   const est={n:'Média do estado',p:Object.fromEntries(PROD.map(([k])=>{const x=lugarPreco(d,'SAO PAULO',k);return [k,dif?x.dif:x.c]}))};
   const tr=(x,i,f)=>`<tr style="border-top:1px solid var(--line2);${f?'background:#F7F8FA;font-weight:700;':'cursor:pointer'}" ${f?'':`onclick="${x.r?`abreSP(PV.L[${i}].r)`:`abreCidade(PV.L[${i}].c)`}"`}><td style="padding:10px 4px;line-height:1.25">${esc(x.n)}${x.rede?DA_REDE:''}${x.sub?`<div class="mut" style="font-size:11.5px;font-weight:400">${x.sub}</div>`:''}</td>${PROD.map(([k])=>`<td style="text-align:right;padding:10px 4px;font-variant-numeric:tabular-nums;${PV.osp===k?'font-weight:700':''}">${x.p[k]==null?'—':num(x.p[k],2)}</td>`).join('')}</tr>`;
   $('#tela').innerHTML=`<div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn sm" onclick="${PV.rsp?'abreSP()':'PV.sp=false;pintaPrecos()'}">‹ ${PV.rsp?'Todas as regiões':'Todos os estados'}</button></div>
-  <div class="sec" style="margin-top:0"><h4>${PV.rsp?'Região de '+esc(PV.rsp):'São Paulo por região'}</h4><span class="mut">${per(cp.semana)}</span></div>${chipsVSP()}${PV.rsp||dif?'':cartaoPaulinia()}
+  <div class="sec" style="margin-top:0"><h4>${PV.rsp?'Região de '+esc(PV.rsp):'São Paulo por região'}</h4><span class="mut">${per(cp.semana)}</span></div>${chipsVSP()}
   <div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left;padding:8px 4px;font-size:12px;font-weight:650;color:var(--mut)">${PV.rsp?'Cidade':'Região'}</th>${PROD.map(([k,n])=>`<th style="text-align:right;padding:8px 4px;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap;color:${PV.osp===k?'var(--ink)':'var(--mut)'}" onclick="PV.osp='${k}';pintaSP()">${n.replace('Diesel ','')}${PV.osp===k?(dif?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>${tr(est,0,1)}${L.map((x,i)=>tr(x,i)).join('')}</tbody></table></div>
   <div class="mut" style="margin:0 4px 14px">${dif?'Bomba menos distribuidora, na mesma semana. Não é lucro: ainda saem cartão, funcionários e o resto.':'Média do que as distribuidoras cobraram dos postos de cada cidade, com imposto e frete (no etanol, sem o ICMS da substituição). A ANP não diz o nome da distribuidora.'} É a última semana que a ANP publicou. S10 e S500 são diesel. A média da região é conta do painel.</div>`;
 }
@@ -495,14 +495,28 @@ function pintaCidade(){
 }
 /* distribuidora por cidade (ANP): [preco, desvio, bomba da mesma semana]; a ANP nao diz de qual distribuidora */
 const VSP=[['bomba','Bomba'],['distr','Distribuidora'],['dif','Diferença']];
-function cartaoPaulinia(){
-  const k=(S.precos.anp||{}).sp_compra, h=k&&k.paulinia; if(!h||!h.length)return '';
-  const u=h[h.length-1][1], a=h.length>4?h[h.length-5][1]:null;
-  return `<div class="card" style="cursor:pointer" onclick="fichaPaulinia()"><div class="posto-hd"><h3>Paulínia: distribuidora</h3><span class="pill p-blue">Ver semanas</span><span class="mut">${per(k.semana)}</span></div><div class="grid g4">${PROD.map(([p,n])=>{const f=a&&a[p]!=null&&u[p]!=null?Math.round((u[p]-a[p])*100)/100:null;return `<div><div class="mut">${n}</div><b style="font-size:22px;font-weight:800;letter-spacing:-.5px">${rs(u[p])}</b>${f==null?'':`<div style="font-size:12.5px;font-weight:650;color:${f>0?'var(--bad)':f<0?'var(--ok)':'var(--mut)'}">${f>0?'▲ subiu '+num(f,2):f<0?'▼ caiu '+num(-f,2):'igual'}</div>`}</div>`}).join('')}</div><div class="mut" style="margin-top:10px">Média cobrada dos postos de Paulínia, onde fica a base. Subiu ou caiu: em 4 semanas.</div></div>`;
+const PB=()=>S.precos.petrobras||{precos:{},desde:{}}, media=v=>{v=v.filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
+const pagaSP=k=>media(Object.values(PB().precos).map(x=>x[k])), cobraEm=(c,k)=>{const x=(((S.precos.anp||{}).sp_compra||{}).cidades||[]).find(x=>x[0]===c);return x&&x[2][k]?x[2][k][0]:null;};
+const NOTA_PAGA='<b>Paga</b>: tabela da Petrobras, produto puro, sem imposto. No diesel já tem o desconto do governo. Etanol vem da usina, e não há preço aberto por base. <b>Cobra</b>: média que a ANP apurou nos postos da cidade, já com imposto, frete e mistura. Por isso a diferença não é lucro.';
+function paraCobra(paga,cobra){return `<div class="grid g4">${PROD.map(([k,n])=>`<div><div class="mut">${n}</div><div style="margin-top:3px"><span class="mut">Paga</span> <b>${rs(paga(k))}</b></div><div><span class="mut">Cobra</span> <b style="font-size:18px;font-weight:800">${rs(cobra(k))}</b></div></div>`).join('')}</div>`;}
+function cartaoBases(){
+  const b=S.precos.bases; if(!b||!S.precos.petrobras)return '';
+  return `<div class="card" style="cursor:pointer" onclick="abreBases()"><div class="posto-hd"><h3>Distribuidoras de São Paulo</h3><span class="pill p-blue">Ver quais são</span></div>${paraCobra(pagaSP,k=>lugarPreco(S.precos,'SAO PAULO',k).c)}<div class="mut" style="margin-top:10px">Quanto a distribuidora paga na Petrobras e quanto cobra do posto, na média do estado.</div></div>`;
 }
-function fichaPaulinia(){
-  const h=S.precos.anp.sp_compra.paulinia.slice().reverse(), c='text-align:right;padding:9px 4px;font-variant-numeric:tabular-nums';
-  const bg=folha(`<h3>Paulínia, semana a semana</h3><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="font-size:12px;color:var(--mut)"><th style="text-align:left;padding:8px 4px">Até</th>${PROD.map(([k,n])=>`<th style="text-align:right;padding:8px 4px">${n.replace('Diesel ','')}</th>`).join('')}</tr></thead><tbody>${h.map(([d,p],i)=>`<tr style="border-top:1px solid var(--line2);${i?'':'font-weight:700'}"><td style="padding:9px 4px">${dm(d)}</td>${PROD.map(([k])=>`<td style="${c}">${p[k]==null?'—':num(p[k],2)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="mut" style="margin:12px 0">Preço médio das distribuidoras para os postos de Paulínia, em reais por litro, com imposto e frete (no etanol, sem o ICMS da substituição). A ANP não diz o nome da distribuidora e publica com cerca de um mês de atraso.</p><button class="btn full">Fechar</button>`);bg.querySelector('.btn').onclick=()=>bg.remove();
+function abreBases(){PV.bases=true;PV.sp=false;pintaPrecos();window.scrollTo(0,0);}
+function pintaBases(){
+  const b=S.precos.bases,k=PV.osp,sem=((S.precos.anp||{}).sp_compra||{}).semana,n=c=>b.cidades[c].donas.length+b.cidades[c].usam.length;
+  const L=Object.keys(b.cidades).sort((x,y)=>n(y)-n(x)||x.localeCompare(y)); PV.LB=L; const td='text-align:right;padding:10px 4px;font-variant-numeric:tabular-nums',th='text-align:right;padding:8px 4px;font-size:12px;font-weight:650;color:var(--mut)';
+  const todas=new Set(L.flatMap(c=>b.cidades[c].donas.concat(b.cidades[c].usam)));
+  $('#tela').innerHTML=`<div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn sm" onclick="PV.bases=false;pintaPrecos()">‹ Voltar</button></div>
+  <div class="sec" style="margin-top:0"><h4>Distribuidoras de São Paulo</h4><span class="mut">${todas.size} em ${L.length} cidades</span></div>
+  <div class="chips">${PROD.map(([p,nm])=>`<button class="chip ${k===p?'on':''}" onclick="PV.osp='${p}';pintaBases()">${nm}</button>`).join('')}</div>
+  <div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="${th};text-align:left">Cidade da base</th><th style="${th}">Paga</th><th style="${th}">Cobra</th></tr></thead><tbody>${L.map((c,i)=>{const p=(PB().precos[c]||{})[k],v=cobraEm(c,k);return `<tr style="border-top:1px solid var(--line2);cursor:pointer" onclick="fichaBase(PV.LB[${i}])"><td style="padding:10px 4px;line-height:1.25">${esc(c)}<div class="mut" style="font-size:11.5px">${n(c)===1?'1 distribuidora':n(c)+' distribuidoras'}</div></td><td style="${td}">${p==null?'—':num(p,2)}</td><td style="${td};font-weight:700">${v==null?'—':num(v,2)}</td></tr>`;}).join('')}</tbody></table></div>
+  <div class="mut" style="margin:0 4px 14px">Toque na cidade para ver os nomes. ${NOTA_PAGA}${PB().desde[k]?' Petrobras: vale desde '+dm(PB().desde[k])+'.':''}${sem?' ANP: semana de '+per(sem)+'.':''} Traço: não publicaram ali.</div>`;
+}
+function fichaBase(c){
+  const x=S.precos.bases.cidades[c],nomes=l=>`<div style="font-size:14px;line-height:1.7">${l.map(esc).join(' · ')}</div>`;
+  const bg=folha(`<h3>Distribuidoras em ${esc(c)}</h3>${paraCobra(k=>(PB().precos[c]||{})[k],k=>cobraEm(c,k))}<div style="margin-top:14px">${x.donas.length?`<h4 style="margin:0 0 4px">Têm base própria (${x.donas.length})</h4>${nomes(x.donas)}`:''}${x.usam.length?`<h4 style="margin:12px 0 4px">Carregam na base de outra (${x.usam.length})</h4>${nomes(x.usam)}`:''}</div><p class="mut" style="margin:12px 0">"Cobra" é a média de todas nos postos da cidade: a ANP não divulga o preço de cada uma. Cadastro da ANP de ${dm(S.precos.bases.data)}.</p><button class="btn full">Fechar</button>`);bg.querySelector('.btn').onclick=()=>bg.remove();
 }
 function cartaoDistr(){
   const k=(S.precos.anp||{}).sp_compra, c=k&&k.cidades.find(x=>x[0]===PV.cid); if(!c)return '';
@@ -524,9 +538,10 @@ function pintaSP(){
   <div class="mut" style="margin:0 4px 14px">Preço na bomba, em reais por litro. S10 e S500 são diesel. ${PV.rsp?'Toque na cidade para ver os postos. ':'Toque na região para ver as cidades. '}"Da rede": a ANP passou em posto de vocês nesta semana. Só aparecem as cidades que ela pesquisou. Com poucos postos, a média pode não mostrar a cidade toda. Regiões do IBGE; a média da região é conta do James.</div>`;
 }
 function pintaPrecos(){
+  if(PV.bases&&S.precos.bases){pintaBases();return;}
   if(PV.sp){pintaSP();return;}
   const d=S.precos,a=d.anp; let h='';
-  if(a)h+=`<div class="card" style="cursor:pointer" onclick="abreSP()"><div class="posto-hd"><h3>São Paulo</h3>${a.sp?'<span class="pill p-blue">Ver regiões e cidades</span>':''}<span class="mut">${per(a.venda.semana)}</span></div>${quadroSP(d)}</div>`+cartaoPaulinia();
+  if(a)h+=`<div class="card" style="cursor:pointer" onclick="abreSP()"><div class="posto-hd"><h3>São Paulo</h3>${a.sp?'<span class="pill p-blue">Ver regiões e cidades</span>':''}<span class="mut">${per(a.venda.semana)}</span></div>${quadroSP(d)}</div>`+cartaoBases();
   if(d.dia)h+=`<div class="card"><div class="posto-hd"><h3>Brasil hoje</h3><span class="mut">${esc(d.dia.de)} a ${esc(d.dia.ate)}</span></div>${quadroDia(d)}</div>`;
   if(a){
     const chip=(on,t,fn)=>`<button class="chip ${on?'on':''}" onclick="${fn}">${t}</button>`;
