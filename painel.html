@@ -459,6 +459,7 @@ async function vPrecos(){
   pintaPrecos();
 }
 /* Sao Paulo por regiao (IBGE) e cidade (29/12). Media da regiao: cada cidade pesa pelos postos que a ANP pesquisou. Marilia e Birigui sempre em cima. */
+const DA_REDE=' <span class="pill" style="background:var(--brand);color:var(--dark);padding:3px 8px;font-size:11px">Da rede</span>';
 const TOPO_SP=['Marília','Birigui - Penápolis'];
 function abreSP(r){if(!((S.precos.anp||{}).sp)){fichaPreco('SAO PAULO','São Paulo');return;}PV.sp=true;PV.rsp=r||'';PV.cid='';pintaPrecos();window.scrollTo(0,0);}
 function mediaSP(cs,k){let t=0,q=0;cs.forEach(c=>{const x=c[2][k];if(x){t+=x[0]*x[1];q+=x[1];}});return q?t/q:null;}
@@ -473,7 +474,7 @@ function pintaCidade(){
   const L=P.postos.filter(p=>p[0]===PV.cid), o=p=>p[6][PV.osp]; L.sort((x,y)=>(o(x)==null)-(o(y)==null)||o(x)-o(y)||x[1].localeCompare(y[1]));
   if(!L.length){if(P.falhou)S.postosSP=null;$('#tela').innerHTML=volta+`<div class="card empty">${P.falhou?'Não consegui carregar os postos. Volte e toque na cidade de novo.':'A lista de postos desta cidade não veio nesta semana.'}</div>`;return;}
   $('#tela').innerHTML=volta+`<div class="chips">${PROD.map(([k,n])=>`<button class="chip ${PV.osp===k?'on':''}" onclick="PV.osp='${k}';pintaCidade()">${n}</button>`).join('')}</div>
-  ${L.map(p=>`<div class="card" style="padding:14px 16px;margin-bottom:10px;${p[5]?'box-shadow:0 0 0 2px var(--brand)':''}"><div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:14.5px">${esc(p[1])}</b>${p[5]?' <span class="pill" style="background:var(--brand);color:var(--dark);padding:3px 8px">Da rede</span>':''}<div class="mut">${esc(p[2])} · ${esc(p[3])}</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:19px;font-weight:800">${o(p)==null?'—':rs(o(p))}</b><div class="mut" style="font-size:11.5px">visita ${dm(p[4])}</div></div></div>
+  ${L.map(p=>`<div class="card" style="padding:14px 16px;margin-bottom:10px;${p[5]?'box-shadow:0 0 0 2px var(--brand)':''}"><div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:1;min-width:0"><b style="font-size:14.5px">${esc(p[1])}</b>${p[5]?DA_REDE:''}<div class="mut">${esc(p[2])} · ${esc(p[3])}</div></div><div style="text-align:right;white-space:nowrap"><b style="font-size:19px;font-weight:800">${o(p)==null?'—':rs(o(p))}</b><div class="mut" style="font-size:11.5px">visita ${dm(p[4])}</div></div></div>
     <div class="mut" style="margin-top:8px;font-variant-numeric:tabular-nums">${PROD.filter(([k])=>k!==PV.osp&&p[6][k]!=null).map(([k,n])=>n+' '+num(p[6][k],2)).join(' · ')}</div></div>`).join('')}
   <div class="mut" style="margin:4px 4px 14px">Do mais barato para o mais caro. Só aparecem os postos que a ANP visitou na semana, com o preço do dia da visita, não de hoje.</div>`;
 }
@@ -481,15 +482,15 @@ function pintaSP(){
   if(PV.cid){pintaCidade();return;}
   const d=S.precos,sp=d.anp.sp,reg={}; sp.cidades.forEach(c=>(reg[c[1]]=reg[c[1]]||[]).push(c));
   const postos=cs=>cs.reduce((a,c)=>a+Math.max(...Object.values(c[2]).map(x=>x[1])),0), pl=(n,u,v)=>n+' '+(n===1?u:v);
-  const linha=(n,cs,sub,r)=>({n,sub,r,p:Object.fromEntries(PROD.map(([k])=>[k,mediaSP(cs,k)]))});
+  const rede=new Set(sp.rede||[]), linha=(n,cs,sub,r)=>({n,sub,r,rede:!!sub&&cs.some(c=>rede.has(c[0])),p:Object.fromEntries(PROD.map(([k])=>[k,mediaSP(cs,k)]))});
   const L=PV.rsp?(reg[PV.rsp]||[]).map(c=>Object.assign(linha(c[0],[c],pl(postos([c]),'posto','postos')),{c:c[0]})):Object.keys(reg).map(r=>linha(r,reg[r],pl(reg[r].length,'cidade','cidades')+' · '+pl(postos(reg[r]),'posto','postos'),r));
   const top=x=>{const i=TOPO_SP.indexOf(x.r);return i<0?9:i}, o=x=>x.p[PV.osp]; L.sort((x,y)=>top(x)-top(y)||(o(x)==null)-(o(y)==null)||o(x)-o(y)||x.n.localeCompare(y.n)); PV.L=L;
   const est={n:'Média do estado',sub:'',p:Object.fromEntries(PROD.map(([k])=>[k,lugarPreco(d,'SAO PAULO',k).v]))}, rg=PV.rsp?linha('Média da região',reg[PV.rsp]||[],''):null;
-  const tr=(x,i,forte)=>`<tr style="border-top:1px solid var(--line2);${forte?'background:#F7F8FA;font-weight:700;':''}${x.r||x.c?'cursor:pointer':''}" ${x.r?`onclick="abreSP(PV.L[${i}].r)"`:x.c?`onclick="abreCidade(PV.L[${i}].c)"`:''}><td style="padding:10px 4px;line-height:1.25">${esc(x.n)}${x.sub?`<div class="mut" style="font-size:11.5px;font-weight:400">${x.sub}</div>`:''}</td>${PROD.map(([k])=>`<td style="text-align:right;padding:10px 4px;font-variant-numeric:tabular-nums;${PV.osp===k?'font-weight:700':''}">${x.p[k]==null?'—':num(x.p[k],2)}</td>`).join('')}</tr>`;
+  const tr=(x,i,forte)=>`<tr style="border-top:1px solid var(--line2);${forte?'background:#F7F8FA;font-weight:700;':''}${x.r||x.c?'cursor:pointer':''}" ${x.r?`onclick="abreSP(PV.L[${i}].r)"`:x.c?`onclick="abreCidade(PV.L[${i}].c)"`:''}><td style="padding:10px 4px;line-height:1.25">${esc(x.n)}${x.rede?DA_REDE:''}${x.sub?`<div class="mut" style="font-size:11.5px;font-weight:400">${x.sub}</div>`:''}</td>${PROD.map(([k])=>`<td style="text-align:right;padding:10px 4px;font-variant-numeric:tabular-nums;${PV.osp===k?'font-weight:700':''}">${x.p[k]==null?'—':num(x.p[k],2)}</td>`).join('')}</tr>`;
   $('#tela').innerHTML=`<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap"><button class="btn sm" onclick="${PV.rsp?'abreSP()':'PV.sp=false;pintaPrecos()'}">‹ ${PV.rsp?'Todas as regiões':'Todos os estados'}</button>${PV.rsp?'':`<button class="btn sm" onclick="fichaPreco('SAO PAULO','São Paulo')">Distribuidora e diferença</button>`}</div>
   <div class="sec" style="margin-top:0"><h4>${PV.rsp?'Região de '+esc(PV.rsp):'São Paulo por região'}</h4><span class="mut">${per(sp.semana)}</span></div>
   <div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left;padding:8px 4px;font-size:12px;font-weight:650;color:var(--mut)">${PV.rsp?'Cidade':'Região'}</th>${PROD.map(([k,n])=>`<th style="text-align:right;padding:8px 4px;font-size:12px;font-weight:650;cursor:pointer;color:${PV.osp===k?'var(--ink)':'var(--mut)'}" onclick="PV.osp='${k}';pintaSP()">${n.replace('Diesel ','')}${PV.osp===k?' ↑':''}</th>`).join('')}</tr></thead><tbody>${tr(est,0,1)}${rg?tr(rg,0,1):''}${L.map((x,i)=>tr(x,i)).join('')}</tbody></table></div>
-  <div class="mut" style="margin:0 4px 14px">Preço na bomba, em reais por litro. S10 e S500 são diesel. ${PV.rsp?'Toque na cidade para ver os postos. ':'Toque na região para ver as cidades. '}Só aparecem as cidades que a ANP pesquisou na semana. Com poucos postos, a média pode não mostrar a cidade toda. Regiões do IBGE; a média da região é conta do James.</div>`;
+  <div class="mut" style="margin:0 4px 14px">Preço na bomba, em reais por litro. S10 e S500 são diesel. ${PV.rsp?'Toque na cidade para ver os postos. ':'Toque na região para ver as cidades. '}"Da rede": a ANP passou em posto de vocês nesta semana. Só aparecem as cidades que ela pesquisou. Com poucos postos, a média pode não mostrar a cidade toda. Regiões do IBGE; a média da região é conta do James.</div>`;
 }
 function pintaPrecos(){
   if(PV.sp){pintaSP();return;}
