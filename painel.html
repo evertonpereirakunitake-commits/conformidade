@@ -70,12 +70,25 @@ textarea{min-height:80px;resize:vertical}
 .lb{position:fixed;inset:0;background:rgba(10,12,16,.92);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;padding:20px;cursor:zoom-out}
 .lb img{max-width:100%;max-height:86vh;border-radius:12px;margin-bottom:12px}.lb div{color:#fff;font-size:13px;margin-bottom:6px}
 .sheet-bg{position:fixed;inset:0;background:rgba(10,12,16,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
-.sheet{background:#fff;width:100%;max-width:460px;border-radius:24px;padding:22px}
+.sheet{background:#fff;width:100%;max-width:460px;max-height:calc(100vh - 32px);overflow-y:auto;border-radius:24px;padding:22px}
 .sheet h3{margin:0 0 8px;font-size:18px;font-weight:800}
 .toast{position:fixed;left:16px;right:16px;margin:0 auto;bottom:24px;width:fit-content;max-width:520px;background:var(--dark);color:#fff;padding:13px 18px;border-radius:16px;font-weight:600;font-size:14px;z-index:70;box-shadow:0 10px 30px rgba(0,0,0,.25);text-align:center}
 /* celular */
 .bnav{display:none}
+.pc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.pc>div{border:1px solid var(--line);border-radius:16px;padding:14px 16px}.pc h5{margin:0 0 10px;font-size:14px;font-weight:700;color:var(--ink)}
+.pc p{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0;padding:3px 0;white-space:nowrap;font-size:13px;color:var(--mut)}
+.pc p b{font-size:15px;font-weight:650;color:var(--ink2);font-variant-numeric:tabular-nums}.pc p.v b{font-size:22px;font-weight:800;letter-spacing:-.5px;color:var(--ink)}
+.tb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.tb th{font-size:12px;font-weight:650;color:var(--mut);padding:6px 8px;text-align:right;white-space:nowrap}
+.tb thead tr:first-child th{color:var(--ink);font-size:13px;font-weight:700;padding-top:12px;text-align:center}.tb td{padding:11px 8px;text-align:right;border-top:1px solid var(--line2);white-space:nowrap}
+.tb td:first-child,.tb thead th:first-child{text-align:left;padding-left:4px;white-space:normal;width:26%}.tb .in{border-left:1px solid var(--line2);color:var(--mut)}.tb .co{font-weight:700}.tb tbody tr{cursor:pointer}.tb tbody tr:hover{background:#FAFBFC}
+.tb a{all:unset;font-weight:650;cursor:pointer}.tb a:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}.tb .nd{color:#B4BAC5;font-weight:400}
+.nm{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:0 20px;list-style:none;margin:0;padding:0}.nm li{padding:9px 0;border-top:1px solid var(--line2);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nh{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;font-size:15px;font-weight:750}.nh span{font-size:13px;font-weight:500;color:var(--mut)}
+.bus{width:100%;max-width:280px;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px 14px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+@media (min-width:861px){.so-cel{display:none!important}}
 @media (max-width:860px){
+  .pc{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pc>div{padding:12px}.pc p.v b{font-size:18px}.pc p b{font-size:14px}.tb .fora,.tb thead tr:first-child{display:none}.tb td:first-child,.tb thead th:first-child{width:auto}.tb .in{border-left:0}.nm{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.nm li{font-size:13.5px}.bus{max-width:none}
   .side{display:none}.wrap{padding:16px 16px 110px}.top h1{font-size:23px}.g4{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}
   .hero{padding:18px;gap:16px}.ring{width:78px;height:78px}.hero h2{font-size:18px}
   .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:8px 4px calc(8px + env(safe-area-inset-bottom));z-index:20;justify-content:space-around}
@@ -499,25 +512,38 @@ const PB=()=>S.precos.petrobras||{precos:{},desde:{}}, media=v=>{v=v.filter(x=>x
 const US=()=>S.precos.usina||{}, pagaEm=(c,k)=>k==='etanol'?(c==='Paulínia'?US().paulinia:null):(PB().precos[c]||{})[k];
 const pagaSP=k=>k==='etanol'?US().semana:media(Object.values(PB().precos).map(x=>x[k])), cobraEm=(c,k)=>{const x=(((S.precos.anp||{}).sp_compra||{}).cidades||[]).find(x=>x[0]===c);return x&&x[2][k]?x[2][k][0]:null;};
 const NOTA_PAGA='<b>Paga</b>: tabela da Petrobras, produto puro, sem imposto. No diesel já tem o desconto do governo. Etanol: preço na usina medido pelo Cepea, sem ICMS e sem frete; só Paulínia tem preço próprio, já entregue lá. <b>Cobra</b>: média que a ANP apurou nos postos da cidade, já com imposto, frete e mistura. Por isso a diferença não é lucro.';
-function paraCobra(paga,cobra){return `<div class="grid g4">${PROD.map(([k,n])=>`<div><div class="mut">${n}</div><div style="margin-top:3px"><span class="mut">Paga</span> <b>${rs(paga(k))}</b></div><div><span class="mut">Cobra</span> <b style="font-size:18px;font-weight:800">${rs(cobra(k))}</b></div></div>`).join('')}</div>`;}
+function paraCobra(paga,cobra){return `<div class="pc">${PROD.map(([k,n])=>`<div><h5>${n}</h5><p>Paga <b>${paga(k)==null?'—':rs(paga(k))}</b></p><p class="v">Cobra <b>${cobra(k)==null?'—':rs(cobra(k))}</b></p></div>`).join('')}</div>`;}
 function cartaoBases(){
   const b=S.precos.bases; if(!b||!S.precos.petrobras)return '';
   return `<div class="card" style="cursor:pointer" onclick="abreBases()"><div class="posto-hd"><h3>Distribuidoras de São Paulo</h3><span class="pill p-blue">Ver quais são</span></div>${paraCobra(pagaSP,k=>lugarPreco(S.precos,'SAO PAULO',k).c)}<div class="mut" style="margin-top:10px">Quanto a distribuidora paga (na Petrobras; no etanol, na usina) e quanto cobra do posto, na média do estado.</div></div>`;
 }
-function abreBases(){PV.bases=true;PV.sp=false;pintaPrecos();window.scrollTo(0,0);}
+function abreBases(c){PV.bases=true;PV.cb=c||'';PV.sp=false;pintaPrecos();window.scrollTo(0,0);}
+const NOME_CERTO={RAIZEN:'Raízen',PETROLEO:'Petróleo',COMBUSTIVEIS:'Combustíveis',INTEGRACAO:'Integração',IMPERIO:'Império',TRIANGULO:'Triângulo',ECOLOGICA:'Ecológica',TORRAO:'Torrão',RIO:'Rio',SOL:'Sol',GAZ:'Gaz',GOL:'Gol',ART:'Art',AIR:'Air',SIM:'Sim',ECO:'Eco',ON:'On',DE:'de'};
+const nomeDist=n=>n.replace(/`/g,"'").replace("' S","'S").split(' ').map(w=>NOME_CERTO[w]||(w.length<=3||w.includes('.')?w:w.replace(/[A-ZÀ-Ú]+/g,(x,i)=>i&&x.length===1?x.toLowerCase():x[0]+x.slice(1).toLowerCase()))).join(' ');
+const fonteBases=()=>{const sem=((S.precos.anp||{}).sp_compra||{}).semana,q=PB().desde.gasolina;return `<div class="mut" style="margin:0 4px 14px;line-height:1.5;max-width:820px">${NOTA_PAGA}${q?' Petrobras: vale desde '+dm(q)+'.':''}${US().em?' Etanol: notícia de '+dm(US().em)+'.':''}${sem?' ANP: semana de '+per(sem)+'.':''} Traço: não há preço publicado ali.</div>`;};
 function pintaBases(){
-  const b=S.precos.bases,k=PV.osp,sem=((S.precos.anp||{}).sp_compra||{}).semana,n=c=>b.cidades[c].donas.length+b.cidades[c].usam.length;
-  const L=Object.keys(b.cidades).sort((x,y)=>n(y)-n(x)||x.localeCompare(y)); PV.LB=L; const td='text-align:right;padding:10px 4px;font-variant-numeric:tabular-nums',th='text-align:right;padding:8px 4px;font-size:12px;font-weight:650;color:var(--mut)';
-  const todas=new Set(L.flatMap(c=>b.cidades[c].donas.concat(b.cidades[c].usam)));
-  $('#tela').innerHTML=`<div style="display:flex;gap:8px;margin-bottom:14px"><button class="btn sm" onclick="PV.bases=false;pintaPrecos()">‹ Voltar</button></div>
+  const b=S.precos.bases,n=c=>b.cidades[c].donas.length+b.cidades[c].usam.length; if(PV.cb&&b.cidades[PV.cb]){pintaBase(PV.cb);return;}
+  const L=Object.keys(b.cidades).sort((x,y)=>n(y)-n(x)||x.localeCompare(y)),todas=new Set(L.flatMap(c=>b.cidades[c].donas.concat(b.cidades[c].usam))); PV.LB=L;
+  const f=k=>PV.osp===k?'':' fora', cel=(v,c)=>`<td class="${c}${v==null?' nd':''}">${v==null?'—':num(v,2)}</td>`;
+  $('#tela').innerHTML=`<div style="margin-bottom:14px"><button class="btn sm" onclick="PV.bases=false;pintaPrecos()">‹ Voltar</button></div>
   <div class="sec" style="margin-top:0"><h4>Distribuidoras de São Paulo</h4><span class="mut">${todas.size} em ${L.length} cidades</span></div>
-  <div class="chips">${PROD.map(([p,nm])=>`<button class="chip ${k===p?'on':''}" onclick="PV.osp='${p}';pintaBases()">${nm}</button>`).join('')}</div>
-  <div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="${th};text-align:left">Cidade da base</th><th style="${th}">Paga</th><th style="${th}">Cobra</th></tr></thead><tbody>${L.map((c,i)=>{const p=pagaEm(c,k),v=cobraEm(c,k);return `<tr style="border-top:1px solid var(--line2);cursor:pointer" onclick="fichaBase(PV.LB[${i}])"><td style="padding:10px 4px;line-height:1.25">${esc(c)}<div class="mut" style="font-size:11.5px">${n(c)===1?'1 distribuidora':n(c)+' distribuidoras'}</div></td><td style="${td}">${p==null?'—':num(p,2)}</td><td style="${td};font-weight:700">${v==null?'—':num(v,2)}</td></tr>`;}).join('')}</tbody></table></div>
-  <div class="mut" style="margin:0 4px 14px">Toque na cidade para ver os nomes. ${NOTA_PAGA}${k==='etanol'&&US().em?' Cepea: notícia de '+dm(US().em)+', média do estado '+rs(US().semana)+'.':''}${PB().desde[k]?' Petrobras: vale desde '+dm(PB().desde[k])+'.':''}${sem?' ANP: semana de '+per(sem)+'.':''} Traço: não publicaram ali.</div>`;
+  <div class="chips so-cel">${PROD.map(([p,nm])=>`<button class="chip ${PV.osp===p?'on':''}" onclick="PV.osp='${p}';pintaBases()">${nm}</button>`).join('')}</div>
+  <div class="card" style="padding:6px 14px"><table class="tb"><thead><tr><th></th>${PROD.map(([k,nm])=>`<th colspan="2">${nm}</th>`).join('')}</tr><tr><th>Cidade da base</th>${PROD.map(([k])=>`<th class="in${f(k)}">Paga</th><th class="${f(k)}">Cobra</th>`).join('')}</tr></thead><tbody>${L.map((c,i)=>`<tr onclick="abreBases(PV.LB[${i}])"><td><a href="#" onclick="event.preventDefault()">${esc(c)}</a><div class="mut" style="font-size:12px">${n(c)===1?'1 distribuidora':n(c)+' distribuidoras'}</div></td>${PROD.map(([k])=>cel(pagaEm(c,k),'in'+f(k))+cel(cobraEm(c,k),'co'+f(k))).join('')}</tr>`).join('')}</tbody></table></div>${fonteBases()}`;
 }
-function fichaBase(c){
-  const x=S.precos.bases.cidades[c],nomes=l=>`<div style="font-size:14px;line-height:1.7">${l.map(esc).join(' · ')}</div>`;
-  const bg=folha(`<h3>Distribuidoras em ${esc(c)}</h3>${paraCobra(k=>pagaEm(c,k),k=>cobraEm(c,k))}<div style="margin-top:14px">${x.donas.length?`<h4 style="margin:0 0 4px">Têm base própria (${x.donas.length})</h4>${nomes(x.donas)}`:''}${x.usam.length?`<h4 style="margin:12px 0 4px">Carregam na base de outra (${x.usam.length})</h4>${nomes(x.usam)}`:''}</div><p class="mut" style="margin:12px 0">"Cobra" é a média de todas nos postos da cidade: a ANP não divulga o preço de cada uma. Cadastro da ANP de ${dm(S.precos.bases.data)}.</p><button class="btn full">Fechar</button>`);bg.querySelector('.btn').onclick=()=>bg.remove();
+function pintaBase(c){
+  const x=S.precos.bases.cidades[c],t=x.donas.length+x.usam.length;
+  const bloco=(tit,sub,l)=>l.length?`<div class="card nb"><h4 class="nh">${tit} <span>${l.length} · ${sub}</span></h4><ul class="nm">${l.map(nomeDist).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(n=>`<li title="${esc(n)}">${esc(n)}</li>`).join('')}</ul></div>`:'';
+  const tem=PROD.some(([k])=>pagaEm(c,k)!=null||cobraEm(c,k)!=null);
+  $('#tela').innerHTML=`<div style="margin-bottom:14px"><button class="btn sm" onclick="abreBases()">‹ Todas as cidades</button></div>
+  <div class="sec" style="margin-top:0"><h4 style="font-size:21px">${esc(c)}</h4><span class="mut">${t===1?'1 distribuidora':t+' distribuidoras'}</span></div>
+  <div class="card">${tem?paraCobra(k=>pagaEm(c,k),k=>cobraEm(c,k)):'<div class="mut">A Petrobras e a ANP não publicaram preço para esta cidade.</div>'}</div>
+  ${t>12?`<div style="margin-bottom:14px"><input class="bus" id="buscaDist" type="search" placeholder="Procurar distribuidora" aria-label="Procurar distribuidora" oninput="filtraDist(this.value)"></div>`:''}
+  ${bloco('Base própria','têm tanques na cidade',x.donas)}${bloco('Usam a base de outra','carregam por contrato',x.usam)}<div class="card empty" id="semDist" style="display:none">Nenhuma distribuidora com esse nome aqui.</div>
+  <div class="mut" style="margin:0 4px 8px">O preço é a média de todas: a ANP não divulga o de cada uma. Nomes do cadastro da ANP de ${dm(S.precos.bases.data)}.</div>${fonteBases()}`;
+}
+function filtraDist(q){
+  const s=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); q=s(q.trim()); let achou=0;
+  document.querySelectorAll('.nb').forEach(c=>{let v=0;c.querySelectorAll('li').forEach(l=>{const ok=s(l.textContent).includes(q);l.style.display=ok?'':'none';v+=ok;});c.style.display=v?'':'none';achou+=v;}); $('#semDist').style.display=achou?'none':'';
 }
 function cartaoDistr(){
   const k=(S.precos.anp||{}).sp_compra, c=k&&k.cidades.find(x=>x[0]===PV.cid); if(!c)return '';
