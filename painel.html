@@ -436,7 +436,7 @@ function vGeral(){
 const PROD=[['etanol','Etanol'],['gasolina','Gasolina'],['diesel s10','Diesel S10'],['diesel s500','Diesel S500']];
 const REG={'NORTE':['Norte','AC AP AM PA RO RR TO'],'NORDESTE':['Nordeste','AL BA CE MA PB PE PI RN SE'],'CENTRO OESTE':['Centro-Oeste','DF GO MT MS'],'SUDESTE':['Sudeste','ES MG RJ SP'],'SUL':['Sul','PR RS SC']};
 const UFN={AC:'Acre',AL:'Alagoas',AP:'Amapá',AM:'Amazonas',BA:'Bahia',CE:'Ceará',DF:'Distrito Federal',ES:'Espírito Santo',GO:'Goiás',MA:'Maranhão',MT:'Mato Grosso',MS:'Mato Grosso do Sul',MG:'Minas Gerais',PA:'Pará',PB:'Paraíba',PR:'Paraná',PE:'Pernambuco',PI:'Piauí',RJ:'Rio de Janeiro',RN:'Rio Grande do Norte',RS:'Rio Grande do Sul',RO:'Rondônia',RR:'Roraima',SC:'Santa Catarina',SP:'São Paulo',SE:'Sergipe',TO:'Tocantins'};
-const PV={prod:'etanol',reg:'',ordem:'preco'};
+const PV={prod:'etanol',reg:'',ordem:'preco',sp:false,rsp:'',osp:'etanol',L:[]};
 const semAc=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
 const rs=v=>v==null?'—':'R$ '+num(v,2), dm=d=>d.slice(8,10)+'/'+d.slice(5,7), per=s=>dm(s[0])+' a '+dm(s[1]);
 async function lerPrecos(){ if(S.precos)return S.precos; const {data,error}=await sb.from('precos_mercado').select('dados,atualizado_em').eq('id','brasil').maybeSingle(); if(error||!data)return null; return S.precos=Object.assign({em:data.atualizado_em},data.dados); }
@@ -454,13 +454,31 @@ function fichaPreco(ch,nome){
 async function vPrecos(){
   if(!ehDono()){ir('geral');return;}
   $('#tela').innerHTML='<div class="card empty">Carregando os preços…</div>';
-  const d=await lerPrecos(); if(S.aba!=='precos')return;
+  const d=await lerPrecos(); PV.sp=false; if(S.aba!=='precos')return;
   if(!d||!d.dia&&!d.anp){$('#tela').innerHTML='<div class="card empty">Ainda não há preços aqui. O James busca sozinho durante o dia. Toque em Atualizar daqui a pouco.</div>';return;}
   pintaPrecos();
 }
+/* Sao Paulo por regiao (IBGE) e cidade (29/12). Media da regiao: cada cidade pesa pelos postos que a ANP pesquisou. Marilia e Birigui sempre em cima. */
+const TOPO_SP=['Marília','Birigui - Penápolis'];
+function abreSP(r){if(!((S.precos.anp||{}).sp)){fichaPreco('SAO PAULO','São Paulo');return;}PV.sp=true;PV.rsp=r||'';pintaPrecos();window.scrollTo(0,0);}
+function mediaSP(cs,k){let t=0,q=0;cs.forEach(c=>{const x=c[2][k];if(x){t+=x[0]*x[1];q+=x[1];}});return q?t/q:null;}
+function pintaSP(){
+  const d=S.precos,sp=d.anp.sp,reg={}; sp.cidades.forEach(c=>(reg[c[1]]=reg[c[1]]||[]).push(c));
+  const postos=cs=>cs.reduce((a,c)=>a+Math.max(...Object.values(c[2]).map(x=>x[1])),0), pl=(n,u,v)=>n+' '+(n===1?u:v);
+  const linha=(n,cs,sub,r)=>({n,sub,r,p:Object.fromEntries(PROD.map(([k])=>[k,mediaSP(cs,k)]))});
+  const L=PV.rsp?(reg[PV.rsp]||[]).map(c=>linha(c[0],[c],pl(postos([c]),'posto','postos'))):Object.keys(reg).map(r=>linha(r,reg[r],pl(reg[r].length,'cidade','cidades')+' · '+pl(postos(reg[r]),'posto','postos'),r));
+  const top=x=>{const i=TOPO_SP.indexOf(x.r);return i<0?9:i}, o=x=>x.p[PV.osp]; L.sort((x,y)=>top(x)-top(y)||(o(x)==null)-(o(y)==null)||o(x)-o(y)||x.n.localeCompare(y.n)); PV.L=L;
+  const est={n:'Média do estado',sub:'',p:Object.fromEntries(PROD.map(([k])=>[k,lugarPreco(d,'SAO PAULO',k).v]))}, rg=PV.rsp?linha('Média da região',reg[PV.rsp]||[],''):null;
+  const tr=(x,i,forte)=>`<tr style="border-top:1px solid var(--line2);${forte?'background:#F7F8FA;font-weight:700;':''}${x.r?'cursor:pointer':''}" ${x.r?`onclick="abreSP(PV.L[${i}].r)"`:''}><td style="padding:10px 4px;line-height:1.25">${esc(x.n)}${x.sub?`<div class="mut" style="font-size:11.5px;font-weight:400">${x.sub}</div>`:''}</td>${PROD.map(([k])=>`<td style="text-align:right;padding:10px 4px;font-variant-numeric:tabular-nums;${PV.osp===k?'font-weight:700':''}">${x.p[k]==null?'—':num(x.p[k],2)}</td>`).join('')}</tr>`;
+  $('#tela').innerHTML=`<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap"><button class="btn sm" onclick="${PV.rsp?'abreSP()':'PV.sp=false;pintaPrecos()'}">‹ ${PV.rsp?'Todas as regiões':'Todos os estados'}</button>${PV.rsp?'':`<button class="btn sm" onclick="fichaPreco('SAO PAULO','São Paulo')">Distribuidora e diferença</button>`}</div>
+  <div class="sec" style="margin-top:0"><h4>${PV.rsp?'Região de '+esc(PV.rsp):'São Paulo por região'}</h4><span class="mut">${per(sp.semana)}</span></div>
+  <div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr><th style="text-align:left;padding:8px 4px;font-size:12px;font-weight:650;color:var(--mut)">${PV.rsp?'Cidade':'Região'}</th>${PROD.map(([k,n])=>`<th style="text-align:right;padding:8px 4px;font-size:12px;font-weight:650;cursor:pointer;color:${PV.osp===k?'var(--ink)':'var(--mut)'}" onclick="PV.osp='${k}';pintaSP()">${n.replace('Diesel ','')}${PV.osp===k?' ↑':''}</th>`).join('')}</tr></thead><tbody>${tr(est,0,1)}${rg?tr(rg,0,1):''}${L.map((x,i)=>tr(x,i)).join('')}</tbody></table></div>
+  <div class="mut" style="margin:0 4px 14px">Preço na bomba, em reais por litro. S10 e S500 são diesel. ${PV.rsp?'':'Toque na região para ver as cidades. '}Só aparecem as cidades que a ANP pesquisou na semana. Com poucos postos, a média pode não mostrar a cidade toda. Regiões do IBGE; a média da região é conta do James.</div>`;
+}
 function pintaPrecos(){
+  if(PV.sp){pintaSP();return;}
   const d=S.precos,a=d.anp; let h='';
-  if(a)h+=`<div class="card" style="cursor:pointer" onclick="fichaPreco('SAO PAULO','São Paulo')"><div class="posto-hd"><h3>São Paulo</h3><span class="mut">${per(a.venda.semana)}</span></div>${quadroSP(d)}</div>`;
+  if(a)h+=`<div class="card" style="cursor:pointer" onclick="abreSP()"><div class="posto-hd"><h3>São Paulo</h3>${a.sp?'<span class="pill p-blue">Ver regiões e cidades</span>':''}<span class="mut">${per(a.venda.semana)}</span></div>${quadroSP(d)}</div>`;
   if(d.dia)h+=`<div class="card"><div class="posto-hd"><h3>Brasil hoje</h3><span class="mut">${esc(d.dia.de)} a ${esc(d.dia.ate)}</span></div>${quadroDia(d)}</div>`;
   if(a){
     const chip=(on,t,fn)=>`<button class="chip ${on?'on':''}" onclick="${fn}">${t}</button>`;
@@ -469,7 +487,7 @@ function pintaPrecos(){
     const med=PV.reg?lugarPreco(d,PV.reg,PV.prod):lugarPreco(d,'BRASIL',PV.prod);
     const th=(k,t)=>`<th style="text-align:right;padding:8px 6px;cursor:pointer;font-size:12.5px;font-weight:650;color:${PV.ordem===k?'var(--ink)':'var(--mut)'}" onclick="PV.ordem='${k}';pintaPrecos()">${t}${PV.ordem===k?(k==='dif'?' ↓':' ↑'):''}</th>`;
     const td=(v,f)=>`<td style="text-align:right;padding:11px 6px;white-space:nowrap;font-variant-numeric:tabular-nums;${f||''}">${v==null?'—':num(v,2)}</td>`;
-    const lin=(x,n,forte)=>`<tr style="border-top:1px solid var(--line2);cursor:pointer;${forte?'background:#F7F8FA;font-weight:700':''}" onclick="fichaPreco('${x.ch}','${esc(n)}')"><td style="padding:11px 6px">${esc(n)}</td>${td(x.v,'font-weight:700')}${td(x.c)}${td(x.dif)}</tr>`;
+    const lin=(x,n,forte)=>`<tr style="border-top:1px solid var(--line2);cursor:pointer;${forte?'background:#F7F8FA;font-weight:700':''}" onclick="${x.ch==='SAO PAULO'?'abreSP()':`fichaPreco('${x.ch}','${esc(n)}')`}"><td style="padding:11px 6px">${esc(n)}</td>${td(x.v,'font-weight:700')}${td(x.c)}${td(x.dif)}</tr>`;
     h+=`<div class="sec"><h4>Por estado</h4><span class="mut">reais por litro</span></div><div class="chips">${PROD.map(([k,n])=>chip(PV.prod===k,n,`PV.prod='${k}';pintaPrecos()`)).join('')}</div><div class="chips">${chip(!PV.reg,'Brasil todo',"PV.reg='';pintaPrecos()")}${Object.keys(REG).map(r=>chip(PV.reg===r,REG[r][0],`PV.reg='${r}';pintaPrecos()`)).join('')}</div>
     <div class="card" style="padding:8px 12px"><table style="width:100%;border-collapse:collapse;font-size:14px"><thead><tr style="font-size:11.5px;color:var(--mut)"><th></th><th style="text-align:right;padding:6px 6px 0;font-weight:500">${per(a.venda.semana)}</th><th colspan="2" style="text-align:right;padding:6px 6px 0;font-weight:500">${per(a.compra.semana)}</th></tr><tr><th style="text-align:left;padding:8px 6px;font-size:12.5px;font-weight:650;color:var(--mut)">Estado</th>${th('preco','Bomba')}${th('compra','Distrib.')}${th('dif','Diferença')}</tr></thead><tbody>${PV.reg&&PV.reg!=='SUDESTE'?'':lin({...lugarPreco(d,'SAO PAULO',PV.prod),ch:'SAO PAULO'},'São Paulo',1)}${lin({...med,ch:PV.reg||'BRASIL'},PV.reg?'Média do '+REG[PV.reg][0]:'Média do Brasil',1)}${ufs.filter(x=>x.u!=='SP').map(x=>lin(x,x.n)).join('')}</tbody></table></div>
     <div class="mut" style="margin:0 4px 14px">Bomba: semana de ${per(a.venda.semana)}. Distribuidora e diferença: semana de ${per(a.compra.semana)}, a última que a ANP publicou; por isso a diferença não é a conta das duas colunas. Toque no estado para ver a bomba daquela semana. A diferença não é lucro: ainda saem frete, cartão, funcionário e o resto. No etanol, o preço da distribuidora não tem o ICMS da substituição.</div>`;
