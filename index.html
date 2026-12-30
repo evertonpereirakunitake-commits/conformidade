@@ -1551,6 +1551,7 @@ async function anSalvar(){
     if(r.resultado==='nao_conforme') al.push({gravidade:'critico', titulo:`Análise fora da faixa — ${r.comb}, NF ${linha.nota_numero}`, detalhe:`Densidade ${fmtNum(r.dens,4)} a ${fmtNum(r.tempRef,1)} °C (faixa ${r.min!==null?fmtNum(r.min,4)+'–'+fmtNum(r.max,4):'—'})${r.teor!==null?', teor '+fmtNum(r.teor,2)+'%':''}${!r.aspectoOk?', aspecto com impureza':''}. Falar com o gerente antes de descarregar.`});
     if(!anTog.boletim) al.push({gravidade:'atencao', titulo:`Recebimento sem boletim de conformidade — NF ${linha.nota_numero}`, detalhe:`${r.comb}, distribuidor ${linha.fornecedor||'—'}.`});
     if(al.length){ await sb.from('alertas').insert(al.map(a=>Object.assign({posto_id:config.posto_id, origem:'checklist', status:'aberto'},a))); ALERTAS_ABERTOS+=al.length; }
+    anGuardarMotorista(extras.motorista);
     fecharAviso();
     renderRelatorioAnalise(Object.assign({}, linha, {r, extras, fotos:Object.assign({},anFotos)}));
   }catch(e){ fecharAviso(); alert('Não gravou ('+(e.message||e)+'). Confira a internet e toque em Salvar de novo.'); }
@@ -2234,6 +2235,20 @@ function anTodosMotoristas(){
 async function anPreencherMotoristas(){
   await anCarregarMotoristas();
   const dl=document.getElementById('dl-mot'); if(dl) dl.innerHTML=anTodosMotoristas().map(m=>`<option value="${esc(m)}">`).join('');
+}
+async function anGuardarMotorista(digitado){
+  // Nome novo digitado na analise entra sozinho na lista. Roda depois da analise salva e nunca mostra erro.
+  try{
+    const nome=String(digitado||'').replace(/\s+/g,' ').trim().toUpperCase();
+    if(nome.length>80 || !/^[A-ZÀ-Ý.'’-]+( [A-ZÀ-Ý.'’-]+)+$/.test(nome)) return; // vazio, uma palavra so ou com numero
+    const chave=n=>String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z]+/g,' ').trim().toUpperCase();
+    const {data,error}=await sb.from('motoristas').select('nome');
+    if(error || !data) return;
+    const k=chave(nome);
+    if(data.some(x=>chave(x.nome).startsWith(k))) return; // ja existe, ou e so o comeco de um nome que ja existe
+    const r=await sb.from('motoristas').insert({nome});
+    if(!r.error && MOT_BANCO) MOT_BANCO.push(nome);
+  }catch(e){}
 }
 async function anListaMotoristas(){
   await anCarregarMotoristas();
